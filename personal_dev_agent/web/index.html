@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Personal Dev Agent</title><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script></head>
+<body><main><header><div><p class="eyebrow">YOUR DEVELOPMENT WORKSPACE</p><h1>Personal Dev Agent</h1></div><span class="badge">Offline preview · $0 model usage</span></header>
+<section class="connections" aria-label="Connections"><span>Chat <b>Preview ready</b></span><span>GitHub <b>Not connected</b></span><span>AWS <b>Not connected</b></span></section>
+<section class="chat" aria-label="Chat"><div id="messages" role="log" aria-live="polite"><article class="assistant"><strong>Dev Agent</strong><p>Welcome. This preview echoes your messages using the offline model. GitHub tasks, AWS actions, and AI reasoning will be connected in the next stages.</p></article></div>
+<div class="suggestions"><button type="button" data-prompt="Review my repository and suggest the next improvement">Review a repository</button><button type="button" data-prompt="Help me understand my AWS costs">Check AWS costs</button></div>
+<form id="chat-form"><label for="message">What would you like to work on?</label><div class="compose"><textarea id="message" rows="2" maxlength="4000" placeholder="Describe your task…" required></textarea><button id="send" type="submit">Send</button></div><p id="status" role="status">Messages stay in this tab until you refresh. No tasks are executed.</p></form></section>
+<footer>Step 2 of 6 · Browser interface preview</footer></main></body></html>

@@ -2,6 +2,12 @@
 
 Offline-first personal agent scaffold, separate from the existing Flask workload. Default model: mock. No Telegram traffic, API model calls, AWS resource creation or tool execution is implemented.
 
+## Browser chat preview
+
+Run `.\.venv\Scripts\python.exe -m personal_dev_agent --web` and open http://127.0.0.1:8765 on your PC. The interface adapts to mobile screen sizes; phone access requires the later authenticated HTTPS deployment. This preview uses offline replies and does not execute tasks.
+
+See [the staged development roadmap](docs/development-roadmap.md) for GitHub, AWS hosting, authentication and the $0 cost boundary. Telegram is excluded from the planned product; the old receiver directory is an unused scaffold.
+
 ## Layout
 
 ```text
