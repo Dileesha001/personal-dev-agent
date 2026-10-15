@@ -1,0 +1,46 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.p8
+id_rsa*
+id_ed25519*
+credentials
+credentials.*
+*.tfstate*
+*.tfvars
+.aws/
+.ssh/
+secrets/
+secrets.*
+*token*.txt
+# Environments, caches and generated files
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.cache/
+.setup-temp/
+.uv-cache/
+*.egg-info/
+build/
+dist/
+.coverage*
+htmlcov/
+.terraform/
+.idea/
+.vscode/
+# Private runtime state and logs
+data/
+*.sqlite*
+*.db
+*.log
+logs/

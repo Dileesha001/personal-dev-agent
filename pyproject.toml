@@ -1,0 +1,9 @@
+[project]
+name = "personal-dev-agent"
+version = "0.1.0"
+description = "Offline-first personal agent scaffold with explicit policy boundaries"
+requires-python = ">=3.14,<3.15"
+dependencies = []
+
+[tool.uv]
+package = false
