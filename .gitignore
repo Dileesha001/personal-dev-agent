@@ -11,6 +11,7 @@ id_rsa*
 id_ed25519*
 credentials
 credentials.*
+!docs/credentials.md
 *.tfstate*
 *.tfvars
 .aws/
