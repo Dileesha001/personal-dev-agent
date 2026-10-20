@@ -1,10 +1,232 @@
-import os
+"""Bounded offline orchestration with optional durable checkpoints."""
+from collections.abc import Callable
+from dataclasses import dataclass
+import json
+import math
+import time
 
+from personal_dev_agent.adapters.models.contract import (
+    ContractError, FinalAnswer, Message, ModelAdapter, ModelRequest, ModelResponse,
+    ProviderError, TokenUsage, ToolCall, ToolDefinition, json_object,
+)
 from personal_dev_agent.adapters.models.mock import MockModel
+from personal_dev_agent.agent.instructions import INSTRUCTIONS
+from personal_dev_agent.agent.runner import CallFailed, CallStopped, OfflineRunner
+from personal_dev_agent.agent.tools import CATALOGUE, FakeConnector
+from personal_dev_agent.config import Settings, load_settings
 
 
-def reply(message: str) -> str:
-    provider = os.getenv("MODEL_PROVIDER", "mock")
-    if provider != "mock":
-        raise ValueError("Only the offline mock provider is enabled; no API calls were made")
-    return MockModel().respond(message)
+@dataclass(frozen=True)
+class ToolExecution:
+    call: ToolCall
+    result_json: str
+    executed: bool
+
+    @property
+    def result(self):
+        return json_object(self.result_json)
+
+
+@dataclass(frozen=True)
+class JobResult:
+    status: str
+    messages: tuple[Message, ...]
+    executions: tuple[ToolExecution, ...] = ()
+    answer: FinalAnswer | None = None
+    iterations: int = 0
+    tool_calls: int = 0
+    accounted_tokens: int = 0
+    usage: tuple[TokenUsage, ...] = ()
+    error_code: str | None = None
+    mode: str = "simulation"
+
+
+def _request_size(messages, definitions):
+    # Conservative offline accounting units, not a provider tokenizer.
+    size = 256
+    for message in messages:
+        size += 32 + len(message.content.encode("utf-8"))
+        for call in message.tool_calls:
+            size += 32 + len((call.call_id + call.name + call.arguments_json).encode("utf-8"))
+    for tool in definitions:
+        size += len((tool.name + tool.description + tool.parameters_json).encode("utf-8"))
+    return size
+
+
+def _response_size(response):
+    text = ""
+    if response.answer is not None:
+        text = response.answer.text + "".join(
+            response.answer.completed + response.answer.planned + response.answer.questions)
+    for call in response.tool_calls:
+        text += call.call_id + call.name + call.arguments_json
+    return len(text.encode("utf-8"))
+
+
+def run_job(message: str, *, settings: Settings | None = None,
+            provider: ModelAdapter | None = None, connector: FakeConnector | None = None,
+            operations: tuple[str, ...] = ("inspect_repository",), cancel=None,
+            checkpoint: Callable[[JobResult, ToolCall | None], None] | None = None) -> JobResult:
+    """Run an offline job with validated tools and no live connector integration.
+
+    Injected adapters/connectors are trusted application code, never repository
+    content. They must be picklable on Windows. No shell/code executor is offered.
+    """
+    settings = load_settings() if settings is None else settings
+    messages, executions, usages = [], [], []
+    iterations = attempts = accounted = failures = 0
+    runner = None
+    deadline = time.monotonic() + settings.job_timeout_seconds
+
+    def finish(status, *, answer=None, error_code=None):
+        snapshot = JobResult(status, tuple(messages), tuple(executions), answer, iterations,
+                             attempts, accounted, tuple(usages), error_code)
+        if checkpoint is not None:
+            checkpoint(snapshot, None)
+        return snapshot
+
+    def save(intent=None):
+        if checkpoint is not None:
+            checkpoint(JobResult("running", tuple(messages), tuple(executions), None, iterations,
+                                 attempts, accounted, tuple(usages)), intent)
+
+    def check():
+        if cancel is not None and cancel.is_set():
+            raise CallStopped("cancelled")
+        if time.monotonic() >= deadline:
+            raise CallStopped("timeout")
+
+    try:
+        if (not isinstance(message, str) or not message.strip() or len(message) > 4000
+                or not isinstance(operations, tuple) or any(not isinstance(name, str) for name in operations)
+                or len(set(operations)) != len(operations) or any(name not in CATALOGUE for name in operations)):
+            return finish("provider_error", error_code="invalid_request")
+        tools = {name: CATALOGUE[name] for name in operations}
+        definitions = tuple(ToolDefinition(tool.name, tool.purpose,
+                            json.dumps(tool.definition(settings.repositories)["parameters"]))
+                            for tool in tools.values())
+        messages.extend((Message("system", INSTRUCTIONS), Message("user", message)))
+        save()
+        seen_ids = set()
+        provider = MockModel() if provider is None else provider
+        connector = FakeConnector() if connector is None else connector
+
+        while iterations < settings.max_tool_iterations:
+            check()
+            input_size = _request_size(messages, definitions)
+            remaining = settings.max_job_tokens - accounted
+            output_limit = min(settings.max_output_tokens, remaining - input_size)
+            if output_limit < 1:
+                return finish("token_limit")
+            request = ModelRequest(
+                tuple(messages), definitions, max_output_tokens=output_limit,
+                timeout_seconds=max(1, min(settings.tool_timeout_seconds,
+                                           math.ceil(deadline - time.monotonic()))),
+            )
+            iterations += 1
+            save()
+            if runner is None:
+                runner = OfflineRunner(provider, connector, deadline, cancel)
+            response = runner.invoke("model", request, request.timeout_seconds)
+            if not isinstance(response, ModelResponse) or response.mode != "simulation":
+                return finish("invalid_response", error_code="invalid_response")
+            usages.append(response.usage)
+            if response.usage.source == "unknown":
+                return finish("invalid_response", error_code="invalid_response")
+            output_size = max(_response_size(response), response.usage.output_tokens)
+            accounted += max(input_size, response.usage.input_tokens) + output_size
+            save()
+            check()
+            if output_size > output_limit or accounted > settings.max_job_tokens:
+                return finish("token_limit")
+            if response.status == "incomplete":
+                return finish("incomplete", error_code="incomplete")
+            if response.status == "completed":
+                successful = {event.call.call_id for event in executions if event.result["ok"]}
+                if any(call_id not in successful for call_id in response.answer.completed):
+                    return finish("invalid_response", error_code="invalid_response")
+                messages.append(Message("assistant", response.answer.text))
+                return finish("completed", answer=response.answer)
+            if response.status != "tool_calls" or any(call.call_id in seen_ids for call in response.tool_calls):
+                return finish("invalid_response", error_code="invalid_response")
+            if attempts + len(response.tool_calls) > settings.max_tool_calls:
+                return finish("tool_limit")
+            # Never dispatch calls from the final permitted model iteration: no
+            # remaining model turn would be available to consume their results.
+            if iterations >= settings.max_tool_iterations:
+                return finish("iteration_limit")
+            seen_ids.update(call.call_id for call in response.tool_calls)
+            messages.append(Message("assistant", tool_calls=response.tool_calls))
+            save()
+            for call in response.tool_calls:
+                check()
+                attempts += 1
+                tool = tools.get(call.name)
+                error = None
+                if tool is None:
+                    error = "tool_not_enabled"
+                else:
+                    try:
+                        tool.validate(call.arguments, settings.repositories)
+                    except ValueError:
+                        error = "invalid_arguments"
+                if error is None and tool.risk != "read":
+                    result = {"ok": False, "evidence": "SIMULATION: action requires owner approval",
+                              "error": "approval_required"}
+                    executions.append(ToolExecution(call, json.dumps(result), False))
+                    messages.append(Message("tool", json.dumps(result), call_id=call.call_id))
+                    return finish("approval_required")
+                executed = False
+                if error is None:
+                    # Commit the dispatch intent before sending anything to the child.
+                    save(intent=call)
+                    executed = True
+                    try:
+                        raw = runner.invoke("tool", (call.name, call.arguments),
+                                            min(tool.timeout, settings.tool_timeout_seconds))
+                    except CallFailed as failure:
+                        if failure.code == "timeout":
+                            raise CallStopped("timeout") from None
+                        raw = None
+                    if (not isinstance(raw, dict) or set(raw) != {"ok", "evidence"}
+                            or type(raw["ok"]) is not bool or not isinstance(raw["evidence"], str)
+                            or not raw["evidence"].startswith("SIMULATION:")
+                            or len(raw["evidence"].encode("utf-8")) > 16_384):
+                        error = "invalid_tool_result"
+                    elif not raw["ok"]:
+                        error = "tool_failed"
+                    else:
+                        result = raw
+                if error is not None:
+                    result = {"ok": False, "evidence": "SIMULATION: tool request failed",
+                              "error": error}
+                check()
+                encoded = json.dumps(result)
+                executions.append(ToolExecution(call, encoded, executed))
+                messages.append(Message("tool", encoded, call_id=call.call_id))
+                save()
+                failures = failures + 1 if not result["ok"] else 0
+                if failures >= settings.max_consecutive_tool_failures:
+                    return finish("tool_failures")
+        return finish("iteration_limit")
+    except CallStopped as stopped:
+        return finish(stopped.reason)
+    except CallFailed as failed:
+        if failed.code == "timeout":
+            return finish("timeout", error_code="timeout")
+        return finish("provider_error", error_code=failed.code)
+    except ContractError:
+        return finish("invalid_response", error_code="invalid_response")
+    finally:
+        if runner is not None:
+            runner.close()
+
+
+def reply(message: str, settings: Settings | None = None) -> str:
+    settings = load_settings() if settings is None else settings
+    # The browser/CLI still offers no tools. run_job is the internal offline API.
+    result = run_job(message, settings=settings, operations=())
+    if result.status != "completed":
+        code = "timeout" if result.status == "timeout" else result.error_code or "incomplete"
+        raise ProviderError(code)
+    return result.answer.text

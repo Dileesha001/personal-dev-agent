@@ -1,9 +1,12 @@
-"""Local-only preview server. Cloud hosting requires authentication first."""
+"""Loopback-only preview and private local history. Authenticate before hosting."""
 import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from personal_dev_agent.agent.loop import reply
+from personal_dev_agent.agent.service import AgentService
+from personal_dev_agent.config import Settings, load_settings
+from personal_dev_agent.state import StateConflict, StateError
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -22,9 +25,27 @@ class Handler(BaseHTTPRequestHandler):
     def valid_host(self):
         return self.headers.get("Host") == f"127.0.0.1:{self.server.server_port}"
 
+    def valid_origin(self):
+        return self.valid_host() and self.headers.get("Origin") in (
+            None, f"http://127.0.0.1:{self.server.server_port}")
+
     def do_GET(self):
         if not self.valid_host():
             return self.respond(403, '{"error":"Use the printed local URL"}')
+        service = getattr(self.server, "service", None)
+        if self.path == "/api/conversations" or self.path.startswith(("/api/conversations/", "/api/jobs/")):
+            if service is None:
+                return self.respond(503, '{"error":"History is unavailable"}')
+            try:
+                if self.path == "/api/conversations":
+                    data = service.store.history()
+                elif self.path.startswith("/api/jobs/"):
+                    data = service.store.get_job(self.path.removeprefix("/api/jobs/"))
+                else:
+                    data = service.store.history(conversation_id=self.path.removeprefix("/api/conversations/"))
+                return self.respond(200, json.dumps(data))
+            except StateError:
+                return self.respond(404, '{"error":"History record unavailable"}')
         assets = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"), "/style.css": ("style.css", "text/css")}
         if self.path not in assets:
             return self.respond(404, '{"error":"Not found"}')
@@ -32,8 +53,7 @@ class Handler(BaseHTTPRequestHandler):
         self.respond(200, Path(__file__).with_name(name).read_text(encoding="utf-8"), content_type)
 
     def do_POST(self):
-        origin = self.headers.get("Origin")
-        if not self.valid_host() or origin not in (None, f"http://127.0.0.1:{self.server.server_port}"):
+        if not self.valid_origin():
             return self.respond(403, '{"error":"Origin rejected"}')
         if self.path != "/api/chat":
             return self.respond(404, '{"error":"Not found"}')
@@ -50,13 +70,48 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError, UnicodeError):
             return self.respond(400, '{"error":"Invalid JSON request"}')
         try:
-            answer = reply(message.strip())
+            service = getattr(self.server, "service", None)
+            if service is not None:
+                record = service.submit(message.strip(), conversation_id=payload.get("conversation_id"),
+                                        request_id=payload.get("request_id"))
+                response = {"job_id": record["id"], "conversation_id": record["conversation_id"],
+                            "status": record["status"], "mode": "offline"}
+                if record["status"] == "completed":
+                    response["reply"] = record["snapshot"]["answer"]["text"]
+                    return self.respond(200, json.dumps(response))
+                response["error"] = "Saved offline job did not complete"
+                return self.respond(202 if record["status"] in {"queued", "running"} else 503, json.dumps(response))
+            answer = reply(message.strip(), settings=getattr(self.server, "settings", None))
+        except StateConflict:
+            return self.respond(409, '{"error":"Request conflicts with saved job state"}')
+        except StateError:
+            return self.respond(503, '{"error":"Local state is unavailable"}')
         except ValueError:
             return self.respond(503, '{"error":"Configured model is unavailable; use MODEL_PROVIDER=mock for this preview"}')
         self.respond(200, json.dumps({"reply": answer, "mode": "offline"}))
 
+    def do_DELETE(self):
+        if not self.valid_origin():
+            return self.respond(403, '{"error":"Origin rejected"}')
+        if not self.path.startswith("/api/conversations/"):
+            return self.respond(404, '{"error":"Not found"}')
+        service = getattr(self.server, "service", None)
+        if service is None:
+            return self.respond(503, '{"error":"History is unavailable"}')
+        try:
+            service.store.delete_conversation(self.path.removeprefix("/api/conversations/"))
+        except StateConflict:
+            return self.respond(409, '{"error":"Conversation has an active job"}')
+        except StateError:
+            return self.respond(404, '{"error":"Conversation unavailable"}')
+        self.respond(200, '{"deleted":true}')
 
-def serve(port=8765):
+
+def serve(port=8765, *, settings: Settings | None = None):
+    settings = load_settings() if settings is None else settings
+    service = AgentService(settings)
     with ThreadingHTTPServer(("127.0.0.1", port), Handler) as server:
+        server.settings = settings
+        server.service = service
         print(f"Local preview: http://127.0.0.1:{server.server_port}", flush=True)
         server.serve_forever()

@@ -3,6 +3,8 @@ import threading
 import unittest
 from http.client import HTTPConnection
 from http.server import ThreadingHTTPServer
+import os
+from unittest.mock import patch
 
 from personal_dev_agent.web.server import Handler
 
@@ -47,3 +49,11 @@ class WebTests(unittest.TestCase):
         response = self.connection.getresponse()
         self.assertEqual(response.status, 404)
         response.read()
+
+    def test_config_error_does_not_expose_supplied_value(self):
+        with patch.dict(os.environ, {"MODEL_PROVIDER": "secret-provider-value"}, clear=True):
+            self.connection.request("POST", "/api/chat", '{"message":"hello"}',
+                                    {"Content-Type": "application/json"})
+            response = self.connection.getresponse()
+            self.assertEqual(response.status, 503)
+            self.assertNotIn("secret-provider-value", response.read().decode())

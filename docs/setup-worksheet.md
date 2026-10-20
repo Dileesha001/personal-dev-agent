@@ -1,6 +1,6 @@
 # Non-secret setup worksheet
 
-Updated: 15 October 2026. Unknowns are pending, not inferred.
+Updated: 21 October 2026. Local baseline and separate agent AWS account identity/plan were verified; see [the hosting assessment](hosting-feasibility.md). Other details retain their stated verification status. Unknowns are pending, not inferred.
 
 | Field | Value | Status / scope |
 | --- | --- | --- |
@@ -13,21 +13,35 @@ Updated: 15 October 2026. Unknowns are pending, not inferred.
 | Existing AWS account ID | 802823597623 | Verified previously through STS; existing Flask account |
 | Existing AWS project | Greenfield Adventures | Existing project; not agent deployment target |
 | Existing workload region | ap-southeast-2 (Sydney) | Verified from existing resources |
-| Local CLI profile | personal-dev-agent | Temporary browser-based AWS login; currently points to existing account |
-| Human setup role | AccountFullAccessRole | Verified assumed role; administrative setup only |
+| Historical CLI profile | personal-dev-agent | Previously targeted the existing account; no profiles returned by the current session's CLI on 21 October 2026 |
+| Human setup role | AccountFullAccessRole | Verified in agent account through dedicated setup profile; administrative setup only |
 | Agent runtime role | Pending | Least-privilege role to be designed; do not reuse setup administrator |
-| Separate AWS agent project/account | Pending | Must be selected/created before agent deployment |
-| Agent deployment region | Pending | Do not infer from the CLI billing region or Flask region |
+| Separate AWS agent project/account | 145305170734 | Verified through STS on 21 October 2026 |
+| Agent setup profile | personal-dev-agent-setup | Browser login completed; specify profile and region explicitly; not a runtime identity |
+| Agent account plan / credits | FREE, ACTIVE / USD 200.00 | Verified after all five credit activities on 21 October 2026; see [activity evidence](credit-activities.md); recheck before use |
+| Agent deployment region | ap-southeast-2 (Sydney) | Owner selected; service/model availability and regional pricing verification pending |
+| Agent plan expiry | 2027-04-20T20:43:30.642000+00:00 | Verified with Free Tier API; individual credit-grant restrictions still require predeployment checks |
+| Disable / teardown deadline | 2027-04-13T20:43:30.642000+00:00 | Seven-day margin calculated; automation not yet implemented |
 | Agent deployment name | Pending | No hosted deployment exists |
-| Telegram bot username | Pending | User reports account security setup complete; bot identity not supplied |
 | Active model provider | mock | Local, no external model requests |
-| Optional future provider | OpenAI | Deferred; no paid billing authorized |
+| Future live adapter | ResponsesModel placeholder | T06 exposes the shared provider contract and keeps live transport explicitly disabled; T20 integration pending |
 | Model API project | Pending | No funded API access verified |
 | Spending target | Zero out of pocket | Existing AWS resources still consume free credits |
-| GitHub MFA / AWS MFA / Telegram two-step | User reports complete | Not independently inspected |
+| GitHub MFA / AWS MFA | User reports complete | Not independently inspected |
 | Budget email verification | Unresolved | Earlier notification-contact permission denial |
-| Local workspace | C:\Users\User\Documents\Codex\personal-dev-agent | Created separately |
-| Verified Python environment | C:\Users\User\Documents\Codex\personal-dev-agent\.venv | Python 3.14.7; pip previously verified |
+| Local workspace | E:\personal-dev-agent | Verified current working directory on 21 October 2026 |
+| Verified Python environment | E:\personal-dev-agent\.venv | Python 3.14.7, 64-bit; executable and prefix verified on 21 October 2026 |
 | Docker engine check | Pending | WSL/VirtualMachinePlatform startup previously unresolved |
 
-Account IDs, role names, repository names and bot usernames are identifiers, not credentials. This document belongs in the private repository. Never put tokens, passwords, private keys, MFA seeds, recovery codes, session credentials or secret values here.
+Account IDs, role names and repository names are identifiers, not credentials. This document belongs in the private repository. Never put tokens, passwords, private keys, MFA seeds, recovery codes, session credentials or secret values here.
+
+## Local baseline verification
+
+Run from `E:\personal-dev-agent` on 21 October 2026:
+
+```powershell
+.\.venv\Scripts\python.exe -c "import sys; print(sys.executable); print(sys.prefix); print(sys.version)"
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+Verified executable: `E:\personal-dev-agent\.venv\Scripts\python.exe`; prefix: `E:\personal-dev-agent\.venv`; Python version: `3.14.7`. All **6 tests passed** (2 boundary tests and 4 local web tests). Tests used the offline mock and loopback HTTP server; no live provider or external integration was tested.

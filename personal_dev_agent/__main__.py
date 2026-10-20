@@ -1,19 +1,92 @@
 import argparse
+import json
 
-from personal_dev_agent.agent.loop import reply
+from personal_dev_agent.agent.service import AgentService
+from personal_dev_agent.adapters.models.contract import ProviderError
+from personal_dev_agent.config import ConfigurationError, load_settings
+from personal_dev_agent.state import StateError
 
 
 def main():
     parser = argparse.ArgumentParser(description="Offline agent smoke test")
-    parser.add_argument("--message", default="Hello")
-    parser.add_argument("--web", action="store_true", help="Start the local browser interface")
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument("--message")
+    action.add_argument("--web", action="store_true", help="Start the local browser interface")
+    action.add_argument("--history", action="store_true", help="List saved conversations or show one")
+    action.add_argument("--delete-conversation", metavar="ID", help="Delete an inactive conversation")
+    action.add_argument("--review-approval", metavar="ID", help="Display the exact stored simulated action")
+    action.add_argument("--approve", metavar="ID", help="Approve the reviewed simulation")
+    action.add_argument("--reject", metavar="ID", help="Reject the reviewed simulation")
+    action.add_argument("--revoke", metavar="ID", help="Revoke an unused approval")
+    action.add_argument("--resume-approved", metavar="ID", help="Dispatch one approved simulation once")
+    action.add_argument("--demo-proposal", action="store_true", help="Save an offline draft-PR proposal")
+    parser.add_argument("--plan-digest", help="Exact SHA-256 digest shown by review")
+    parser.add_argument("--plan-version", type=int, help="Exact plan version shown by review")
+    parser.add_argument("--conversation", metavar="ID", help="Conversation for a message or history lookup")
+    parser.add_argument("--request-id", help="Stable identifier for retrying the same request safely")
     parser.add_argument("--port", type=int, default=8765)
     args = parser.parse_args()
+    approval_action = args.review_approval or args.approve or args.reject or args.revoke or args.resume_approved
+    deciding = args.approve or args.reject or args.revoke
+    if approval_action and (args.conversation or args.request_id):
+        parser.error("Approval actions use only their stored approval identifier")
+    if deciding and (args.plan_digest is None or args.plan_version is None):
+        parser.error("Decisions require --plan-digest and --plan-version from review")
+    if not deciding and (args.plan_digest is not None or args.plan_version is not None):
+        parser.error("Plan bindings are only accepted for approval decisions")
+    if args.request_id and (args.history or args.delete_conversation):
+        parser.error("History actions do not accept a request identifier")
+    if args.delete_conversation and args.conversation:
+        parser.error("Deletion takes its own conversation identifier")
+    try:
+        settings = load_settings()
+    except ConfigurationError as error:
+        parser.exit(2, f"Configuration error: {error}\n")
     if args.web:
+        if args.conversation or args.request_id:
+            parser.error("Web startup does not accept a conversation or request identifier")
         from personal_dev_agent.web.server import serve
-        serve(args.port)
+        try:
+            serve(args.port, settings=settings)
+        except StateError as error:
+            parser.exit(1, f"State error: {error}\n")
         return
-    print(reply(args.message))
+    try:
+        if args.message is not None and (not args.message.strip() or len(args.message) > 4000):
+            raise ProviderError("invalid_request")
+        service = AgentService(settings)
+        if args.review_approval:
+            print(json.dumps(service.store.review_approval(args.review_approval), indent=2))
+        elif deciding:
+            decision = "approved" if args.approve else "rejected" if args.reject else "revoked"
+            print(json.dumps(service.decide_approval(deciding, decision=decision,
+                             digest=args.plan_digest, version=args.plan_version), indent=2))
+        elif args.resume_approved:
+            print(json.dumps(service.resume_approved(args.resume_approved), indent=2))
+        elif args.demo_proposal:
+            from personal_dev_agent.adapters.models.responses import FakeResponsesModel
+            if len(settings.repositories) != 1:
+                raise StateError("The offline demo requires exactly one configured repository")
+            record = service.submit("Create a draft PR for " + next(iter(settings.repositories)), provider=FakeResponsesModel(),
+                                    operations=("create_draft_pr",), conversation_id=args.conversation,
+                                    request_id=args.request_id)
+            print(json.dumps(record, indent=2))
+        elif args.history:
+            print(json.dumps(service.store.history(conversation_id=args.conversation), indent=2))
+        elif args.delete_conversation:
+            service.store.delete_conversation(args.delete_conversation)
+            print("Conversation deleted")
+        else:
+            record = service.submit(args.message if args.message is not None else "Hello",
+                                    conversation_id=args.conversation, request_id=args.request_id)
+            if record["status"] == "completed":
+                print(record["snapshot"]["answer"]["text"])
+            else:
+                print(f"Saved job {record['id']}: {record['status']}")
+    except ProviderError as error:
+        parser.exit(1, f"Model error: {error}\n")
+    except StateError as error:
+        parser.exit(1, f"State error: {error}\n")
 
 
 if __name__ == "__main__":

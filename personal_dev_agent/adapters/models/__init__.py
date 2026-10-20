@@ -1,5 +1,10 @@
-from typing import Protocol
+"""Public provider contract; implementations live in sibling modules."""
+from personal_dev_agent.adapters.models.contract import (
+    ContractError, FinalAnswer, Message, ModelAdapter, ModelRequest, ModelResponse,
+    ProviderError, TokenUsage, ToolCall, ToolDefinition, call_model,
+)
 
-
-class ModelAdapter(Protocol):
-    def respond(self, message: str) -> str: ...
+__all__ = [
+    "ContractError", "FinalAnswer", "Message", "ModelAdapter", "ModelRequest",
+    "ModelResponse", "ProviderError", "TokenUsage", "ToolCall", "ToolDefinition", "call_model",
+]
