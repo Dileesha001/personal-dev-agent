@@ -1,0 +1,29 @@
+{
+  "verified_at": "2026-10-21T07:32:35.264711+00:00",
+  "suites": [
+    {
+      "suite": "baseline_offline",
+      "tests": 181,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "log_sha256": "d9a9f363c7783b8ce353fabb3a4fdab3ef403e28c077692347635b3d0d049d3c"
+    },
+    {
+      "suite": "github_offline_security",
+      "tests": 16,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "log_sha256": "9c4988ad48291042e7b1d799aac44b9676bdbdae2145c18dc78841bce8df6d22"
+    }
+  ],
+  "credential_storage": "Windows current-user DPAPI outside workspace",
+  "plaintext_key_file_absent": true,
+  "vault_decryption_verified": true,
+  "live_scope_evidence": "t15-github-auth.json",
+  "setup_listener_stopped": true,
+  "aws_changes": false,
+  "account_mfa_changes": false,
+  "repository_content_writes": false
+}

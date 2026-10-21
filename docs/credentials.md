@@ -4,6 +4,8 @@ Development secrets belong in the owner's password manager, in separate entries 
 
 Retrieve secrets privately for the process when an integration is implemented. Do not put them in command arguments, shell history, screenshots, logs, this worksheet or Git. `.env.example` contains names only; actual `.env` files are ignored. The scaffold does not automatically load dotenv files.
 
+T15's [local GitHub App setup](github-authentication.md) stores its RSA key directly in an approved Windows current-user DPAPI vault outside the repository, with a protected user-only directory ACL. It does not use or copy the human `gh` login token. No plaintext key file or token is exported. Unused OAuth/webhook secrets are discarded; short-lived verification tokens remain in memory and are revoked. The App's installation passed sandbox-only scope checks on 21 October 2026. Recovery codes and other human account secrets remain in the owner's password manager; never paste them into chat.
+
 Before cloud deployment, transfer required values from the password manager into AWS Secrets Manager in the confirmed agent account and region. Store secret identifiers in setup metadata, never values. Use a runtime role scoped to the required secret ARNs. Secrets Manager can incur costs; provisioning is deferred under the zero-cost policy.
 
 ## Temporary local AWS access

@@ -37,4 +37,5 @@ class SecretRedactor:
         value = re.sub(r"(?i)\b(api[_-]?key|access[_-]?key|token|secret|password)\s*[:=]\s*"
                        r"(?:\"[^\"]*\"|'[^']*'|[^\s,;]+)", r"\1=[REDACTED]", value)
         value = re.sub(r"\b(?:sk-[A-Za-z0-9_-]{12,}|(?:AKIA|ASIA)[A-Z0-9]{16})\b", "[REDACTED]", value)
+        value = re.sub(r"\b(?:gh[pousr]_[A-Za-z0-9_.-]{20,8192}|github_pat_[A-Za-z0-9_]{20,8192})\b", "[REDACTED]", value)
         return value

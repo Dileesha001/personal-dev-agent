@@ -7,8 +7,9 @@ Updated: 21 October 2026. Local baseline and separate agent AWS account identity
 | Owner | Dileesha Ravishan | User supplied |
 | Agent project alias | personal-dev-agent | Separate from existing Flask project |
 | GitHub owner | Dileesha001 | User supplied |
-| Agent repository | Dileesha001/personal-dev-agent | Proposed private repository; remote creation pending authentication |
-| Practice repository | Dileesha001/personal-dev-agent-sandbox | User supplied; private visibility not independently verified |
+| Agent repository | Dileesha001/personal-dev-agent | Created private and pushed through the human CLI login on 21 October 2026; excluded from the agent App |
+| Practice repository | Dileesha001/personal-dev-agent-sandbox | Verified private on 21 October 2026; immutable repository ID 1418471514; owner ID 181053167 |
+| Agent GitHub App | thea-the-agent / App ID 5407309 | Verified 21 October 2026: installation 173658251, selected sandbox only, metadata read-only; encrypted local backend vault; see github-authentication.md |
 | Practice pull request | https://github.com/Dileesha001/personal-dev-agent-sandbox/pull/1 | Merge status not verified |
 | Existing AWS account ID | 802823597623 | Verified previously through STS; existing Flask account |
 | Existing AWS project | Greenfield Adventures | Existing project; not agent deployment target |
@@ -31,7 +32,7 @@ Updated: 21 October 2026. Local baseline and separate agent AWS account identity
 | Budget email verification | Unresolved | Earlier notification-contact permission denial |
 | Local workspace | E:\personal-dev-agent | Verified current working directory on 21 October 2026 |
 | Verified Python environment | E:\personal-dev-agent\.venv | Python 3.14.7, 64-bit; executable and prefix verified on 21 October 2026 |
-| Docker engine check | Pending | WSL/VirtualMachinePlatform startup previously unresolved |
+| Docker engine check | Verified locally | Docker Desktop Linux/WSL2 isolation and recovery checks passed; see isolated-worker.md and pre-github-audit.md |
 
 Account IDs, role names and repository names are identifiers, not credentials. This document belongs in the private repository. Never put tokens, passwords, private keys, MFA seeds, recovery codes, session credentials or secret values here.
 

@@ -23,7 +23,7 @@ _DENIED_DIRS = frozenset({
 _DENIED_NAMES = (
     ".env*", ".netrc", "_netrc", ".npmrc", ".pypirc", ".gitconfig", ".git-credentials",
     "credentials", "credentials.*", "secrets.*", "id_rsa*", "id_ed25519*", "id_ecdsa*",
-    "*.pem", "*.key", "*.p12", "*.pfx", "*.p8", "*.jks", "*token*.txt",
+    "*.pem", "*.key", "*.p12", "*.pfx", "*.p8", "*.jks", "*.dpapi", "*token*.txt",
     "*.tfstate*", "*.tfvars*", "*.sqlite*", "*.db", "*.db-*", "*.log", ".coverage*",
 )
 

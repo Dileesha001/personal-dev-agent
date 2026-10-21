@@ -2,7 +2,7 @@
 
 Reviewed against the repository on 21 October 2026. Check items only after their acceptance criteria are met. This is a work plan; it does not authorize paid services or deployment.
 
-The [pre-GitHub audit](pre-github-audit.md) rechecked every task in steps 1–3 against its scoped acceptance criteria, reran all 181 offline and 22 Docker tests without skips, and exercised persisted read → proposal → approval → resume in one job. T15–T18 remain unstarted.
+The [pre-GitHub audit](pre-github-audit.md) rechecked every task in steps 1–3 against its scoped acceptance criteria, reran all 181 offline and 22 Docker tests without skips, and exercised persisted read → proposal → approval → resume in one job. T15 subsequently added sandbox-only App authentication; T16–T18 remain unstarted.
 
 ## Release target
 
@@ -17,7 +17,7 @@ A single-owner developer agent usable from a PC or phone through authenticated b
 - [x] Simulated repository inspection and draft-PR tool catalogue with argument validation.
 - [x] Initial boundary and web tests.
 
-These are foundations, not a working autonomous agent. Chat uses the shared provider contract and persists local jobs; `FakeResponsesModel` supports bounded offline tool tests, and `ResponsesModel` remains disabled. `FakeConnector` performs no real operations. SQLite history, dispatch journaling, retention, interrupted-record recovery, exact approval decisions, one-time simulated resume, evidence-derived reports, scoped local text reads, an isolated local Docker worker, controlled local Git edit/check jobs and durable development cancellation/recovery are implemented. Model/worker chat integration, authentication, and agent cloud infrastructure remain pending. Verification now covers 181 offline tests and 22 explicit Docker integration tests, all passed with no skips; Windows UAC was used for the offline suite's real-symlink checks.
+These are foundations, not a working autonomous agent. Chat uses the shared provider contract and persists local jobs; `FakeResponsesModel` supports bounded offline tool tests, and `ResponsesModel` remains disabled. `FakeConnector` performs no real operations. SQLite history, dispatch journaling, retention, interrupted-record recovery, exact approval decisions, one-time simulated resume, evidence-derived reports, scoped local text reads, an isolated local Docker worker, controlled local Git edit/check jobs, durable development cancellation/recovery and sandbox-only GitHub App metadata authentication are implemented. Model/worker chat integration, owner login, repository code/context reads, remote writes and agent cloud infrastructure remain pending. Verification covers 181 dependency-free offline tests, 16 explicit offline GitHub security tests and 22 Docker integration tests, all passed with no skips; Windows UAC was used for the baseline suite's real-symlink checks. The T15 live scope check also passed.
 
 ## 1. Establish scope and release gates
 
@@ -50,7 +50,7 @@ Acceptance: a sandbox code change and its tests run inside the worker; attempted
 
 ## 4. Connect GitHub
 
-- [ ] **T15 — Configure selected-repository authentication.** Set up the GitHub App described in the roadmap, store its credentials on the backend, and request only permissions needed by implemented operations. Verify the sandbox repository and installation scope.
+- [x] **T15 — Configure selected-repository authentication.** Registered the private owner App `thea-the-agent` (App ID 5407309), with its key in a Windows current-user DPAPI vault outside Git/workspace/worker access. Granted only metadata read-only, with no OAuth, webhook events, code or write permissions. After the owner corrected initial all-repository selection, [live verification](evidence/t15-github-auth.json) confirmed installation 173658251 selects exactly private sandbox repository 1418471514 under owner 181053167, and the excluded private source repository returns 404. Both successful-run verification tokens were revoked. Added [setup/rotation guidance](github-authentication.md), pinned optional signing dependencies, callback/Host/CSRF/replay checks, long-token handling/redaction and drift rejection. All 16 dedicated security tests passed without skips; existing baseline coverage is retained. No AWS settings, account MFA or remote repository contents were changed. T16–T18 remain required before code reads or writes.
 - [ ] **T16 — Replace simulated repository reads.** Read repository metadata, files, branches, issues, and PR context within the allowlist. Handle pagination, rate limits, revoked access, and private-repository errors.
 - [ ] **T17 — Implement branch, commit, and draft-PR operations.** Publish reviewed worker changes to an agent branch and create a draft PR containing the change summary and validation evidence. Make retries safe and retain returned URLs.
 - [ ] **T18 — Enforce repository write boundaries.** Recheck target repository, base/head revision, diff, and approval immediately before a write. Require explicit confirmation for merges/deletions; leave these operations unavailable until implemented and tested.

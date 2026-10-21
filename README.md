@@ -53,7 +53,9 @@ From this repository's root on Windows:
 
 The existing verified virtual environment is local and not tracked. A fresh clone needs Python 3.14 and `python -m venv .venv`. Always inspect the printed interpreter path. Activation is optional.
 
-If uv is installed, use `uv sync --locked` to reproduce the environment. The project has no runtime or development package dependencies. Add future packages to pyproject.toml and regenerate uv.lock together.
+If uv is installed, use `uv sync --locked` to reproduce the offline environment. The offline path has no runtime or development package dependencies. Keep dependency declarations and uv.lock in sync when adding optional integrations.
+
+The optional [GitHub App authentication setup](docs/github-authentication.md) uses `uv sync --locked --extra github` for locked RSA-signing dependencies. Its dedicated offline tests run with `python -m unittest discover -s tests/github -v`; the dependency-free offline suite remains separate. T15's live verification confirmed sandbox-only installation and metadata read-only access; code reads and remote writes remain unavailable pending T16–T18.
 
 ## Provider switching
 
