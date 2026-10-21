@@ -1,6 +1,6 @@
 """Bounded offline orchestration with optional durable checkpoints."""
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass, replace
 import json
 import math
 import time
@@ -13,6 +13,8 @@ from personal_dev_agent.adapters.models.mock import MockModel
 from personal_dev_agent.agent.instructions import INSTRUCTIONS
 from personal_dev_agent.agent.runner import CallFailed, CallStopped, OfflineRunner
 from personal_dev_agent.agent.tools import CATALOGUE, FakeConnector
+from personal_dev_agent.agent.evidence import validate_result
+from personal_dev_agent.agent.reports import build_report, render_report
 from personal_dev_agent.config import Settings, load_settings
 
 
@@ -39,6 +41,11 @@ class JobResult:
     usage: tuple[TokenUsage, ...] = ()
     error_code: str | None = None
     mode: str = "simulation"
+    report_json: str | None = None
+
+    @property
+    def report(self):
+        return None if self.report_json is None else json.loads(self.report_json)
 
 
 def _request_size(messages, definitions):
@@ -76,11 +83,24 @@ def run_job(message: str, *, settings: Settings | None = None,
     messages, executions, usages = [], [], []
     iterations = attempts = accounted = failures = 0
     runner = None
+    in_flight = set()
     deadline = time.monotonic() + settings.job_timeout_seconds
 
     def finish(status, *, answer=None, error_code=None):
         snapshot = JobResult(status, tuple(messages), tuple(executions), answer, iterations,
                              attempts, accounted, tuple(usages), error_code)
+        report = build_report(asdict(snapshot), in_flight=in_flight)
+        if status == "completed" and (operations or type(provider) is not MockModel):
+            answer = FinalAnswer(render_report(report),
+                                 completed=tuple(item["call_id"] for item in report["completed"]),
+                                 planned=tuple(item["call_id"] for item in report["proposed"]),
+                                 questions=tuple(report["advisory"]["questions"]))
+            messages.append(Message("assistant", answer.text))
+            snapshot = replace(snapshot, messages=tuple(messages), answer=answer)
+        elif status == "completed":
+            messages.append(Message("assistant", answer.text))
+            snapshot = replace(snapshot, messages=tuple(messages))
+        snapshot = replace(snapshot, report_json=json.dumps(report, allow_nan=False))
         if checkpoint is not None:
             checkpoint(snapshot, None)
         return snapshot
@@ -142,13 +162,14 @@ def run_job(message: str, *, settings: Settings | None = None,
             if response.status == "incomplete":
                 return finish("incomplete", error_code="incomplete")
             if response.status == "completed":
-                successful = {event.call.call_id for event in executions if event.result["ok"]}
-                if any(call_id not in successful for call_id in response.answer.completed):
+                successful = {event.call.call_id for event in executions if event.executed and event.result["ok"]}
+                if (len(set(response.answer.completed)) != len(response.answer.completed)
+                        or any(call_id not in successful for call_id in response.answer.completed)):
                     return finish("invalid_response", error_code="invalid_response")
-                messages.append(Message("assistant", response.answer.text))
                 return finish("completed", answer=response.answer)
             if response.status != "tool_calls" or any(call.call_id in seen_ids for call in response.tool_calls):
                 return finish("invalid_response", error_code="invalid_response")
+            messages.append(Message("assistant", tool_calls=response.tool_calls))
             if attempts + len(response.tool_calls) > settings.max_tool_calls:
                 return finish("tool_limit")
             # Never dispatch calls from the final permitted model iteration: no
@@ -156,7 +177,6 @@ def run_job(message: str, *, settings: Settings | None = None,
             if iterations >= settings.max_tool_iterations:
                 return finish("iteration_limit")
             seen_ids.update(call.call_id for call in response.tool_calls)
-            messages.append(Message("assistant", tool_calls=response.tool_calls))
             save()
             for call in response.tool_calls:
                 check()
@@ -180,6 +200,7 @@ def run_job(message: str, *, settings: Settings | None = None,
                 if error is None:
                     # Commit the dispatch intent before sending anything to the child.
                     save(intent=call)
+                    in_flight.add(call.call_id)
                     executed = True
                     try:
                         raw = runner.invoke("tool", (call.name, call.arguments),
@@ -188,21 +209,21 @@ def run_job(message: str, *, settings: Settings | None = None,
                         if failure.code == "timeout":
                             raise CallStopped("timeout") from None
                         raw = None
-                    if (not isinstance(raw, dict) or set(raw) != {"ok", "evidence"}
-                            or type(raw["ok"]) is not bool or not isinstance(raw["evidence"], str)
-                            or not raw["evidence"].startswith("SIMULATION:")
-                            or len(raw["evidence"].encode("utf-8")) > 16_384):
+                    try:
+                        raw = validate_result(raw, call)
+                    except ContractError:
                         error = "invalid_tool_result"
-                    elif not raw["ok"]:
-                        error = "tool_failed"
                     else:
                         result = raw
+                        if not raw["ok"]:
+                            error = "tool_failed"
                 if error is not None:
-                    result = {"ok": False, "evidence": "SIMULATION: tool request failed",
-                              "error": error}
+                    result = ({**raw, "error": error} if error == "tool_failed" else
+                              {"ok": False, "evidence": "SIMULATION: tool request failed", "error": error})
                 check()
                 encoded = json.dumps(result)
                 executions.append(ToolExecution(call, encoded, executed))
+                in_flight.discard(call.call_id)
                 messages.append(Message("tool", encoded, call_id=call.call_id))
                 save()
                 failures = failures + 1 if not result["ok"] else 0

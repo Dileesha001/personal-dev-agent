@@ -3,6 +3,7 @@ from datetime import timedelta
 import hashlib
 import json
 import uuid
+from personal_dev_agent.agent.reports import build_report, render_report
 
 
 class ApprovalWorkflow:
@@ -156,7 +157,7 @@ class ApprovalWorkflow:
                     message["content"] = _json(result)
             # A deterministic receipt cannot invent further model-selected work.
             text = result.get("evidence", "SIMULATION: dispatch did not complete; no automatic retry")
-            snapshot["answer"] = {"text": text, "completed": [call.call_id] if status == "completed" else [],
+            snapshot["answer"] = {"text": text, "completed": [],
                                   "planned": [], "questions": []}
             now = _stamp(_now())
             # A model batch can include further proposals after the first write.
@@ -169,11 +170,17 @@ class ApprovalWorkflow:
                 snapshot["messages"].append({"role": "tool", "content": denied, "call_id": attempt["call_id"], "tool_calls": []})
                 db.execute("UPDATE tool_attempts SET state='denied',result_json=?,updated_at=? WHERE job_id=? AND call_id=?",
                            (denied, now, job["id"], attempt["call_id"]))
-            snapshot["messages"].append({"role": "assistant", "content": text, "tool_calls": [], "call_id": None})
+            db.execute("UPDATE tool_attempts SET state=?,result_json=?,updated_at=? WHERE job_id=? AND call_id=?",
+                       ("succeeded" if status == "completed" else
+                        "failed" if status in {"tool_failures", "invalid_response"} else "uncertain",
+                        _json(result), now, job["id"], call.call_id))
+            tools = [dict(row) for row in db.execute("SELECT * FROM tool_attempts WHERE job_id=?", (job["id"],))]
+            report = build_report(snapshot, tools=tools, job_id=job["id"])
+            snapshot["report_json"] = _json(report)
+            snapshot["answer"]["text"] = render_report(report)
+            snapshot["messages"].append({"role": "assistant", "content": snapshot["answer"]["text"], "tool_calls": [], "call_id": None})
             db.execute("UPDATE jobs SET status=?,snapshot_json=?,updated_at=? WHERE id=?",
                        (status, _json(snapshot), now, job["id"]))
-            db.execute("UPDATE tool_attempts SET state=?,result_json=?,updated_at=? WHERE job_id=? AND call_id=?",
-                       ("succeeded" if status == "completed" else "uncertain", _json(result), now, job["id"], call.call_id))
             db.execute("DELETE FROM messages WHERE job_id=?", (job["id"],))
             for position, message in enumerate(snapshot["messages"]):
                 db.execute("INSERT INTO messages VALUES(?,?,?)", (job["id"], position, _json(message)))

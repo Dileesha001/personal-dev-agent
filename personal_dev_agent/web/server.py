@@ -40,7 +40,13 @@ class Handler(BaseHTTPRequestHandler):
                 if self.path == "/api/conversations":
                     data = service.store.history()
                 elif self.path.startswith("/api/jobs/"):
-                    data = service.store.get_job(self.path.removeprefix("/api/jobs/"))
+                    parts = self.path.removeprefix("/api/jobs/").split("/")
+                    if len(parts) == 3 and parts[1] == "evidence":
+                        data = service.store.get_evidence(parts[0], parts[2])
+                    elif len(parts) == 1:
+                        data = service.store.get_job(parts[0])
+                    else:
+                        raise StateError("Record not found")
                 else:
                     data = service.store.history(conversation_id=self.path.removeprefix("/api/conversations/"))
                 return self.respond(200, json.dumps(data))
@@ -75,7 +81,7 @@ class Handler(BaseHTTPRequestHandler):
                 record = service.submit(message.strip(), conversation_id=payload.get("conversation_id"),
                                         request_id=payload.get("request_id"))
                 response = {"job_id": record["id"], "conversation_id": record["conversation_id"],
-                            "status": record["status"], "mode": "offline"}
+                            "status": record["status"], "mode": "offline", "report": record["report"]}
                 if record["status"] == "completed":
                     response["reply"] = record["snapshot"]["answer"]["text"]
                     return self.respond(200, json.dumps(response))

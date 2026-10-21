@@ -1,0 +1,36 @@
+{
+  "audited_at": "2026-10-21T06:42:00.755478+00:00",
+  "scope": "T01-T14; before Connect GitHub",
+  "python": "3.14.7",
+  "suites": [
+    {
+      "suite": "offline",
+      "tests": 181,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "log_sha256": "11c17b4c686c7bfcfc7dc525c96cd9ad45dbb4d152874bc3c33ed833d5404aea"
+    },
+    {
+      "suite": "docker",
+      "tests": 22,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "log_sha256": "2a01942ee2c9c268c9f15b0ab5a6fc44660d652f8f97a609431044a58567d1e3"
+    }
+  ],
+  "step_2_acceptance": {
+    "initial_status": "approval_required",
+    "final_status": "completed",
+    "persisted_tool_steps": 2,
+    "simulated_receipts": 2,
+    "approval_survived_reopen": true,
+    "budget_preserved": true,
+    "second_resume_rejected": true,
+    "real_work_verified": false
+  },
+  "saved_development_receipts_validated": true,
+  "github_operations_performed": false,
+  "live_cloud_or_model_calls_performed": false
+}

@@ -20,6 +20,8 @@ def main():
     action.add_argument("--revoke", metavar="ID", help="Revoke an unused approval")
     action.add_argument("--resume-approved", metavar="ID", help="Dispatch one approved simulation once")
     action.add_argument("--demo-proposal", action="store_true", help="Save an offline draft-PR proposal")
+    action.add_argument("--report", metavar="JOB_ID", help="Show an evidence-derived saved job report")
+    action.add_argument("--read-workspace", metavar="RELATIVE_PATH", help="Read one bounded workspace text file")
     parser.add_argument("--plan-digest", help="Exact SHA-256 digest shown by review")
     parser.add_argument("--plan-version", type=int, help="Exact plan version shown by review")
     parser.add_argument("--conversation", metavar="ID", help="Conversation for a message or history lookup")
@@ -28,8 +30,10 @@ def main():
     args = parser.parse_args()
     approval_action = args.review_approval or args.approve or args.reject or args.revoke or args.resume_approved
     deciding = args.approve or args.reject or args.revoke
-    if approval_action and (args.conversation or args.request_id):
-        parser.error("Approval actions use only their stored approval identifier")
+    if (approval_action or args.report) and (args.conversation or args.request_id):
+        parser.error("Approval and report actions use only their stored identifier")
+    if args.read_workspace is not None and (args.conversation or args.request_id):
+        parser.error("Workspace reads do not accept conversation or request identifiers")
     if deciding and (args.plan_digest is None or args.plan_version is None):
         parser.error("Decisions require --plan-digest and --plan-version from review")
     if not deciding and (args.plan_digest is not None or args.plan_version is not None):
@@ -52,10 +56,21 @@ def main():
             parser.exit(1, f"State error: {error}\n")
         return
     try:
+        if args.read_workspace is not None:
+            from dataclasses import asdict
+            from personal_dev_agent.policy.workspace import WorkspaceReader, WorkspaceReadError
+            try:
+                print(json.dumps(asdict(WorkspaceReader.from_settings(settings).read_text(args.read_workspace))))
+            except WorkspaceReadError as error:
+                parser.exit(1, f"Workspace read error: {error}\n")
+            return
         if args.message is not None and (not args.message.strip() or len(args.message) > 4000):
             raise ProviderError("invalid_request")
         service = AgentService(settings)
-        if args.review_approval:
+        if args.report:
+            from personal_dev_agent.agent.reports import render_report
+            print(render_report(service.store.get_job(args.report)["report"]))
+        elif args.review_approval:
             print(json.dumps(service.store.review_approval(args.review_approval), indent=2))
         elif deciding:
             decision = "approved" if args.approve else "rejected" if args.reject else "revoked"
@@ -83,6 +98,8 @@ def main():
                 print(record["snapshot"]["answer"]["text"])
             else:
                 print(f"Saved job {record['id']}: {record['status']}")
+                from personal_dev_agent.agent.reports import render_report
+                print(render_report(record["report"]))
     except ProviderError as error:
         parser.exit(1, f"Model error: {error}\n")
     except StateError as error:

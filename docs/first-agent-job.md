@@ -2,6 +2,8 @@
 
 Defined for T02 on 21 October 2026. Status: specification complete; execution pending later implementation tasks. The remote sandbox contents, default branch, and access have not been verified. This document does not claim that a bug or fixture already exists there.
 
+T13 now provides an actual [local three-phase rehearsal](controlled-development.md) and [saved worker evidence](evidence/t13-slug-rehearsal.json). It verifies the behavior table in a temporary local Git fixture; it does not verify the remote fixture or satisfy the live publication acceptance criterion below.
+
 ## Job and scope
 
 Job ID: `sandbox-slug-fix-v1`.

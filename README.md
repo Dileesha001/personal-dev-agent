@@ -1,6 +1,6 @@
 # personal-dev-agent
 
-Offline-first personal agent scaffold, separate from the existing Flask workload. The CLI and browser chat use the mock model through a shared provider contract. A fake tool-calling model and simulated tool catalogue support offline testing. Live providers remain disabled; no real tool executor or agent AWS deployment is implemented.
+Offline-first personal agent scaffold, separate from the existing Flask workload. The CLI and browser chat use the mock model through a shared provider contract. A fake tool-calling model and simulated tool catalogue support offline testing. An explicit [isolated local Docker worker](docs/isolated-worker.md) can execute supplied Python job files; model/worker integration, live providers and agent AWS deployment remain pending.
 
 ## Browser chat preview
 
@@ -8,11 +8,21 @@ CLI and browser submissions save local history under ignored `data/agent.sqlite3
 
 The [local approval workflow](docs/approvals.md) supports exact-plan review, approve/reject/revoke decisions, expiry and one-time simulated execution. Use `--demo-proposal` with exactly one configured repository to rehearse it. Approvals grant simulator access only; no real PR or cloud resource is created.
 
+Use `--report <job-id>` to view an [evidence-based report](docs/results.md). Reports separate simulated, proposed, failed, blocked and uncertain actions and link to tool receipts and available artifact output. Real completed work remains empty until real executors and provenance checks are implemented.
+
+Use `--read-workspace <relative/path>` for an actual bounded, read-only UTF-8 file read under the configured workspace. The [scoped reader](docs/workspace-reader.md) rejects links, traversal, secret/runtime paths and oversized output, and redacts supported secret patterns. This command does not invoke a model or save history.
+
+T12's [worker setup and verification](docs/isolated-worker.md) covers disposable Linux containers, disabled network/host mounts, non-root execution, resource/time/output caps and confirmed cleanup. T13 adds [controlled local checkout/edit/check operations](docs/controlled-development.md), including a runnable three-phase slug-fix rehearsal and reviewable diffs/logs. These interfaces are invoked separately from chat.
+
+T14 adds [durable development jobs](docs/development-recovery.md): saved receipts and partial logs, cross-process cancellation, owned-resource recovery after controller loss, and stable-request retry protection. Use `DurableDevelopmentService` for retryable jobs; the local `worker.jobs` CLI inspects, cancels and recovers them.
+
 Run `.\.venv\Scripts\python.exe -m personal_dev_agent --web` and open http://127.0.0.1:8765 on your PC. The interface adapts to mobile screen sizes; phone access requires the later authenticated HTTPS deployment. This preview uses offline replies and does not execute tasks.
 
 See [the staged development roadmap](docs/development-roadmap.md) for GitHub, AWS hosting, authentication and the $0 cost boundary. Telegram is excluded from the planned product; the old receiver directory is an unused scaffold.
 
 Use [the agent completion checklist](docs/task-list.md) for prioritized implementation tasks, acceptance criteria, and release gates.
+
+The [pre-GitHub audit](docs/pre-github-audit.md) verifies T01–T14 and the acceptance criteria for steps 1–3. It records 181 offline and 22 real Docker checks passing without skips; GitHub connection starts at T15.
 
 ## Layout
 
@@ -21,6 +31,7 @@ personal_dev_agent/
   telegram_receiver/   # unused legacy scaffold; excluded from product scope
   agent/               # orchestration
   policy/              # explicit authorization boundaries
+  worker/              # explicit disposable Linux Docker execution
   adapters/models/     # shared contract, offline mock/fake, disabled live placeholder
   state/               # SQLite records, recovery, retention, and redaction
 tests/                 # boundary and offline-mode checks
@@ -48,6 +59,6 @@ If uv is installed, use `uv sync --locked` to reproduce the environment. The pro
 
 `MODEL_PROVIDER=mock` and `MODEL_NAME=offline-mock` are the only supported combination. [Validated configuration](docs/configuration.md) centralizes intended repository scope, workspace, execution limits, and disabled feature flags. Invalid settings fail before startup without echoing supplied values. `.env.example` lists supported defaults; dotenv files are not loaded automatically.
 
-The [provider contract](docs/provider-contract.md) normalizes messages, tool calls, usage, final answers, and safe failures. The [bounded offline loop](docs/tool-loop.md) validates proposed tools, returns simulated results to the model, and enforces per-job limits, cancellation, and deadlines. Browser/CLI chat offers no tools and saves mock replies through the persistent local service. `ResponsesModel` remains disabled pending T20; live models, mutations, and generated-code workers cannot be enabled through configuration. Paid usage quotas and security isolation remain later tasks.
+The [provider contract](docs/provider-contract.md) normalizes messages, tool calls, usage, final answers, and safe failures. The [bounded offline loop](docs/tool-loop.md) validates proposed tools, returns simulated results to the model, and enforces per-job limits, cancellation, and deadlines. Browser/CLI chat offers no tools and saves mock replies through the persistent local service. `ResponsesModel` remains disabled pending T20; live models, mutations, and generated-code workers cannot be enabled through configuration. Paid usage quotas and chat/worker integration remain later tasks; the explicit local worker supplies generated-code isolation separately.
 
-See docs/setup-worksheet.md for identifiers and pending setup, and docs/credentials.md for secret handling. Policy helpers are not an OS sandbox. No executor is included; future tools must enforce policy and approvals before acting.
+See docs/setup-worksheet.md for identifiers and pending setup, and docs/credentials.md for secret handling. Policy helpers are not an OS sandbox. Generated code must use the isolated worker; future tool integration must enforce job scope and approvals before acting.

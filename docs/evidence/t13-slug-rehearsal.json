@@ -1,0 +1,150 @@
+{
+  "base_sha": "109b82cf9c7b7a9ca271a72402d5d5944b26b072",
+  "branch": "agent/local-5f598f9d90a14eeeadef88d89aaaf675",
+  "changed_files": [
+    {
+      "after_sha256": "7420b5bbcdf1ca0bee9985de72df0621b37858985cd8f1413e34c6119190a4ef",
+      "before_sha256": "3af5cd463872613fefa8235d5f64c1d59b12107dd53ce053dc109c5234916c47",
+      "change": "modified",
+      "content": "def make_slug(text: str) -> str:\n    return \"-\".join(text.lower().split())\n",
+      "path": "slug.py"
+    },
+    {
+      "after_sha256": "a4a6b76cd8f59aa13a45f44f3cf0c459440e4072974a9d5463da158045988938",
+      "before_sha256": "c6a7b59bb33a493703c6dae4bd15f3e4e9f74b1b0efe3ca37bf53eaa6cd1efda",
+      "change": "modified",
+      "content": "import unittest\nfrom slug import make_slug\n\nclass SlugTests(unittest.TestCase):\n    def test_simple_words(self):\n        self.assertEqual(make_slug(\"Hello World\"), \"hello-world\")\n\nclass WhitespaceTests(unittest.TestCase):\n    def test_behavior_table(self):\n        for value, expected in [(\"Hello World\", \"hello-world\"), (\"  Hello   World  \", \"hello-world\"),\n                                (\"Hello\\tWorld\\nAgain\", \"hello-world-again\"), (\" \\t\\n \", \"\"),\n                                (\"\", \"\"), (\"Version 2!\", \"version-2!\")]:\n            with self.subTest(value=value):\n                self.assertEqual(make_slug(value), expected)\n",
+      "path": "tests/test_slug.py"
+    }
+  ],
+  "checkout_cleaned": true,
+  "checks": [
+    {
+      "artifact_error": null,
+      "cleanup_confirmed": true,
+      "command": [
+        "python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-v"
+      ],
+      "container_name": "pda-worker-047c505fc02f41c5a8c313e8c68e5d6a",
+      "exit_code": 0,
+      "id": "7a46c676da31d5a2dcbea6697dc0f40af6427ffb08ca5915b5cbaf9286eb243a",
+      "image_id": "sha256:cf0a63ebcf8d7dca84ad556ceeb77d05701998812c3ce6c503c7c3224caa702c",
+      "interpreter_version": "Python 3.14.7",
+      "mode": "isolated_local",
+      "phase": "baseline",
+      "reported_test_count": 1,
+      "source_digest": "af2569a6968733e1ba53c68926de62a34c8f7d82b6eacaef62c3abbdd1ec568d",
+      "status": "completed",
+      "stderr": "test_simple_words (test_slug.SlugTests.test_simple_words) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nOK\n",
+      "stdout": ""
+    },
+    {
+      "artifact_error": null,
+      "cleanup_confirmed": true,
+      "command": [
+        "python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-v"
+      ],
+      "container_name": "pda-worker-03e9f2fba2594c4eb50b8acaf01bde4b",
+      "exit_code": 1,
+      "id": "4f5456f30058b732a70ec32c8e821f01a64796e615a58ed45f295b176dabd6a2",
+      "image_id": "sha256:cf0a63ebcf8d7dca84ad556ceeb77d05701998812c3ce6c503c7c3224caa702c",
+      "interpreter_version": "Python 3.14.7",
+      "mode": "isolated_local",
+      "phase": "regression",
+      "reported_test_count": 2,
+      "source_digest": "8a1038ce92f3043f2284de0ad398fd3ed9a6d41fab806a9e39a18895755ac4af",
+      "status": "failed",
+      "stderr": "test_simple_words (test_slug.SlugTests.test_simple_words) ... ok\ntest_behavior_table (test_slug.WhitespaceTests.test_behavior_table) ... \n  test_behavior_table (test_slug.WhitespaceTests.test_behavior_table) (value='  Hello   World  ') ... FAIL\n  test_behavior_table (test_slug.WhitespaceTests.test_behavior_table) (value='Hello\\tWorld\\nAgain') ... FAIL\n  test_behavior_table (test_slug.WhitespaceTests.test_behavior_table) (value=' \\t\\n ') ... FAIL\n\n======================================================================\nFAIL: test_behavior_table (test_slug.WhitespaceTests.test_behavior_table) (value='  Hello   World  ')\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/work/tests/test_slug.py\", line 14, in test_behavior_table\n    self.assertEqual(make_slug(value), expected)\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: '--hello---world--' != 'hello-world'\n- --hello---world--\n? --      --     --\n+ hello-world\n\n\n======================================================================\nFAIL: test_behavior_table (test_slug.WhitespaceTests.test_behavior_table) (value='Hello\\tWorld\\nAgain')\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/work/tests/test_slug.py\", line 14, in test_behavior_table\n    self.assertEqual(make_slug(value), expected)\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: 'hello\\tworld\\nagain' != 'hello-world-again'\n+ hello-world-again\n- hello\tworld\n- again\n\n\n======================================================================\nFAIL: test_behavior_table (test_slug.WhitespaceTests.test_behavior_table) (value=' \\t\\n ')\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/work/tests/test_slug.py\", line 14, in test_behavior_table\n    self.assertEqual(make_slug(value), expected)\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: '-\\t\\n-' != ''\n- -\t\n- -\n\n\n----------------------------------------------------------------------\nRan 2 tests in 0.003s\n\nFAILED (failures=3)\n",
+      "stdout": ""
+    },
+    {
+      "artifact_error": null,
+      "cleanup_confirmed": true,
+      "command": [
+        "python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-v"
+      ],
+      "container_name": "pda-worker-14a8f1e33b7540ba94775efb00e40679",
+      "exit_code": 0,
+      "id": "57f21eaaa69049e0ecff6ffb1f43e60928936cda65d9ab830152570979e3ed4a",
+      "image_id": "sha256:cf0a63ebcf8d7dca84ad556ceeb77d05701998812c3ce6c503c7c3224caa702c",
+      "interpreter_version": "Python 3.14.7",
+      "mode": "isolated_local",
+      "phase": "final",
+      "reported_test_count": 2,
+      "source_digest": "1baa7e0193d760b605c589910d493d6dcaa4bac333e2e9c861677fd44a1cdbf3",
+      "status": "completed",
+      "stderr": "test_simple_words (test_slug.SlugTests.test_simple_words) ... ok\ntest_behavior_table (test_slug.WhitespaceTests.test_behavior_table) ... ok\n\n----------------------------------------------------------------------\nRan 2 tests in 0.001s\n\nOK\n",
+      "stdout": ""
+    }
+  ],
+  "commit_sha": "506aaadc120f7a722c6c91ba4c0de1483865a087",
+  "diff": "diff --git a/slug.py b/slug.py\nindex 36868c0..65a8d46 100644\n--- a/slug.py\n+++ b/slug.py\n@@ -1,2 +1,2 @@\n def make_slug(text: str) -> str:\n-    return text.lower().replace(\" \", \"-\")\n+    return \"-\".join(text.lower().split())\ndiff --git a/tests/test_slug.py b/tests/test_slug.py\nindex 62748ee..9a78110 100644\n--- a/tests/test_slug.py\n+++ b/tests/test_slug.py\n@@ -4,3 +4,11 @@ from slug import make_slug\n class SlugTests(unittest.TestCase):\n     def test_simple_words(self):\n         self.assertEqual(make_slug(\"Hello World\"), \"hello-world\")\n+\n+class WhitespaceTests(unittest.TestCase):\n+    def test_behavior_table(self):\n+        for value, expected in [(\"Hello World\", \"hello-world\"), (\"  Hello   World  \", \"hello-world\"),\n+                                (\"Hello\\tWorld\\nAgain\", \"hello-world-again\"), (\" \\t\\n \", \"\"),\n+                                (\"\", \"\"), (\"Version 2!\", \"version-2!\")]:\n+            with self.subTest(value=value):\n+                self.assertEqual(make_slug(value), expected)\n",
+  "evidence": [
+    {
+      "id": "7a46c676da31d5a2dcbea6697dc0f40af6427ffb08ca5915b5cbaf9286eb243a",
+      "kind": "local_check",
+      "phase": "baseline"
+    },
+    {
+      "id": "4f5456f30058b732a70ec32c8e821f01a64796e615a58ed45f295b176dabd6a2",
+      "kind": "local_check",
+      "phase": "regression"
+    },
+    {
+      "id": "57f21eaaa69049e0ecff6ffb1f43e60928936cda65d9ab830152570979e3ed4a",
+      "kind": "local_check",
+      "phase": "final"
+    },
+    {
+      "check_ids": [
+        "7a46c676da31d5a2dcbea6697dc0f40af6427ffb08ca5915b5cbaf9286eb243a",
+        "4f5456f30058b732a70ec32c8e821f01a64796e615a58ed45f295b176dabd6a2",
+        "57f21eaaa69049e0ecff6ffb1f43e60928936cda65d9ab830152570979e3ed4a"
+      ],
+      "id": "ef24ed107e70dc4907cb3434ed89eff566abd4e59fc5342d4341ec27c60581ea",
+      "kind": "local_patch",
+      "paths": [
+        "slug.py",
+        "tests/test_slug.py"
+      ]
+    }
+  ],
+  "finished_at": "2026-10-21T05:35:53.531785+00:00",
+  "job_id": "5f598f9d90a14eeeadef88d89aaaf675",
+  "mode": "isolated_local",
+  "patch_digest": "ef24ed107e70dc4907cb3434ed89eff566abd4e59fc5342d4341ec27c60581ea",
+  "publication": "not_published",
+  "read_paths": [
+    "slug.py",
+    "tests/test_slug.py"
+  ],
+  "reason": null,
+  "repository": "local/slug-fixture",
+  "source_untouched": true,
+  "started_at": "2026-10-21T05:35:19.639673+00:00",
+  "status": "completed",
+  "tree_sha": "6244a24b744a354d4f77cf91873ee29ec7857642",
+  "version": 1,
+  "write_paths": [
+    "slug.py",
+    "tests/test_slug.py"
+  ]
+}

@@ -25,7 +25,9 @@ A dispatch intent commits before a tool reaches the offline child. Storage failu
 
 Jobs have a single initial run claim. An approved paused simulation can receive one additional claim for its exact stored step. Running leases last the whole-job timeout plus 30 seconds; another service leaves unexpired leases alone. Queued jobs must be claimed within 30 seconds. Startup and each submission classify expired running leases and abandoned queued jobs as `interrupted`. Recovery activity refreshes retention so uncertain evidence remains reviewable. No background worker resumes these jobs.
 
-Unexpected service exceptions attempt immediate interruption of their own job. If storage is unavailable, recovery uses the last committed state after lease expiry. This recovers records, not exactly-once external delivery. Real connector reconciliation and process-tree recovery remain T14/T18 work.
+Unexpected service exceptions attempt immediate interruption of their own job. If storage is unavailable, recovery uses the last committed state after lease expiry. This recovers records, not exactly-once external delivery. Real connector reconciliation remains T18 work. T14 implements process-tree controls and resource recovery for the separate local development interface described below.
+
+Development jobs use a [companion durable journal](development-recovery.md), with a separate schema, request binding, owner namespace, process identity/lock checks and exact owned-resource cleanup. Its database sits beside the chat database with the suffix `.development.sqlite3`. It currently has no automatic retention/deletion and does not share chat history routes or imply authenticated remote access. Preserve it for retry guards and interrupted-job evidence.
 
 Send a stable `request_id` for each logical request and reuse the same payload and configuration scope on retries. Concurrent requests with that ID return the existing job; changed input/scope conflicts. A conversation cannot have two queued/running jobs. Completed/interrupted jobs cannot be claimed again. The only resume path is a current unused approval for an `approval_required` job. Deliberate new work requires a new request ID and its own approval for any simulated write.
 
@@ -54,6 +56,8 @@ Replace placeholders with saved IDs. Deletion removes the inactive conversation,
 | `DELETE /api/conversations/<id>` | Delete inactive history; reject active jobs and cross-origin requests |
 
 Loopback binding and Host/Origin protections remain. Conflicts return 409; errors omit SQL paths and raw exceptions. No approval or external mutation endpoint is enabled.
+
+T10 adds [evidence-based reports](results.md) to job/history reads and persistent chat responses. `GET /api/jobs/<id>/evidence/<digest>` resolves an owner-scoped receipt or validated simulated artifact. Reads derive the current report from the journal and approval decisions, including rejection, expiry and uncertain recovery; no schema migration is required. CLI `--report <job-id>` renders the same evidence and stop reasons.
 
 ## Retention and privacy
 

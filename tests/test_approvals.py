@@ -67,7 +67,8 @@ class ApprovalTests(unittest.TestCase):
         self.assertEqual(record["status"], "completed")
         self.assertEqual(record["tools"][0]["state"], "succeeded")
         self.assertIn("SIMULATION:", record["snapshot"]["answer"]["text"])
-        self.assertIn("no PR created", record["snapshot"]["answer"]["text"])
+        self.assertFalse(record["report"]["real_work_verified"])
+        self.assertEqual(len(record["report"]["simulated"]), 1)
         self.assertEqual(record["snapshot"]["tool_calls"], self.job["snapshot"]["tool_calls"])
         self.assertEqual(record["snapshot"]["accounted_tokens"], self.job["snapshot"]["accounted_tokens"])
         self.assertEqual([e["decision"] for e in reopened.store.review_approval(self.approval_id)["events"]],
@@ -243,7 +244,8 @@ class ApprovalTests(unittest.TestCase):
         result = self.service.resume_approved(approval["id"])
         states = {item["call_id"]: item["state"] for item in result["tools"]}
         self.assertEqual(states, {"first": "succeeded", "second": "denied"})
-        self.assertEqual(result["snapshot"]["answer"]["completed"], ["first"])
+        self.assertEqual(result["snapshot"]["answer"]["completed"], [])
+        self.assertEqual([item["call_id"] for item in result["report"]["simulated"]], ["first"])
         messages = tuple(Message(**{**m, "tool_calls": tuple(ToolCall(**c) for c in m["tool_calls"])})
                          for m in result["snapshot"]["messages"])
         # The closed batch remains a valid correlated transcript for later reads.

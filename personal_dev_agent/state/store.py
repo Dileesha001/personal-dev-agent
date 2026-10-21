@@ -10,6 +10,7 @@ import uuid
 
 from personal_dev_agent.state.redaction import SecretRedactor
 from personal_dev_agent.state.approvals import ApprovalWorkflow
+from personal_dev_agent.agent.reports import build_report, render_report
 
 
 class StateError(ValueError):
@@ -282,7 +283,32 @@ class StateStore(ApprovalWorkflow):
             row["snapshot"]["status"] = row["status"]
             for name, table in (("tools", "tool_attempts"), ("plans", "plans"), ("approvals", "approvals")):
                 row[name] = [dict(item) for item in db.execute(f"SELECT * FROM {table} WHERE job_id=?", (job_id,))]
+            self._attach_report(row)
             return row
+
+    def _attach_report(self, row):
+        """Derive from current journal/approval state, including recovered jobs."""
+        report = build_report(row["snapshot"], tools=row["tools"], approvals=row["approvals"], job_id=row["id"])
+        row["report"] = report
+        snapshot = row["snapshot"]
+        snapshot["report_json"] = _json(report)
+        if snapshot.get("answer") and (row["tools"] or row["scope"].get("operations")
+                or row["scope"].get("adapter", "MockModel") != "MockModel"):
+            original = snapshot["answer"]["text"]
+            snapshot["answer"].update(text=render_report(report), completed=[])
+            for message in reversed(snapshot.get("messages", [])):
+                if message["role"] == "assistant" and message["content"] == original:
+                    message["content"] = snapshot["answer"]["text"]
+                    break
+
+    def get_evidence(self, job_id, evidence_id):
+        if not isinstance(evidence_id, str) or not re.fullmatch(r"[a-f0-9]{64}", evidence_id):
+            raise StateError("Invalid evidence identifier")
+        job = self.get_job(job_id)
+        for item in job["report"]["evidence"]:
+            if item["id"] == evidence_id:
+                return item
+        raise StateError("Evidence not found")
 
     def history(self, *, conversation_id=None):
         with self._connection(write=False) as db:
@@ -295,11 +321,16 @@ class StateStore(ApprovalWorkflow):
                 raise StateError("Conversation not found")
             result = dict(row)
             result["jobs"] = []
-            for job in db.execute("SELECT id,status,created_at,snapshot_json FROM jobs WHERE conversation_id=? "
+            for job in db.execute("SELECT id,status,created_at,snapshot_json,scope_json FROM jobs WHERE conversation_id=? "
                                   "ORDER BY created_at,id", (conversation_id,)):
                 item = dict(job)
                 item["snapshot"] = json.loads(item.pop("snapshot_json"))
                 item["snapshot"]["status"] = item["status"]
+                projection = {**item, "scope": json.loads(item.pop("scope_json"))}
+                projection["tools"] = [dict(tool) for tool in db.execute("SELECT * FROM tool_attempts WHERE job_id=?", (item["id"],))]
+                projection["approvals"] = [dict(a) for a in db.execute("SELECT * FROM approvals WHERE job_id=?", (item["id"],))]
+                self._attach_report(projection)
+                item["report"] = projection["report"]
                 result["jobs"].append(item)
             return result
 

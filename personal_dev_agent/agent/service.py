@@ -8,6 +8,8 @@ from personal_dev_agent.config import Settings
 from personal_dev_agent.state.store import StateStore
 from personal_dev_agent.agent.runner import OfflineRunner, CallFailed, CallStopped
 from personal_dev_agent.agent.tools import CATALOGUE, FakeConnector
+from personal_dev_agent.agent.evidence import validate_result
+from personal_dev_agent.adapters.models.contract import ContractError
 
 
 class AgentService:
@@ -61,11 +63,15 @@ class AgentService:
             try:
                 result = runner.invoke("tool", (call.name, call.arguments),
                                        min(self.settings.tool_timeout_seconds, CATALOGUE[call.name].timeout))
-                if (not isinstance(result, dict) or result.get("ok") is not True
-                        or not isinstance(result.get("evidence"), str)
-                        or not result["evidence"].startswith("SIMULATION:")):
-                    raise CallFailed("invalid_response")
-                status = "completed"
+                try:
+                    result = validate_result(result, call)
+                except ContractError:
+                    result = {"ok": False, "error": "invalid_tool_result"}
+                    status = "invalid_response"
+                else:
+                    status = "completed" if result["ok"] else "tool_failures"
+                    if not result["ok"]:
+                        result = {**result, "error": "tool_failed"}
             except (CallStopped, CallFailed) as error:
                 result = {"ok": False, "error": error.reason if isinstance(error, CallStopped) else error.code}
                 status = "interrupted"
