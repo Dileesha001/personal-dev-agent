@@ -1,0 +1,21 @@
+{
+  "verified_at": "2026-10-22T11:57:04.392408+00:00",
+  "suite": "unittest discover -s tests/github -v",
+  "mode": "offline",
+  "tests": 61,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "passed": true,
+  "log": ".setup-temp/t17-github-final.log",
+  "log_sha256": "b2bd52a7cc547bf78eaedbcba81f63f267c210a79c7fa64a907cc0b5e7b7bd12",
+  "new_publication_tests": 22,
+  "repository_content_writes": false,
+  "baseline_recheck": {
+    "tests": 181,
+    "passed": 179,
+    "errors": 1,
+    "skipped": 1,
+    "limitation": "Existing Windows symlink tests require OS privilege; WinError 1314"
+  }
+}

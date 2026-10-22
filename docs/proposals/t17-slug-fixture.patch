@@ -1,0 +1,18 @@
+diff --git a/slug.py b/slug.py
+new file mode 100644
+--- /dev/null
++++ b/slug.py
+@@ -0,0 +1,2 @@
++def make_slug(text: str) -> str:
++    return text.lower().replace(" ", "-")
+diff --git a/tests/test_slug.py b/tests/test_slug.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_slug.py
+@@ -0,0 +1,6 @@
++import unittest
++from slug import make_slug
++
++class SlugTests(unittest.TestCase):
++    def test_simple_words(self):
++        self.assertEqual(make_slug("Hello World"), "hello-world")

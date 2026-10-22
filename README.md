@@ -59,6 +59,8 @@ The optional [GitHub App authentication setup](docs/github-authentication.md) us
 
 T16 adds an explicit [read-only GitHub connector and CLI](docs/github-reads.md) for the pinned sandbox: metadata, branches, exact-commit text files, issues and PR context. The owner approved the exact Contents/Issues/Pull requests read-only App profile, all 39 security/read tests passed without skips, and the live sandbox read check passed on 22 October 2026. The offline chat loop retains its simulator; repository writes remain T17–T18 work.
 
+A separate [live-publication prototype and owner CLI](docs/github-publication-live.md) provides exact worker-plan approvals, create-only agent branches, draft PRs, durable write intents and reconciliation. It is kept separate from the concurrently developed T17 implementation at the owner's request; live acceptance remains pending. The App is still read-only; a [two-file fixture setup proposal](docs/proposals/t17-slug-fixture.md) and real isolated baseline receipt are ready for review because the sandbox lacks the acceptance fixture. No remote branch, commit or PR was created by this prototype.
+
 ## Provider switching
 
 `MODEL_PROVIDER=mock` and `MODEL_NAME=offline-mock` are the only supported combination. [Validated configuration](docs/configuration.md) centralizes intended repository scope, workspace, execution limits, and disabled feature flags. Invalid settings fail before startup without echoing supplied values. `.env.example` lists supported defaults; dotenv files are not loaded automatically.

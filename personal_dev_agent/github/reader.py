@@ -43,6 +43,8 @@ class RepositoryReader:
     No human gh token, write endpoint, download URL or external pagination URL.
     """
 
+    permissions = READ_PERMISSIONS
+
     def __init__(self, credential, *, repository=REPOSITORY, api=None, cancel=None):
         if repository != REPOSITORY or credential.app_id != APP_ID:
             raise GitHubError("github_read_scope_mismatch")
@@ -68,12 +70,12 @@ class RepositoryReader:
         self._used = True
         self._deadline = time.monotonic() + 120
         self._guard()
-        self.verification = AppAuthentication(self.credential, self.api, permissions=READ_PERMISSIONS).verify()
+        self.verification = AppAuthentication(self.credential, self.api, permissions=self.permissions).verify()
         if self.verification["installation_id"] != INSTALLATION_ID:
             raise GitHubError("github_read_scope_mismatch")
         self._guard()
         minted = self.api.request("POST", f"/app/installations/{INSTALLATION_ID}/access_tokens",
-            self.credential.jwt(), {"repository_ids": [REPOSITORY_ID], "permissions": READ_PERMISSIONS})
+            self.credential.jwt(), {"repository_ids": [REPOSITORY_ID], "permissions": self.permissions})
         token = minted.get("token") if isinstance(minted, dict) else None
         if not valid_bearer(token):
             raise GitHubError("github_invalid_installation_token")
@@ -83,7 +85,7 @@ class RepositoryReader:
                 expiry = datetime.fromisoformat(minted["expires_at"].replace("Z", "+00:00")).timestamp()
             except (KeyError, TypeError, ValueError, AttributeError):
                 raise GitHubError("github_invalid_token_expiry") from None
-            if minted.get("permissions") != READ_PERMISSIONS or not time.time() < expiry <= time.time() + 3660:
+            if minted.get("permissions") != self.permissions or not time.time() < expiry <= time.time() + 3660:
                 raise GitHubError("github_token_permissions_or_expiry_mismatch")
             listing = self._get("/installation/repositories?per_page=100")
             if (not isinstance(listing, dict) or listing.get("total_count") != 1

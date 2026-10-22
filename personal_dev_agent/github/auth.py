@@ -1,4 +1,4 @@
-"""Pinned, metadata-only GitHub App authentication and scope verification."""
+"""Pinned GitHub App authentication with exact, explicit permission profiles."""
 import base64
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -15,6 +15,7 @@ REPOSITORY = "Dileesha001/personal-dev-agent-sandbox"
 REPOSITORY_ID = 1418471514
 PERMISSIONS = {"metadata": "read"}
 READ_PERMISSIONS = {"metadata": "read", "contents": "read", "issues": "read", "pull_requests": "read"}
+WRITE_PERMISSIONS = {**READ_PERMISSIONS, "contents": "write", "pull_requests": "write"}
 API_VERSION = "2026-03-10"
 
 
@@ -104,7 +105,7 @@ class GitHubAPI:
 
     def request(self, method, path, bearer=None, body=None):
         if (method not in {"GET", "POST", "DELETE"} or not isinstance(path, str)
-                or not re.fullmatch(r"/[A-Za-z0-9_/?=&.-]+", path) or ".." in path or "//" in path):
+                or not re.fullmatch(r"/[A-Za-z0-9_/?=&.:-]+", path) or ".." in path or "//" in path):
             raise GitHubError("invalid_github_auth_request")
         headers = {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": API_VERSION,
                    "User-Agent": "personal-dev-agent-auth", "Content-Type": "application/json"}
@@ -139,7 +140,7 @@ class AppAuthentication:
     def __init__(self, credential, api=None, *, permissions=None):
         self.credential, self.api = credential, GitHubAPI() if api is None else api
         self.permissions = PERMISSIONS.copy() if permissions is None else dict(permissions)
-        if self.permissions not in (PERMISSIONS, READ_PERMISSIONS):
+        if self.permissions not in (PERMISSIONS, READ_PERMISSIONS, WRITE_PERMISSIONS):
             raise GitHubError("github_unsupported_permission_profile")
 
     def verify(self):

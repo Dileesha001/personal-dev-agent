@@ -1,0 +1,26 @@
+{
+  "status": "locally_verified_not_published",
+  "repository": "Dileesha001/personal-dev-agent-sandbox",
+  "base_branch": "main",
+  "base_sha": "bf39e28b04a8e6c866629135f13601e98bad8dd6",
+  "proposed_branch": "agent/slug-fixture-setup",
+  "draft": true,
+  "paths": {
+    "slug.py": "3af5cd463872613fefa8235d5f64c1d59b12107dd53ce053dc109c5234916c47",
+    "tests/test_slug.py": "c6a7b59bb33a493703c6dae4bd15f3e4e9f74b1b0efe3ca37bf53eaa6cd1efda"
+  },
+  "patch_sha256": "e098e2d0cccbc6538fa7b22cd33b8b9b5665c75333ec307434a0c2783a279822",
+  "check": {
+    "status": "completed",
+    "exit_code": 0,
+    "stdout": "",
+    "stderr": "test_simple_words (test_slug.SlugTests.test_simple_words) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nOK\n",
+    "container_name": "pda-worker-4039c25d1a134779a1a7963a01f56685",
+    "image_id": "sha256:cf0a63ebcf8d7dca84ad556ceeb77d05701998812c3ce6c503c7c3224caa702c",
+    "cleanup_confirmed": true,
+    "mode": "isolated_local",
+    "artifact_error": null,
+    "interpreter_version": "Python 3.14.7"
+  },
+  "repository_content_writes": false
+}
