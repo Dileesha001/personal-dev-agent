@@ -1,0 +1,47 @@
+{
+  "verified_on": "2026-10-23",
+  "task": "T18",
+  "status": "passed",
+  "mode": "offline_boundary_verification",
+  "t17_review": {
+    "saved_live_evidence_reviewed": true,
+    "publication_tests_revalidated": true,
+    "new_live_reads_or_writes": false
+  },
+  "command": ".\\.venv\\Scripts\\python.exe -m unittest discover -s tests/github -v",
+  "tests": 64,
+  "publication_tests": 25,
+  "failures": 0,
+  "errors": 0,
+  "skips": 0,
+  "duration_seconds": 23.507,
+  "dispatch_drift_cases": 28,
+  "checks": [
+    "repository immutable identity and writable state",
+    "exact base and expected head revision",
+    "competing PR absence",
+    "exact approval digest, expiry and cancellation",
+    "worker report, diff, edit content, tree, base and checks binding",
+    "unknown operations refused",
+    "merge, deletion, force push and existing-branch update unavailable",
+    "lost-response reconciliation without replay retained"
+  ],
+  "limitations": [
+    "Final remote read and POST cannot be atomic; in-flight revocation cannot undo a remote effect.",
+    "Failed final gates retain uncertain intents; no automatic replay.",
+    "Separate untracked publication modules are outside this verified interface."
+  ],
+  "sha256": {
+    "personal_dev_agent/github/publication_live.py": "25fc25de9e537a812616311d3e2a9d02fbe5759b863af59c829ce107b9b87755",
+    "tests/github/test_github_live_publication.py": "4902d366d03bb16c5841d6221000238d156c5072068b412ed0ac17543259d883",
+    "docs/evidence/t17-live-publication.json": "2acd032cd67d2efe0660c8a5e67fe9a3533f90c0bd209bfdb4da7771be498291"
+  },
+  "baseline_regression": {
+    "tests": 181,
+    "passed": 179,
+    "errors": 1,
+    "skips": 1,
+    "duration_seconds": 138.0,
+    "limitation": "Existing Windows symlink privilege limitation (WinError 1314); cleanup symlink test errored and workspace symlink test skipped. Same limitation recorded in the prior task-list audit. No other baseline failures."
+  }
+}

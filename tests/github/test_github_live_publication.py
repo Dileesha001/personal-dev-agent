@@ -368,6 +368,73 @@ class PublicationTests(unittest.TestCase):
         with self.assertRaisesRegex(GitHubError, "changes_invalid"):
             PublicationService._report(changed)
 
+    def test_drift_after_intent_blocks_each_write(self):
+        for step in ("tree", "commit", "branch", "pull_request"):
+            for drift in ("base", "head", "repository", "approval", "expiry", "renewal", "diff"):
+                with self.subTest(step=step, drift=drift):
+                    self.setUp()
+                    self.approve()
+                    record = self.service._record
+
+                    def change(publication, current, value):
+                        record(publication, current, value)
+                        if current != step or value["state"] != "uncertain":
+                            return
+                        if drift == "base":
+                            self.api.refs["main"] = "e" * 40
+                        elif drift == "head":
+                            self.api.refs["agent/test-job"] = "e" * 40
+                        elif drift == "repository":
+                            self.api.identity["id"] = 1
+                        elif drift == "approval":
+                            self.service.decide(publication, "revoked", self.service.review(publication)["digest"])
+                        elif drift == "expiry":
+                            with self.service.journal._db() as db:
+                                db.execute("UPDATE github_publications SET expires=0 WHERE id=?", (publication,))
+                        elif drift == "renewal":
+                            # Even a newly approved review cannot substitute for the
+                            # snapshot this controller used to construct its request.
+                            with self.service.journal._db() as db:
+                                row = self.service._row(db, publication)
+                                plan = json.loads(row["plan"])
+                                plan["approval_round"] += 1
+                                db.execute("UPDATE github_publications SET plan=?,digest=? WHERE id=?",
+                                           (json.dumps(plan), digest(plan), publication))
+                        else:
+                            report = self.service.journal.get(self.job)
+                            report["diff"] += "tampered"
+                            report["patch_digest"] = hashlib.sha256(report["diff"].encode()).hexdigest()
+                            with self.service.journal._db() as db:
+                                db.execute("UPDATE runs SET report_json=? WHERE id=?", (json.dumps(report), self.job))
+
+                    with patch.object(self.service, "_record", change), self.assertRaises(GitHubError):
+                        self.execute()
+                    self.assertEqual(len(self.writes()), ("tree", "commit", "branch", "pull_request").index(step))
+
+    def test_reviewed_edits_must_still_match_worker_diff(self):
+        self.approve()
+        with self.service.journal._db() as db:
+            row = self.service._row(db, self.publication)
+            plan = json.loads(row["plan"])
+            plan["edits"][0]["content"] += "unreviewed change"
+            db.execute("UPDATE github_publications SET plan=?,digest=? WHERE id=?",
+                       (json.dumps(plan), digest(plan), self.publication))
+        with self.assertRaisesRegex(GitHubError, "diff_binding_invalid"):
+            self.execute()
+        self.assertEqual(self.api.calls, [])
+
+    def test_unsupported_mutations_are_unavailable(self):
+        from personal_dev_agent.github.publication_live import PublicationSession
+        plan = self.approve()["plan"]
+        for operation in ("merge", "delete", "force_push", "update_branch", "unknown"):
+            with self.subTest(operation=operation), self.assertRaisesRegex(GitHubError, "invalid_publication_operation"):
+                self.service._request(plan, operation)
+        with PublicationSession(self.credential, api=self.api) as session:
+            for suffix in ("/merges", "/pulls/2/merge", "/git/refs/heads/main"):
+                with self.subTest(suffix=suffix), self.assertRaisesRegex(GitHubError, "invalid_publication_operation"):
+                    session.post(suffix, {})
+        self.assertEqual(self.writes(), [])
+
 
 if __name__ == "__main__":
     unittest.main()

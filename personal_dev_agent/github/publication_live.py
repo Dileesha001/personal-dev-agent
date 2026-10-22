@@ -284,7 +284,30 @@ class PublicationService:
         self._report(report)
         if digest(report) != plan["worker_digest"]:
             raise GitHubError("github_publication_worker_changed")
+        edits = [{"path": c["path"], "mode": e["mode"], "type": "blob", "content": c["content"]}
+                 for c, e in zip(report["changed_files"], plan["edits"])]
+        if (len(plan["edits"]) != len(report["changed_files"]) or edits != plan["edits"]
+                or any(e["mode"] not in {"100644", "100755"} for e in plan["edits"])
+                or plan["diff"] != report["diff"] or plan["patch_digest"] != report["patch_digest"]
+                or plan["tree_sha"] != report["tree_sha"] or plan["base_sha"] != report["base_sha"]
+                or plan["checks"] != report["checks"]):
+            raise GitHubError("github_publication_diff_binding_invalid")
         return review
+
+    def _prewrite(self, publication_id, session, plan, plan_digest, step):
+        """Last bounded reads before dispatch; no remote mutation in this gate."""
+        self._base(session, plan["base_branch"], plan["base_sha"])
+        head = self._ref(session, plan["head_branch"])
+        if step == "pull_request":
+            if head != plan["commit_sha"]:
+                raise GitHubError("github_publication_head_changed")
+        elif head is not None:
+            raise GitHubError("github_publication_branch_collision")
+        if self._prs(session, plan["head_branch"]):
+            raise GitHubError("github_publication_pr_collision")
+        if self._gate(publication_id)["digest"] != plan_digest:
+            raise GitHubError("github_publication_decision_stale")
+        session._guard()
 
     def _record(self, publication_id, step, value):
         with self.journal._db() as db:
@@ -327,6 +350,7 @@ class PublicationService:
                     session._guard()
                     self._record(publication_id, step, {"state": "uncertain"})
                     suffix, body = self._request(plan, step)
+                    self._prewrite(publication_id, session, plan, review["digest"], step)
                     returned = session.post(suffix, body)
                     # Retain safe identifiers before follow-up reads can fail.
                     if step == "pull_request" and isinstance(returned, dict):
@@ -353,6 +377,8 @@ class PublicationService:
                                     "parents": [plan["base_sha"]], "author": identity, "committer": identity}
         if step == "branch":
             return "/git/refs", {"ref": "refs/heads/" + plan["head_branch"], "sha": plan["commit_sha"]}
+        if step != "pull_request":
+            raise GitHubError("github_invalid_publication_operation")
         return "/pulls", {"title": plan["title"], "body": plan["body"], "base": plan["base_branch"],
                            "head": plan["head_branch"], "draft": True, "maintainer_can_modify": False}
 
