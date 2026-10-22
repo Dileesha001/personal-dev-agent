@@ -1,0 +1,60 @@
+{
+  "verified_at": "2026-10-22T12:50:01+00:00",
+  "mode": "github_live_publication",
+  "status": "published_and_reconciled",
+  "repository": "Dileesha001/personal-dev-agent-sandbox",
+  "repository_id": 1418471514,
+  "app_id": 5407309,
+  "installation_id": 173658251,
+  "base_branch": "main",
+  "base_sha": "7989d1fb1bcb5606d8cac335325d527be7837ad3",
+  "head_branch": "agent/slug-fix-cbc152f0f5df472ea67f78592048ce00",
+  "branch_url": "https://github.com/Dileesha001/personal-dev-agent-sandbox/tree/agent/slug-fix-cbc152f0f5df472ea67f78592048ce00",
+  "commit_sha": "d1f270719ff82b3970256fbd07c366aa66017530",
+  "tree_sha": "bb97894ed3deba884d82fcafc69c05698a42bf7e",
+  "pull_request": {
+    "number": 2,
+    "url": "https://github.com/Dileesha001/personal-dev-agent-sandbox/pull/2",
+    "title": "Fix whitespace handling in make_slug",
+    "draft": true,
+    "state": "open",
+    "base_sha": "7989d1fb1bcb5606d8cac335325d527be7837ad3",
+    "head_sha": "d1f270719ff82b3970256fbd07c366aa66017530"
+  },
+  "worker_job": {
+    "job_id": "cbc152f0f5df472ea67f78592048ce00",
+    "status": "completed",
+    "cleanup_confirmed": true,
+    "checks": [
+      {
+        "phase": "baseline",
+        "exit_code": 0,
+        "reported_test_count": 1,
+        "id": "0178ac1b47b12c84c4b26761822eb67b68c65656f9cac89dcb39070ecb99cf46"
+      },
+      {
+        "phase": "regression",
+        "exit_code": 1,
+        "reported_test_count": 2,
+        "id": "715f1a757a8cb8894463a6de0a4bef41b75c336b51c1f01a81a780ac6e73ac96"
+      },
+      {
+        "phase": "final",
+        "exit_code": 0,
+        "reported_test_count": 2,
+        "id": "8cb3a3a41dbe981ad0db35c352565dbeabdd68ccb3c28ad32a84017c48f65b01"
+      }
+    ]
+  },
+  "publication": {
+    "id": "a5d12cde7ee44228a28915c0cd22ce6b",
+    "digest": "2abd1dd38d9c5bf716081f2206bf5b6b283f01055b1dd0b863536a500f53e3c6",
+    "decision": "approved",
+    "policy": "github-publication-v1"
+  },
+  "retry_verification": {
+    "reconciliation_passed": true,
+    "duplicate_objects_created": false,
+    "duplicate_prs_created": false
+  }
+}
