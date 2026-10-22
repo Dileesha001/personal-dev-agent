@@ -1,5 +1,7 @@
 # Private sandbox GitHub App
 
+T16 adds a separately verified read-only permission profile and [repository read interface](github-reads.md). The metadata-only setup and verification below describe T15's original profile. After the owner approves the T16 profile, use `--verify --read-permissions` instead of the metadata-only verifier; neither profile permits repository writes.
+
 T15 implements an explicit backend authentication interface separate from chat, the worker and the human `gh` login. The owner registered the private App through the prepared manifest, selected only the sandbox, and the live scope check passed on 21 October 2026. The [saved verification](evidence/t15-github-auth.json) contains identifiers and outcomes only.
 
 ## Permission boundary
@@ -42,6 +44,8 @@ Recheck after installation changes, revocation or key rotation:
 Only that successful, redacted report is completion evidence. Suspend or uninstall the App in GitHub to revoke installation access; remove a compromised key from App settings and generate a replacement through a reviewed recovery process. Do not delete the local vault before understanding the installed App's state. No automated destructive account controls are provided.
 
 ## Verification
+
+Reverified on 22 October 2026: all 16 dedicated offline security tests passed with no skips outside the restricted shell, including the real current-user DPAPI check. The live scope check passed again and refreshed [the saved verification](evidence/t15-github-auth.json): the same App and installation select exactly the private sandbox with metadata read-only, the excluded source repository is denied, and both verification tokens were revoked. One initial live attempt returned `github_transport_failed`; the subsequent attempt succeeded. T15 remains complete; repository content reads and publication remain T16–T18 work.
 
 Run the dedicated offline security suite with the optional extra installed:
 

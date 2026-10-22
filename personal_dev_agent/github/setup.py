@@ -10,7 +10,8 @@ import secrets
 import time
 from urllib.parse import parse_qs, urlsplit
 
-from .auth import AppAuthentication, AppCredential, GitHubAPI, GitHubError, OWNER, REPOSITORY, validate_app
+from .auth import (AppAuthentication, AppCredential, GitHubAPI, GitHubError, OWNER,
+                   REPOSITORY, READ_PERMISSIONS, validate_app)
 from .vault import CredentialVault
 
 
@@ -156,15 +157,18 @@ def main():
     parser.add_argument("--workspace", type=Path, default=Path.cwd())
     parser.add_argument("--report", type=Path)
     parser.add_argument("--verify", action="store_true")
+    parser.add_argument("--read-permissions", action="store_true", help="Verify the exact T16 read-only profile")
     args = parser.parse_args()
     try:
         vault = CredentialVault(args.workspace)
         if args.verify:
-            report = AppAuthentication(vault.load()).verify()
+            report = AppAuthentication(vault.load(), permissions=READ_PERMISSIONS if args.read_permissions else None).verify()
             print(json.dumps(report, indent=2))
             if args.report:
                 args.report.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
             return
+        if args.read_permissions:
+            raise GitHubError("github_read_profile_requires_verify")
         # Establish protected storage before requesting a key from GitHub.
         vault._secure_root()
         session = SetupSession(vault, report_path=args.report)

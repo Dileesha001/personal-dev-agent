@@ -14,6 +14,7 @@ OWNER_ID = 181053167
 REPOSITORY = "Dileesha001/personal-dev-agent-sandbox"
 REPOSITORY_ID = 1418471514
 PERMISSIONS = {"metadata": "read"}
+READ_PERMISSIONS = {"metadata": "read", "contents": "read", "issues": "read", "pull_requests": "read"}
 API_VERSION = "2026-03-10"
 
 
@@ -36,10 +37,11 @@ def _owner(value):
             and type(value.get("id")) is int and value["id"] == OWNER_ID and value.get("type") == "User")
 
 
-def validate_app(value, app_id=None):
+def validate_app(value, app_id=None, *, permissions=None):
+    permissions = PERMISSIONS if permissions is None else permissions
     if (not isinstance(value, dict) or type(value.get("id")) is not int or value["id"] <= 0
             or (app_id is not None and value["id"] != app_id)
-            or not _owner(value.get("owner")) or value.get("permissions") != PERMISSIONS
+            or not _owner(value.get("owner")) or value.get("permissions") != permissions
             or value.get("events") != [] or not isinstance(value.get("slug"), str)
             or not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,99}", value["slug"])):
         raise GitHubError("github_app_identity_or_permissions_mismatch")
@@ -118,7 +120,12 @@ class GitHubAPI:
                 return {} if not raw else json.loads(raw)
         except HTTPError as error:
             code = error.code
+            error_headers = error.headers or {}
+            limited = code == 429 or (code == 403 and (error_headers.get("Retry-After") is not None
+                       or error_headers.get("X-RateLimit-Remaining") == "0"))
             error.close()
+            if limited:
+                raise GitHubError("github_rate_limited") from None
             raise GitHubError(f"github_http_{code}") from None
         except (URLError, TimeoutError, OSError):
             raise GitHubError("github_transport_failed") from None
@@ -129,13 +136,16 @@ class GitHubAPI:
 
 
 class AppAuthentication:
-    def __init__(self, credential, api=None):
+    def __init__(self, credential, api=None, *, permissions=None):
         self.credential, self.api = credential, GitHubAPI() if api is None else api
+        self.permissions = PERMISSIONS.copy() if permissions is None else dict(permissions)
+        if self.permissions not in (PERMISSIONS, READ_PERMISSIONS):
+            raise GitHubError("github_unsupported_permission_profile")
 
     def verify(self):
         """Issue one narrowly scoped in-memory token, verify, then revoke it."""
         jwt = self.credential.jwt()
-        app = validate_app(self.api.request("GET", "/app", jwt), self.credential.app_id)
+        app = validate_app(self.api.request("GET", "/app", jwt), self.credential.app_id, permissions=self.permissions)
         installations = self.api.request("GET", "/app/installations?per_page=100", jwt)
         if not isinstance(installations, list) or len(installations) != 1:
             raise GitHubError("github_exactly_one_installation_required")
@@ -143,12 +153,12 @@ class AppAuthentication:
         if (not isinstance(installation, dict) or not _owner(installation.get("account"))
                 or installation.get("app_id") != self.credential.app_id
                 or installation.get("repository_selection") != "selected"
-                or installation.get("permissions") != PERMISSIONS or installation.get("events") != []
+                or installation.get("permissions") != self.permissions or installation.get("events") != []
                 or installation.get("suspended_at") is not None or installation.get("target_type") != "User"
                 or type(installation.get("id")) is not int or installation["id"] <= 0):
             raise GitHubError("github_installation_scope_mismatch")
         minted = self.api.request("POST", f"/app/installations/{installation['id']}/access_tokens", jwt,
-            {"repository_ids": [REPOSITORY_ID], "permissions": PERMISSIONS})
+            {"repository_ids": [REPOSITORY_ID], "permissions": self.permissions})
         token = minted.get("token") if isinstance(minted, dict) else None
         if not valid_bearer(token):
             raise GitHubError("github_invalid_installation_token")
@@ -157,7 +167,7 @@ class AppAuthentication:
                 expiry = datetime.fromisoformat(minted["expires_at"].replace("Z", "+00:00")).timestamp()
             except (KeyError, TypeError, ValueError, AttributeError):
                 raise GitHubError("github_invalid_token_expiry") from None
-            if minted.get("permissions") != PERMISSIONS or not time.time() < expiry <= time.time() + 3660:
+            if minted.get("permissions") != self.permissions or not time.time() < expiry <= time.time() + 3660:
                 raise GitHubError("github_token_permissions_or_expiry_mismatch")
             listing = self.api.request("GET", "/installation/repositories?per_page=100", token)
             if (not isinstance(listing, dict) or listing.get("total_count") != 1
@@ -182,7 +192,7 @@ class AppAuthentication:
             return {"verified_at": datetime.now(timezone.utc).isoformat(), "app_id": app["id"], "app_slug": app["slug"],
                     "installation_id": installation["id"], "owner": OWNER, "owner_id": OWNER_ID,
                     "repository": REPOSITORY, "repository_id": REPOSITORY_ID, "private": True,
-                    "repository_selection": "selected", "permissions": PERMISSIONS.copy(),
+                    "repository_selection": "selected", "permissions": self.permissions.copy(),
                     "unselected_source_repository_denied": True, "verification_token_revoked": True,
                     "publication": "not_published"}
         finally:
@@ -190,7 +200,7 @@ class AppAuthentication:
 
     def _selection_listing(self, jwt, installation):
         minted = self.api.request("POST", f"/app/installations/{installation['id']}/access_tokens", jwt,
-                                 {"permissions": PERMISSIONS})
+                                 {"permissions": self.permissions})
         token = minted.get("token") if isinstance(minted, dict) else None
         if not valid_bearer(token):
             raise GitHubError("github_invalid_installation_token")
@@ -199,7 +209,7 @@ class AppAuthentication:
                 expiry = datetime.fromisoformat(minted["expires_at"].replace("Z", "+00:00")).timestamp()
             except (KeyError, TypeError, ValueError, AttributeError):
                 raise GitHubError("github_invalid_token_expiry") from None
-            if minted.get("permissions") != PERMISSIONS or not time.time() < expiry <= time.time() + 3660:
+            if minted.get("permissions") != self.permissions or not time.time() < expiry <= time.time() + 3660:
                 raise GitHubError("github_token_permissions_or_expiry_mismatch")
             return self.api.request("GET", "/installation/repositories?per_page=100", token)
         finally:

@@ -1,0 +1,11 @@
+{
+  "verified_at": "2026-10-22T11:28:52.003338+00:00",
+  "suite": "github_offline_security_and_reads",
+  "tests": 39,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "log_sha256": "2950112529e78e3e370c227447b3c909f5f8cfb665b8c7fb7674cb15d8571457",
+  "network_calls": false,
+  "live_credentials_used": false
+}

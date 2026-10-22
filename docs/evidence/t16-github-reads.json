@@ -1,0 +1,39 @@
+{
+  "scope": {
+    "verified_at": "2026-10-22T11:30:30.250669+00:00",
+    "app_id": 5407309,
+    "app_slug": "thea-the-agent",
+    "installation_id": 173658251,
+    "owner": "Dileesha001",
+    "owner_id": 181053167,
+    "repository": "Dileesha001/personal-dev-agent-sandbox",
+    "repository_id": 1418471514,
+    "private": true,
+    "repository_selection": "selected",
+    "permissions": {
+      "metadata": "read",
+      "contents": "read",
+      "issues": "read",
+      "pull_requests": "read"
+    },
+    "unselected_source_repository_denied": true,
+    "verification_token_revoked": true,
+    "publication": "not_published"
+  },
+  "metadata_verified": true,
+  "branch_count": 2,
+  "issue_count": 0,
+  "pull_request_count": 1,
+  "file_read": {
+    "path": ".gitignore",
+    "revision": "bf39e28b04a8e6c866629135f13601e98bad8dd6",
+    "blob_sha": "6f596e17917419c463b0d15bf1f0bce19b8918eb",
+    "sha256": "114f3cdc2057d610cbc810f69cbc4f195acec0cd15dd54e9b154cf5f6657fc24"
+  },
+  "issue_context_verified": false,
+  "pr_context_verified": true,
+  "verified_at": "2026-10-22T11:30:47.147047+00:00",
+  "all_session_tokens_revoked": true,
+  "repository_content_writes": false,
+  "publication": "not_published"
+}

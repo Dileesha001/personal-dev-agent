@@ -2,7 +2,7 @@
 
 Defined for T03 on 21 October 2026. This is the policy specification for the application being built. Runtime enforcement remains work for T05, T07, T09, T11–T18, T23, and T29–T31. It does not grant this scaffold new capabilities or authorize an external action now.
 
-The current chat loop uses only the offline mock. The existing `allows()` helper checks resolved containment and denies other actions; actual local text access uses the [T11 scoped workspace reader](workspace-reader.md) with link checks, exclusions, redaction and byte limits. Neither is an OS sandbox or implementation of this full matrix. The tool catalogue validates simulated operations and T09 implements exact-plan approvals for simulated writes. Real GitHub operations remain unavailable.
+The current chat loop uses only the offline mock. The existing `allows()` helper checks resolved containment and denies other actions; actual local text access uses the [T11 scoped workspace reader](workspace-reader.md) with link checks, exclusions, redaction and byte limits. Neither is an OS sandbox or implementation of this full matrix. The tool catalogue validates simulated operations and T09 implements exact-plan approvals for simulated writes. T15 authentication and T16's [explicit owner-operated GitHub reads](github-reads.md) are separate trusted local interfaces, with exact sandbox identity and App-permission verification; they are not exposed to unauthenticated chat, HTTP or generated code. Remote repository writes remain unavailable.
 
 ## Scope and authority
 
