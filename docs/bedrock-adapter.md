@@ -12,15 +12,16 @@ responses. The selected transport is Bedrock Converse, pinned to
 Constructing or importing the adapter reads no credentials and opens no network
 connection. Its default `BedrockTransport` is disabled. Application settings,
 CLI/browser chat and the existing offline loop retain their live-execution
-gates. The offline loop deliberately rejects live responses until T21 provides
-live admission, accounting and cancellation integration.
+gates. The offline loop deliberately rejects live responses. T21 supplies a separate
+owner-operated live loop with admission, accounting and cancellation controls;
+see [live usage and evaluation](live-usage-and-evaluation.md).
 
 `BedrockModel(transport=...)` is a trusted dependency-injection interface for
-controllers and tests. `BedrockTransport(enabled=True, cancel=...)` is the
-explicit host-side transport seam for the future controller; it is not exposed
-to chat, repository content or environment settings. It does not implement the
-funding/expiry/daily-budget admission checks assigned to T21. Do not enable it
-for application jobs until those checks exist. No unrestricted shell or
+controllers and tests. `BedrockTransport(enabled=True, cancel=..., admission=...)` is the
+explicit host-side transport seam for the controlled owner interface; it is not exposed
+to chat, repository content or environment settings. T21 requires a single-use, exact-request
+admission permit from `LimitedModel` before transport dispatch. Explicit
+activation without a permit is refused. Browser integration remains pending. No unrestricted shell or
 generated-code worker receives a model client or credentials.
 
 The OpenAI `ResponsesModel` placeholder stays disabled because T19 selected
@@ -107,3 +108,7 @@ behavior without AWS access. The process tests verify hard timeout and
 cancellation cleanup. No live inference, AWS resource changes or billing-plan
 changes were performed. Funding admission, integrated live usage limits and a
 measured model/tool round trip remain T21/T22 gates.
+
+## Subsequent T21/T22 verification
+
+The [controlled live interface and evaluation](live-usage-and-evaluation.md) now verify real Qwen Converse tool calls and an isolated model-generated sandbox fix, with bounded credit usage and temporary runtime-role cleanup. The original T20 offline verification above remains its historical scope; live requests were made only during the separately requested T22 evaluation.

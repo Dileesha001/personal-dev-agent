@@ -56,3 +56,7 @@ The [T07 offline loop](tool-loop.md) enforces per-job model/tool counts, conserv
 Validation: run `.\.venv\Scripts\python.exe -m unittest discover -s tests -v`. Coverage includes invalid ranges/types and combinations, bad scope/paths, feature-flag bypass, secret-safe errors, immutable snapshots, startup rejection before server/model creation, and the direct legacy adapter's live gate.
 
 Verified on 21 October 2026: all **16 tests passed**, `.env.example` loaded successfully, the CLI returned an offline mock reply, and `git diff --check` found no whitespace errors. No external calls were needed for T05.
+
+## T21 owner-operated live controls
+
+The [live usage ledger and evaluation interface](live-usage-and-evaluation.md) now implement bounded live admission separately from browser chat. Environment flags still cannot activate live execution. Trusted owner controllers must use the shared ledger, a fresh funding attestation and a single-use request permit. The evaluation disables the ledger on completion.

@@ -110,3 +110,7 @@ T19 is complete for read-only selection, documented capability and funding
 assessment. It does not establish operational tool compatibility or authorize
 unbounded inference. Relevant offline checks passed without skips: 9
 configuration, 14 provider-contract and 21 bounded-loop tests (44 total).
+
+## Subsequent implementation and evaluation
+
+T20 implemented the adapter. T21 and T22 then added [controlled live admission and measured evaluation](live-usage-and-evaluation.md), including real Converse tool exchanges and an isolated model-generated patch. The selection-time limits above remain historical observations; each new authorization still requires fresh eligibility and funding evidence.

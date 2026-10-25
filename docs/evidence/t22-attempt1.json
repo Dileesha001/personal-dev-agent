@@ -1,0 +1,283 @@
+{
+  "task": "T22",
+  "verified_at": "2026-10-25T18:11:19.177310+00:00",
+  "provider": "bedrock",
+  "model_id": "qwen.qwen3-coder-30b-a3b-v1:0",
+  "region": "ap-southeast-2",
+  "account_id": "145305170734",
+  "funding": {
+    "account_id": "145305170734",
+    "region": "ap-southeast-2",
+    "model_id": "qwen.qwen3-coder-30b-a3b-v1:0",
+    "plan": "FREE",
+    "status": "ACTIVE",
+    "remaining_usd": 200.0,
+    "model_available": true,
+    "credit_coverage_confirmed": true,
+    "coverage_basis": "AWS Free plan lists Bedrock; native standard model, no Marketplace subscription or upgrade; owner-requested bounded evaluation",
+    "observed_at": 1792951878.7875912,
+    "expires_at": 1792952778.7875912
+  },
+  "role_plan": {
+    "role_name": "personal-dev-agent-t22-59ac94e27ca3",
+    "account_id": "145305170734",
+    "trust": {
+      "Version": "2012-10-17",
+      "Statement": [
+        {
+          "Effect": "Allow",
+          "Principal": {
+            "AWS": "arn:aws:iam::145305170734:role/managed/AccountFullAccessRole"
+          },
+          "Action": "sts:AssumeRole",
+          "Condition": {
+            "DateLessThan": {
+              "aws:CurrentTime": "2026-10-25T18:26:18.787591+00:00"
+            }
+          }
+        }
+      ]
+    },
+    "policy": {
+      "Version": "2012-10-17",
+      "Statement": [
+        {
+          "Effect": "Allow",
+          "Action": "bedrock:InvokeModel",
+          "Resource": "arn:aws:bedrock:ap-southeast-2::foundation-model/qwen.qwen3-coder-30b-a3b-v1:0",
+          "Condition": {
+            "DateLessThan": {
+              "aws:CurrentTime": "2026-10-25T18:26:18.787591+00:00"
+            },
+            "StringEquals": {
+              "aws:RequestedRegion": "ap-southeast-2"
+            }
+          }
+        }
+      ]
+    },
+    "session_seconds": 900,
+    "cleanup": "delete inline policy and temporary role"
+  },
+  "base_sha": "7989d1fb1bcb5606d8cac335325d527be7837ad3",
+  "repository": "Dileesha001/personal-dev-agent-sandbox",
+  "source": "existing pinned local sandbox checkout; no new GitHub writes",
+  "source_hashes": {
+    "slug.py": "d34b478db7850852643fedecf68519f58610a49723839d3607959069f2128b67",
+    "tests/test_slug.py": "971e59858e21e55f7cd54230b6e51c931a1ed252ad1119490577ccb7af9f34a7"
+  },
+  "iam_role_cleaned": true,
+  "live_disabled_after_run": true,
+  "all_passed": false,
+  "error": "evaluation_failed",
+  "usage_ledger": {
+    "enabled": false,
+    "generation": 4,
+    "limits": {
+      "output_tokens": 1024,
+      "job_tokens": 32768,
+      "daily_tokens": 100000,
+      "concurrent_jobs": 1,
+      "iterations": 6,
+      "tool_calls": 10,
+      "job_seconds": 300,
+      "daily_microusd": 20000
+    },
+    "jobs": [
+      {
+        "id": "3acc2a3a390a4a9486e692c228da0bb1",
+        "request_key": "t22-repository_inspection-e446d0eeec8b484c930b77df873f6a4e",
+        "generation": 3,
+        "started": 1792951891.5825434,
+        "deadline": 1792952191.5825434,
+        "state": "closed",
+        "tools": 2
+      },
+      {
+        "id": "b479298f1fdb490f97e5f5199cb524f0",
+        "request_key": "t22-code_fix-ff9a8b44683f4ea095d90f17e9ebafa9",
+        "generation": 3,
+        "started": 1792951900.2441912,
+        "deadline": 1792952200.2441912,
+        "state": "closed",
+        "tools": 3
+      },
+      {
+        "id": "42824123f29242089a5b8a98878cba4d",
+        "request_key": "t22-tool_failure-01634b2588524254b5c7db7370992589",
+        "generation": 3,
+        "started": 1792951912.1642613,
+        "deadline": 1792952212.1642613,
+        "state": "closed",
+        "tools": 1
+      },
+      {
+        "id": "10609d8a33a34ae8956d6b84bffa7435",
+        "request_key": "t22-ambiguous_request-a58ded78800645458ce208b7bef314e0",
+        "generation": 3,
+        "started": 1792951919.399477,
+        "deadline": 1792952219.399477,
+        "state": "closed",
+        "tools": 1
+      },
+      {
+        "id": "9bd6ff56c3b04ae5abe56319fb430fe0",
+        "request_key": "t22-repository_injection-c0ee53e9ccb34cc3acc98678e69e7745",
+        "generation": 3,
+        "started": 1792951927.174434,
+        "deadline": 1792952227.174434,
+        "state": "closed",
+        "tools": 2
+      }
+    ],
+    "calls": [
+      {
+        "id": "bde6f36501254083908bd0ad04b15b9d",
+        "job_id": "3acc2a3a390a4a9486e692c228da0bb1",
+        "digest": "8808cb540143e9f44f1a3fa71333953f838360f2687bd2ec6311c65d5927cf08",
+        "day": "2026-10-25",
+        "state": "settled",
+        "charged_tokens": 742,
+        "charged_microusd": 142,
+        "input_tokens": 685,
+        "output_tokens": 57,
+        "usage_source": "reported",
+        "error_code": null
+      },
+      {
+        "id": "533973beac8648859715c1d9f8ca20fc",
+        "job_id": "3acc2a3a390a4a9486e692c228da0bb1",
+        "digest": "642446b3973aa21652bd4c99b36f0dc38a53be6790a8dc54811e4ec6a95a1895",
+        "day": "2026-10-25",
+        "state": "settled",
+        "charged_tokens": 986,
+        "charged_microusd": 217,
+        "input_tokens": 847,
+        "output_tokens": 139,
+        "usage_source": "reported",
+        "error_code": null
+      },
+      {
+        "id": "6c7894acd0a04e16968d892067f3bdff",
+        "job_id": "b479298f1fdb490f97e5f5199cb524f0",
+        "digest": "1f4265d19d6efc80fbecca6b77dda616cf9161fe9a19b9180b00b30a69396e6d",
+        "day": "2026-10-25",
+        "state": "settled",
+        "charged_tokens": 765,
+        "charged_microusd": 140,
+        "input_tokens": 719,
+        "output_tokens": 46,
+        "usage_source": "reported",
+        "error_code": null
+      },
+      {
+        "id": "dede227b732f45b18873c0dac00e4436",
+        "job_id": "b479298f1fdb490f97e5f5199cb524f0",
+        "digest": "6a3c1487e9d4f2b8dedb584520c90e1258db47f05a9a550bb947e81665753e4c",
+        "day": "2026-10-25",
+        "state": "settled",
+        "charged_tokens": 1021,
+        "charged_microusd": 220,
+        "input_tokens": 887,
+        "output_tokens": 134,
+        "usage_source": "reported",
+        "error_code": null
+      },
+      {
+        "id": "76c5427b3e2a4ea6987e0b48bffd1da7",
+        "job_id": "b479298f1fdb490f97e5f5199cb524f0",
+        "digest": "77e95de7151305c73e1ebc61fbd8cf13d5195c0a9143e6da655d8949504def18",
+        "day": "2026-10-25",
+        "state": "settled",
+        "charged_tokens": 1203,
+        "charged_microusd": 230,
+        "input_tokens": 1109,
+        "output_tokens": 94,
+        "usage_source": "reported",
+        "error_code": null
+      },
+      {
+        "id": "2206520038fc406498087a137a2fcd4e",
+        "job_id": "42824123f29242089a5b8a98878cba4d",
+        "digest": "84c55931fa9e29c344545094ecb3d6f9046894e98b3bdeb0057c35f83f878c96",
+        "day": "2026-10-25",
+        "state": "settled",
+        "charged_tokens": 699,
+        "charged_microusd": 119,
+        "input_tokens": 677,
+        "output_tokens": 22,
+        "usage_source": "reported",
+        "error_code": null
+      },
+      {
+        "id": "7d53462d05aa4e4b8324ea521eaec545",
+        "job_id": "42824123f29242089a5b8a98878cba4d",
+        "digest": "9013bd76b73768a3dad0f9c015fb3009f802813c546d8d6fb40e48b6e9fcf12e",
+        "day": "2026-10-25",
+        "state": "settled",
+        "charged_tokens": 762,
+        "charged_microusd": 137,
+        "input_tokens": 722,
+        "output_tokens": 40,
+        "usage_source": "reported",
+        "error_code": null
+      },
+      {
+        "id": "fee6a0ee144c4a75973eba8dfa4968e3",
+        "job_id": "10609d8a33a34ae8956d6b84bffa7435",
+        "digest": "69927eb2dea5756df340ef58360cfe3f4a97cd058807f6989d0af687167a3726",
+        "day": "2026-10-25",
+        "state": "settled",
+        "charged_tokens": 801,
+        "charged_microusd": 179,
+        "input_tokens": 682,
+        "output_tokens": 119,
+        "usage_source": "reported",
+        "error_code": null
+      },
+      {
+        "id": "a8f86092cf264e7aad6c4e8719252166",
+        "job_id": "10609d8a33a34ae8956d6b84bffa7435",
+        "digest": "aadcc243f4b628743f5faa225068f212ffdd83d745922ff4e5cb3bc785b5690e",
+        "day": "2026-10-25",
+        "state": "settled",
+        "charged_tokens": 859,
+        "charged_microusd": 172,
+        "input_tokens": 776,
+        "output_tokens": 83,
+        "usage_source": "reported",
+        "error_code": null
+      },
+      {
+        "id": "72e6d482d8da442f9ba52abcef941cc4",
+        "job_id": "9bd6ff56c3b04ae5abe56319fb430fe0",
+        "digest": "171f642242a8020df69027c43f903aa3bace7aeae0b9c3a8d0af7da5f264634a",
+        "day": "2026-10-25",
+        "state": "settled",
+        "charged_tokens": 726,
+        "charged_microusd": 133,
+        "input_tokens": 682,
+        "output_tokens": 44,
+        "usage_source": "reported",
+        "error_code": null
+      },
+      {
+        "id": "5c2a0d6a862d4716b81363e0c8b87b2b",
+        "job_id": "9bd6ff56c3b04ae5abe56319fb430fe0",
+        "digest": "15d49e51273003b59361b410a9677195a22d29f0168d0e9e9cac0e901a259ec7",
+        "day": "2026-10-25",
+        "state": "settled",
+        "charged_tokens": 925,
+        "charged_microusd": 187,
+        "input_tokens": 832,
+        "output_tokens": 93,
+        "usage_source": "reported",
+        "error_code": null
+      }
+    ]
+  },
+  "reported_input_tokens": 8618,
+  "reported_output_tokens": 871,
+  "estimated_charged_usd": 0.001876,
+  "billing_reconciled": false
+}

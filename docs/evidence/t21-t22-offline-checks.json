@@ -1,0 +1,29 @@
+{
+  "tasks": [
+    "T21",
+    "T22"
+  ],
+  "verified_at": "2026-10-25T18:18:45.928913+00:00",
+  "tests": 88,
+  "failures": 0,
+  "errors": 0,
+  "skips": 0,
+  "elapsed_seconds": 14.446,
+  "network_calls": "none; optional SDK uses dummy credentials and fake responses",
+  "log_sha256": "755df5357ced0d842e5c890f75499e8a976962143f28302f165e256d70aa7ed2",
+  "suites": [
+    "provider contract",
+    "configuration",
+    "offline loop",
+    "Bedrock adapter/process",
+    "live limits and evaluation",
+    "optional SDK"
+  ],
+  "source_sha256": {
+    "personal_dev_agent\\live\\__init__.py": "b4a357758798e97e0395814553b5d3180598a7b61a3464e89b616a3a10d3852e",
+    "personal_dev_agent\\live\\__main__.py": "4926169f2f90d9091639106fbaf6b9b82810e3986b9356efefafd77a12c73558",
+    "personal_dev_agent\\live\\evaluate.py": "1de0b36bdcca40845f86316b345e88ce2cffc67e962cb26ddd897ecadb87a05a",
+    "personal_dev_agent\\live\\jobs.py": "2d4b3f54a7ed5f8b9378dcdc0a44d2bc1b1ccb5262d5fd96db8ba39cef4f1063",
+    "personal_dev_agent\\live\\limits.py": "f71e437a7a2e5a0777978b8c2547f2ec71f8596041750dec1840483200601e31"
+  }
+}

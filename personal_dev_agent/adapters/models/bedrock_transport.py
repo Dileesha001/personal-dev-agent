@@ -215,11 +215,12 @@ class BedrockTransport:
     SDK/credential/network work is bounded by a disposable host process deadline.
     A timeout cannot undo a request already received/billed by the provider.
     """
-    def __init__(self, *, enabled=False, cancel=None):
+    def __init__(self, *, enabled=False, cancel=None, admission=None):
         if type(enabled) is not bool:
             raise ProviderError("invalid_request")
         self.enabled = enabled
         self.cancel = cancel
+        self.admission = admission
 
     def converse(self, payload, timeout_seconds):
         if not self.enabled or (self.cancel is not None and self.cancel.is_set()):
@@ -228,4 +229,7 @@ class BedrockTransport:
                 or type(timeout_seconds) is not int or not 1 <= timeout_seconds <= 300):
             raise ProviderError("invalid_request")
         bounded_json(payload, "invalid_request")
+        if self.admission is None:
+            raise ProviderError("disabled")
+        self.admission.dispatch(payload)
         return _invoke(payload, timeout_seconds, self.cancel)
