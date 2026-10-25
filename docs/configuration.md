@@ -31,7 +31,7 @@ T08 adds [local persistent state](persistence.md). Settings validation creates n
 
 Known values are trimmed; blank numeric, model, boolean, and workspace values are invalid. Decimal/floating-point forms and negative numbers are rejected for integer settings. Unknown `AGENT_` variables are rejected to catch configuration typos. Other process variables are ignored unless explicitly documented here; this allows ordinary OS/AWS environment variables without importing their credentials into Settings.
 
-The legacy `OPENAI_ALLOW_PAID` toggle is accepted only as absent or `0`. The Responses placeholder loads central validation too, so setting that legacy toggle to `1` cannot bypass the disabled live gate. T06 replaced the unreachable HTTP scaffold with an explicitly disabled provider placeholder; T20 will implement bounded transport through the shared contract. Previous manual credit exercises were separately authorized setup activity and do not enable the application provider.
+The legacy `OPENAI_ALLOW_PAID` toggle is accepted only as absent or `0`. The Responses placeholder loads central validation too, so setting that legacy toggle to `1` cannot bypass the disabled live gate. T06 replaced the unreachable HTTP scaffold with an explicitly disabled provider placeholder; T20 implements bounded Bedrock transport through the shared contract; its default transport remains disabled pending T21 live admission and accounting. Previous manual credit exercises were separately authorized setup activity and do not enable the application provider.
 
 ## Local example
 

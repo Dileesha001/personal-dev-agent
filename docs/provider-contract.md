@@ -27,13 +27,13 @@ Use `call_model(adapter, request)` at the orchestration boundary. It calls the a
 
 Available error codes: `disabled`, `authentication`, `timeout`, `rate_limit`, `unavailable`, `invalid_request`, `invalid_response`, and `incomplete`. The `retryable` attribute identifies potentially transient timeout/rate-limit/unavailable failures. It never triggers a retry: T07 must decide whether another model call is safe and within limits, and uncertain writes must be reconciled independently.
 
-The request timeout is a transport obligation, not a mechanism for interrupting arbitrary Python code. T20 must implement bounded network I/O and map provider-specific authentication/rate-limit/HTTP errors into these common codes. T07 implements offline job/token limits and cancellation; T21 still owns live usage budgets and integrated concurrency/accounting. None of those are inferred from a successful contract check.
+The request timeout is a transport obligation, not a mechanism for interrupting arbitrary Python code. T20 implements bounded Bedrock I/O and maps provider-specific authentication/rate-limit/HTTP errors into these common codes; see the Bedrock integration below. T07 implements offline job/token limits and cancellation; T21 still owns live usage budgets and integrated concurrency/accounting. None of those are inferred from a successful contract check.
 
 ## Implemented adapters
 
 - `MockModel`: returns the existing `[offline mock] Received: …` text from the latest user message, with normalized simulation metadata. CLI/browser replies now use this contract internally and retain their existing text/HTTP shape.
 - `FakeResponsesModel`: deterministic, offline tool proposals using the offered schema's repository enum; ambiguous or unavailable operations produce questions. It never invokes a connector. Supplied results are acknowledged only when `ok` is the boolean `true` and evidence begins with `SIMULATION:`. T10's [application-generated reports](results.md) verify and classify receipts independently of model claims. A server-generated final answer does not classify simulated receipts as real completed work.
-- `ResponsesModel`: explicitly disabled placeholder for T20. The old unreachable HTTP scaffold was removed; the placeholder validates configuration and raises `disabled` without reading credentials or opening a connection. Live environment flags remain rejected by T05. No live provider is implemented or selected here.
+- `ResponsesModel`: explicitly disabled placeholder for the unselected OpenAI provider. The old unreachable HTTP scaffold was removed; the placeholder validates configuration and raises `disabled` without reading credentials or opening a connection. Live environment flags remain rejected by T05. No live provider is implemented or selected here.
 
 The fake class keeps its historical name for imports; its public input/output is now provider-neutral rather than the old raw Responses-shaped dictionaries. It is used directly by tests, not exposed as an enabled application provider. This avoids accidentally enabling a task executor through chat.
 
@@ -55,3 +55,7 @@ print(response.answer.text)
 For the manual simulated tool round trip, see `tests/test_models.py`: the test receives a proposal, explicitly invokes `FakeConnector`, records the assistant call and matching tool-result message, and makes the next model call. T07 now provides the [bounded automatic offline loop](tool-loop.md), with integration tests in `tests/test_loop.py`.
 
 Verification on 21 October 2026: all **30 tests passed**, including the existing configuration, boundary, and HTTP checks. Tests cover both offline implementations, proposal/result correlation, simulation labels, failed evidence, strict JSON, immutable arguments, token usage, safe failure mapping/no retries, disabled live access, and incomplete output. No network provider calls or external resources were used for T06.
+
+## T20 Bedrock integration
+
+`BedrockModel` now implements this contract through the [bounded Bedrock transport](bedrock-adapter.md). It is exported by the models package and can be used with `call_model`; the application offline loop still rejects live responses pending T21 live admission and accounting. Mock/fake operation remains dependency-free. The unselected `ResponsesModel` remains disabled. The 15 new dependency-free adapter tests and 7 optional SDK tests passed without skips; the existing 44 provider/configuration/loop checks passed too. No live model call was performed.

@@ -9,7 +9,7 @@ from personal_dev_agent.config import load_settings
 
 
 class ResponsesModel:
-    """Reserved for T20's real transport; never opens a connection in this release."""
+    """Unselected provider placeholder; T20 implements Bedrock separately."""
 
     def __init__(self):
         load_settings()
