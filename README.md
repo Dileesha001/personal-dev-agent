@@ -63,6 +63,8 @@ A separate [live-publication prototype and owner CLI](docs/github-publication-li
 
 ## Provider switching
 
+T19 selected **Amazon Bedrock Qwen3 Coder 30B A3B in Sydney** for the small coding pilot. The [selection assessment](docs/model-selection.md) records current account/model eligibility, pricing, USD 200 remaining credits and the limits of documentation-only tool verification. T20?T22 still own the adapter, measured tool compatibility, individual funding coverage and usage controls. This selection leaves live execution disabled.
+
 `MODEL_PROVIDER=mock` and `MODEL_NAME=offline-mock` are the only supported combination. [Validated configuration](docs/configuration.md) centralizes intended repository scope, workspace, execution limits, and disabled feature flags. Invalid settings fail before startup without echoing supplied values. `.env.example` lists supported defaults; dotenv files are not loaded automatically.
 
 The [provider contract](docs/provider-contract.md) normalizes messages, tool calls, usage, final answers, and safe failures. The [bounded offline loop](docs/tool-loop.md) validates proposed tools, returns simulated results to the model, and enforces per-job limits, cancellation, and deadlines. Browser/CLI chat offers no tools and saves mock replies through the persistent local service. `ResponsesModel` remains disabled pending T20; live models, mutations, and generated-code workers cannot be enabled through configuration. Paid usage quotas and chat/worker integration remain later tasks; the explicit local worker supplies generated-code isolation separately.

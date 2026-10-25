@@ -1,0 +1,108 @@
+{
+  "task": "T19",
+  "assessed_on": "2026-10-25",
+  "scope": "Read-only provider selection; no inference, subscriptions, plan changes or deployment",
+  "account_id": "145305170734",
+  "region": "ap-southeast-2",
+  "profile": "personal-dev-agent-setup",
+  "cli_version": "2.38.3",
+  "selected_provider": "Amazon Bedrock",
+  "selected_model": "qwen.qwen3-coder-30b-a3b-v1:0",
+  "transport": "bedrock-runtime Converse",
+  "checks": [
+    {
+      "operation": "freetier.get-account-plan-state",
+      "region": "us-east-1",
+      "result": {
+        "accountId": "145305170734",
+        "accountPlanType": "FREE",
+        "accountPlanStatus": "ACTIVE",
+        "accountPlanRemainingCredits": {
+          "amount": 200,
+          "unit": "USD"
+        },
+        "accountPlanExpirationDate": "2027-04-20T20:43:30.642000+00:00"
+      }
+    },
+    {
+      "operation": "bedrock.get-foundation-model",
+      "region": "ap-southeast-2",
+      "result": {
+        "modelDetails": {
+          "modelArn": "arn:aws:bedrock:ap-southeast-2::foundation-model/qwen.qwen3-coder-30b-a3b-v1:0",
+          "modelId": "qwen.qwen3-coder-30b-a3b-v1:0",
+          "modelName": "Qwen3-Coder-30B-A3B-Instruct",
+          "providerName": "Qwen",
+          "inputModalities": [
+            "TEXT"
+          ],
+          "outputModalities": [
+            "TEXT"
+          ],
+          "responseStreamingSupported": true,
+          "customizationsSupported": [],
+          "inferenceTypesSupported": [
+            "ON_DEMAND"
+          ],
+          "modelLifecycle": {
+            "status": "ACTIVE",
+            "startOfLifeTime": "2025-09-15T00:00:00+00:00"
+          }
+        }
+      }
+    },
+    {
+      "operation": "bedrock.get-foundation-model-availability (selected)",
+      "region": "ap-southeast-2",
+      "result": {
+        "modelId": "qwen.qwen3-coder-30b-a3b-v1",
+        "agreementAvailability": {
+          "status": "AVAILABLE"
+        },
+        "authorizationStatus": "AUTHORIZED",
+        "entitlementAvailability": "AVAILABLE",
+        "regionAvailability": "AVAILABLE"
+      }
+    },
+    {
+      "operation": "bedrock.get-foundation-model-availability (alternative)",
+      "region": "ap-southeast-2",
+      "result": {
+        "modelId": "qwen.qwen3-coder-next",
+        "agreementAvailability": {
+          "status": "AVAILABLE"
+        },
+        "authorizationStatus": "AUTHORIZED",
+        "entitlementAvailability": "AVAILABLE",
+        "regionAvailability": "AVAILABLE"
+      }
+    }
+  ],
+  "pricing": {
+    "currency": "USD",
+    "region": "ap-southeast-2",
+    "tier": "standard on-demand",
+    "input_per_million": "0.1545",
+    "output_per_million": "0.6180",
+    "monthly_input_tokens": 2000000,
+    "monthly_output_tokens": 500000,
+    "monthly_model_estimate": "0.618000",
+    "source": "https://aws.amazon.com/bedrock/pricing/"
+  },
+  "verification": {
+    "configuration_tests": 9,
+    "provider_contract_tests": 14,
+    "offline_loop_tests": 21,
+    "failures": 0,
+    "skips": 0,
+    "live_tool_roundtrip_performed": false,
+    "individual_grant_terms_verified": false
+  },
+  "limitations": [
+    "Aggregate credit balance is not model-specific grant coverage or a billing reconciliation.",
+    "Public lifecycle versions disagree; regional API reports ACTIVE. Recheck before invocation.",
+    "Converse tool roundtrip and coding quality require funded T20/T22 verification.",
+    "Live configuration remains disabled; T21 spending/expiry controls are not implemented."
+  ],
+  "disable_live_by": "2027-04-13T20:43:30.642000+00:00"
+}
