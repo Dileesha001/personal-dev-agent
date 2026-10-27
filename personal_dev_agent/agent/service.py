@@ -6,6 +6,7 @@ from personal_dev_agent.adapters.models.contract import ProviderError
 from personal_dev_agent.agent.loop import run_job
 from personal_dev_agent.config import Settings
 from personal_dev_agent.state.store import StateStore
+from personal_dev_agent.state import StateConflict
 from personal_dev_agent.agent.runner import OfflineRunner, CallFailed, CallStopped
 from personal_dev_agent.agent.tools import CATALOGUE, FakeConnector
 from personal_dev_agent.agent.evidence import validate_result
@@ -93,6 +94,24 @@ class AgentService:
         job, created = self.store.create_job(message, scope=scope, conversation_id=conversation_id, request_id=request_id)
         if not created:
             return self.store.get_job(job["id"])
+        return self._execute(job, message, provider=provider, connector=connector, operations=operations, cancel=cancel)
+
+    def queue_browser_job(self, message, *, conversation_id=None, request_id=None):
+        """Persist an offline-only browser submission before returning its identity."""
+        self.store.recover_interrupted()
+        self.store.purge_expired(days=self.settings.history_retention_days)
+        return self.store.create_job(message, scope=self._scope((), "MockModel"),
+                                     conversation_id=conversation_id, request_id=request_id)
+
+    def run_browser_job(self, job_id, message, *, cancel):
+        job = self.store.get_job(job_id)
+        if job["status"] != "queued":
+            return job
+        if job["scope"] != self._scope((), "MockModel"):
+            raise StateConflict("Browser job scope changed")
+        return self._execute(job, message, cancel=cancel)
+
+    def _execute(self, job, message, *, provider=None, connector=None, operations=(), cancel=None):
         run_id = self.store.claim(job["id"], lease_seconds=self.settings.job_timeout_seconds + 30)
 
         def checkpoint(snapshot, intent):

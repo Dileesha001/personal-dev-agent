@@ -183,9 +183,40 @@ class StateStore(ApprovalWorkflow):
                        (run_id, _stamp(now + timedelta(seconds=lease_seconds)), _stamp(now), job_id))
         return run_id
 
+    def find_request(self, request_id):
+        if not isinstance(request_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", request_id):
+            raise StateError("Invalid request identifier")
+        with self._connection(write=False) as db:
+            row = db.execute("SELECT id FROM jobs WHERE owner_id=? AND request_id=?",
+                             (self.owner_id, request_id)).fetchone()
+        return None if row is None else self.get_job(row["id"])
+
+    def request_cancel(self, job_id):
+        """Record cancellation intent; completion already committed wins the race."""
+        now = _stamp(_now())
+        with self._connection() as db:
+            row = self._job(db, job_id)
+            if row["status"] not in {"queued", "running"}:
+                return False
+            snapshot = json.loads(row["snapshot_json"])
+            snapshot["cancellation_requested"] = True
+            status = row["status"]
+            if status == "queued":
+                status = "cancelled"
+                snapshot.update(status=status, error_code="cancelled")
+            db.execute("UPDATE jobs SET status=?,snapshot_json=?,updated_at=? WHERE id=?",
+                       (status, _json(snapshot), now, job_id))
+            db.execute("UPDATE conversations SET updated_at=? WHERE id=?", (now, row["conversation_id"]))
+            return True
+
+    def interrupt_queued(self, job_id):
+        with self._connection() as db:
+            row = self._job(db, job_id)
+            if row["status"] == "queued":
+                db.execute("UPDATE jobs SET status='interrupted',updated_at=? WHERE id=?", (_stamp(_now()), job_id))
+
     def checkpoint(self, job_id, run_id, snapshot, *, intent=None):
         cleaned = self.redactor.clean(snapshot)
-        encoded = _json(cleaned)
         status = cleaned.get("status")
         if status not in _TERMINAL | {"running"}:
             raise StateError("Invalid job status")
@@ -195,6 +226,9 @@ class StateStore(ApprovalWorkflow):
             if (row["status"] != "running" or row["run_id"] != run_id
                     or not isinstance(row["lease_until"], str) or row["lease_until"] <= now):
                 raise StateConflict("Job lease is inactive or expired")
+            if json.loads(row["snapshot_json"]).get("cancellation_requested"):
+                cleaned["cancellation_requested"] = True
+            encoded = _json(cleaned)
             db.execute("UPDATE jobs SET status=?,snapshot_json=?,updated_at=? WHERE id=?",
                        (status, encoded, now, job_id))
             db.execute("DELETE FROM messages WHERE job_id=?", (job_id,))

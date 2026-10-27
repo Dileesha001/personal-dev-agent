@@ -54,6 +54,8 @@ def main():
             serve(args.port, settings=settings)
         except StateError as error:
             parser.exit(1, f"State error: {error}\n")
+        except ValueError:
+            parser.exit(2, "Web configuration error: set AGENT_OWNER_SECRET to a random secret of at least 32 characters\n")
         return
     try:
         if args.read_workspace is not None:

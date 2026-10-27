@@ -1,0 +1,297 @@
+"""Transport-independent authenticated routing shared by preview and ASGI."""
+from dataclasses import dataclass
+import json
+from pathlib import Path
+import re
+import threading
+from urllib.parse import urlsplit
+
+from personal_dev_agent.agent.loop import reply
+from personal_dev_agent.config import ConfigurationError
+from personal_dev_agent.state import StateConflict, StateError
+from personal_dev_agent.web.jobs import BrowserJobs, JobCapacity
+
+
+MAX_BODY = 16_384
+MAX_HEADERS = 32_768
+MAX_RESPONSE = 1_048_576
+ASSETS = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
+          "/style.css": ("style.css", "text/css")}
+SECURITY_HEADERS = (
+    ("cache-control", "no-store"), ("x-content-type-options", "nosniff"),
+    ("x-frame-options", "DENY"), ("referrer-policy", "no-referrer"),
+    ("content-security-policy", "default-src 'self'; script-src 'self'; style-src 'self'; "
+     "frame-ancestors 'none'; base-uri 'none'; form-action 'self'"),
+)
+
+
+def validate_origin(origin, *, secure=True):
+    """An exact origin, never a URL prefix or a client supplied forwarding hint."""
+    try:
+        parsed = urlsplit(origin)
+        if (not isinstance(origin, str) or len(origin) > 256 or origin != origin.lower()
+                or parsed.scheme != ("https" if secure else "http")
+                or parsed.path or parsed.query or parsed.fragment or parsed.username or parsed.password
+                or not parsed.hostname or parsed.port == 0
+                or not re.fullmatch(r"[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?(?::[0-9]{1,5})?", parsed.netloc)
+                or (not secure and parsed.hostname != "127.0.0.1")
+                or origin != f"{parsed.scheme}://{parsed.netloc}"):
+            raise ValueError
+    except (TypeError, ValueError, AttributeError):
+        raise ConfigurationError("AGENT_PUBLIC_ORIGIN must be an exact HTTPS origin without a path") from None
+    return parsed.netloc
+
+
+@dataclass(frozen=True)
+class Response:
+    status: int
+    body: bytes
+    headers: tuple = ()
+    content_type: str = "application/json"
+
+    def wire_headers(self, *, secure=False):
+        headers = [*SECURITY_HEADERS, ("content-type", self.content_type + "; charset=utf-8"),
+                   ("content-length", str(len(self.body))), *self.headers]
+        if secure:
+            headers.append(("strict-transport-security", "max-age=31536000"))
+        return headers
+
+
+def result(status, payload, *, headers=()):
+    body = json.dumps(payload, ensure_ascii=True, allow_nan=False).encode("utf-8")
+    if len(body) > MAX_RESPONSE:
+        return error(503, "response_too_large", "Saved response exceeds the API limit")
+    return Response(status, body, tuple(headers))
+
+
+def error(status, code, message):
+    # Preserve the preview's string error field for existing browser clients.
+    return result(status, {"error": message, "code": code})
+
+
+class RequestError(Exception):
+    def __init__(self, status, code, message):
+        self.response = error(status, code, message)
+
+
+@dataclass(frozen=True)
+class Request:
+    method: str
+    path: str
+    headers: dict
+    length: int | None
+    body_limit: int
+
+
+class Router:
+    def __init__(self, *, origin, auth, service=None, settings=None, secure=True):
+        self.host = validate_origin(origin, secure=secure)
+        self.origin, self.auth, self.service = origin, auth, service
+        self.settings, self.secure = settings, secure
+        concurrency = service.settings.max_concurrent_jobs if service is not None else 1
+        self._jobs = threading.BoundedSemaphore(concurrency)
+        self.browser_jobs = BrowserJobs(service, self._jobs) if service is not None else None
+
+    def close(self):
+        if self.browser_jobs is not None:
+            self.browser_jobs.close()
+
+    def prepare(self, method, path, headers, *, scheme):
+        if not isinstance(path, str) or len(path) > 2048:
+            raise RequestError(414, "path_too_long", "Request path is too long")
+        if (not path.startswith("/") or (path != "/" and path.endswith("/")) or "//" in path or "\\" in path or "%" in path
+                or "?" in path or "#" in path or any(ord(c) < 33 or ord(c) > 126 for c in path)):
+            raise RequestError(400, "invalid_path", "Use a canonical path without a query")
+        normalized = {}
+        total = 0
+        for index, (name, value) in enumerate(headers):
+            total += len(name) + len(value)
+            if index >= 64 or total > MAX_HEADERS:
+                raise RequestError(431, "headers_too_large", "Request headers exceed the API limit")
+            name = name.lower()
+            if (not re.fullmatch(r"[a-z0-9!#$%&'*+.^_`|~-]+", name)
+                    or any(ord(c) < 32 or ord(c) > 126 for c in value)):
+                raise RequestError(400, "invalid_headers", "Invalid request headers")
+            if name in normalized:
+                raise RequestError(400, "duplicate_header", "Duplicate request headers are not supported")
+            normalized[name] = value
+        if scheme != ("https" if self.secure else "http") or normalized.get("host") != self.host:
+            raise RequestError(403, "origin_rejected", "Request origin rejected")
+        if normalized.get("sec-fetch-site") in {"cross-site", "same-site"}:
+            raise RequestError(403, "origin_rejected", "Request origin rejected")
+        if "origin" in normalized and normalized["origin"] != self.origin:
+            raise RequestError(403, "origin_rejected", "Request origin rejected")
+        if self.secure and method not in {"GET", "HEAD"} and normalized.get("origin") != self.origin:
+            raise RequestError(403, "origin_required", "An exact same-origin header is required")
+        if "transfer-encoding" in normalized or normalized.get("content-encoding", "identity") != "identity":
+            raise RequestError(400, "unsupported_encoding", "Encoded request bodies are not supported")
+        length = normalized.get("content-length")
+        if length is not None:
+            if not re.fullmatch(r"[0-9]{1,8}", length):
+                raise RequestError(400, "invalid_length", "Invalid Content-Length")
+            length = int(length)
+        limit = 4096 if path == "/api/login" else MAX_BODY
+        if length is not None and length > limit:
+            raise RequestError(413, "body_too_large", "Request body exceeds the API limit")
+        request = Request(method, path, normalized, length, limit)
+        # Authenticate before accepting private request bodies. Check again at dispatch.
+        if path.startswith("/api/") and not (method == "POST" and path == "/api/login"):
+            self.require_owner(request)
+        return request
+
+    def require_owner(self, request):
+        owner = self.auth.owner(request.headers.get("cookie")) if self.auth is not None else None
+        if owner is None or (self.service is not None and self.service.store.owner_id != owner):
+            raise RequestError(401, "authentication_required", "Owner login required")
+
+    def handle(self, request, body, cancel=None):
+        try:
+            if cancel is not None and cancel.is_set():
+                return error(504, "request_timeout", "Request deadline exceeded; check saved job state before retrying")
+            if len(body) > request.body_limit:
+                raise RequestError(413, "body_too_large", "Request body exceeds the API limit")
+            if request.length is not None and len(body) != request.length:
+                raise RequestError(400, "length_mismatch", "Request body length does not match Content-Length")
+            if request.path.startswith("/api/") and not (request.method == "POST" and request.path == "/api/login"):
+                self.require_owner(request)
+            return self._route(request, body, cancel)
+        except RequestError as failure:
+            return failure.response
+        except JobCapacity:
+            return error(429, "job_capacity", "Another job is active; retry with the same request identifier")
+        except StateConflict:
+            return error(409, "state_conflict", "Request conflicts with saved job state")
+        except StateError:
+            return error(503, "state_unavailable", "Local state is unavailable")
+        except ValueError:
+            return error(503, "model_unavailable", "Configured model is unavailable")
+        except Exception:
+            return error(500, "internal_error", "Request could not be completed")
+
+    def _json(self, request, body):
+        if request.headers.get("content-type", "").split(";")[0].lower() != "application/json":
+            raise RequestError(415, "json_required", "JSON required")
+        try:
+            def unique(pairs):
+                value = {}
+                for name, item in pairs:
+                    if name in value:
+                        raise ValueError
+                    value[name] = item
+                return value
+            def reject_constant(_):
+                raise ValueError
+            payload = json.loads(body.decode("utf-8"), object_pairs_hook=unique,
+                                 parse_constant=reject_constant)
+            if not isinstance(payload, dict):
+                raise ValueError
+        except (ValueError, UnicodeError, RecursionError):
+            raise RequestError(400, "invalid_json", "Invalid JSON object") from None
+        return payload
+
+    def _cookie(self, token, ttl):
+        suffix = "; Secure" if self.secure else ""
+        return ("set-cookie", f"agent_session={token}; HttpOnly; SameSite=Strict; Path=/; Max-Age={ttl}{suffix}")
+
+    def _route(self, request, body, cancel):
+        method, path = request.method, request.path
+        if method == "GET" and path in ASSETS:
+            if body:
+                return error(400, "unexpected_body", "This route does not accept a body")
+            name, content_type = ASSETS[path]
+            return Response(200, Path(__file__).with_name(name).read_bytes(), content_type=content_type)
+        if method == "POST" and path == "/api/login":
+            payload = self._json(request, body)
+            if set(payload) != {"secret"}:
+                return error(400, "invalid_fields", "Login accepts only the secret field")
+            token = self.auth.login(payload["secret"]) if self.auth is not None else None
+            if token is None:
+                return error(401, "login_failed", "Login failed or rate limited")
+            return result(200, {"authenticated": True}, headers=[self._cookie(token, self.auth.ttl)])
+        if method == "POST" and path in {"/api/chat", "/api/jobs"}:
+            payload = self._json(request, body)
+            if set(payload) - {"message", "conversation_id", "request_id"}:
+                return error(400, "invalid_fields", "Unexpected chat fields")
+            message = payload.get("message")
+            if not isinstance(message, str) or not message.strip() or len(message) > 4000:
+                return error(400, "invalid_message", "Enter a message of 1-4000 characters")
+            for name in ("conversation_id", "request_id"):
+                value = payload.get(name)
+                if value is not None and (not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", value)):
+                    return error(400, "invalid_identifier", "Invalid conversation or request identifier")
+            if path == "/api/jobs":
+                if not payload.get("request_id"):
+                    return error(400, "request_id_required", "A stable request identifier is required")
+                if self.browser_jobs is None:
+                    return error(503, "state_unavailable", "Saved browser jobs are unavailable")
+                record = self.browser_jobs.submit(message.strip(), conversation_id=payload.get("conversation_id"),
+                                                  request_id=payload["request_id"])
+                return result(202 if record["status"] in {"queued", "running"} else 200,
+                              {"job_id": record["id"], "conversation_id": record["conversation_id"],
+                               "status": record["status"], "mode": "offline"})
+            if not self._jobs.acquire(blocking=False):
+                return error(429, "job_capacity", "Another job is active; retry with the same request identifier")
+            try:
+                if self.service is None:
+                    if self.secure:
+                        return error(503, "state_unavailable", "Local state is unavailable")
+                    return result(200, {"reply": reply(message.strip(), settings=self.settings), "mode": "offline"})
+                record = self.service.submit(message.strip(), conversation_id=payload.get("conversation_id"),
+                                             request_id=payload.get("request_id"), cancel=cancel)
+                payload = {"job_id": record["id"], "conversation_id": record["conversation_id"],
+                           "status": record["status"], "mode": "offline", "report": record["report"]}
+                if record["status"] == "completed":
+                    payload["reply"] = record["snapshot"]["answer"]["text"]
+                    return result(200, payload)
+                payload.update(error="Saved offline job did not complete", code="job_incomplete")
+                return result(202 if record["status"] in {"queued", "running"} else 503, payload)
+            finally:
+                self._jobs.release()
+        if body:
+            return error(400, "unexpected_body", "This route does not accept a body")
+        if method == "GET" and path == "/api/session":
+            return result(200, {"authenticated": True})
+        if method == "POST" and path == "/api/logout":
+            self.auth.logout(request.headers.get("cookie"))
+            return result(200, {"authenticated": False}, headers=[self._cookie("", 0)])
+        parts = path.strip("/").split("/")
+        request_lookup = parts[:2] == ["api", "requests"] and len(parts) == 3
+        cancel_job = parts[:2] == ["api", "jobs"] and len(parts) == 4 and parts[3] == "cancel"
+        if (request_lookup and method == "GET") or (cancel_job and method == "POST"):
+            if self.browser_jobs is None:
+                return error(503, "state_unavailable", "Saved browser jobs are unavailable")
+            self.service.store.recover_interrupted()
+            try:
+                record = (self.service.store.find_request(parts[2]) if request_lookup
+                          else self.browser_jobs.cancel(parts[2]))
+                if record is None:
+                    return error(404, "record_unavailable", "Saved request unavailable")
+                return result(202 if cancel_job and record["status"] in {"queued", "running"} else 200, record)
+            except StateConflict:
+                raise
+            except StateError:
+                return error(404, "record_unavailable", "Saved job unavailable")
+        history = parts[:2] == ["api", "conversations"] and len(parts) in {2, 3}
+        job = parts[:2] == ["api", "jobs"] and (len(parts) == 3 or (len(parts) == 5 and parts[3] == "evidence"))
+        if (history and method == "GET") or (job and method == "GET") or (history and len(parts) == 3 and method == "DELETE"):
+            if self.service is None:
+                return error(503, "state_unavailable", "History is unavailable")
+            self.service.store.recover_interrupted()
+            try:
+                if method == "DELETE":
+                    self.service.store.delete_conversation(parts[2])
+                    return result(200, {"deleted": True})
+                if history:
+                    return result(200, self.service.store.history(conversation_id=parts[2] if len(parts) == 3 else None))
+                if len(parts) == 5:
+                    return result(200, self.service.store.get_evidence(parts[2], parts[4]))
+                return result(200, self.service.store.get_job(parts[2]))
+            except StateConflict:
+                raise
+            except StateError:
+                return error(404, "record_unavailable", "History record unavailable")
+        if path in {*ASSETS, "/api/login", "/api/logout", "/api/session", "/api/chat", "/api/jobs"} or history or job or request_lookup or cancel_job:
+            return result(405, {"error": "Method not allowed", "code": "method_not_allowed"},
+                          headers=[("allow", "GET, DELETE" if history and len(parts) == 3 else
+                                    "GET" if path in ASSETS or history or job or request_lookup or path == "/api/session" else "POST")])
+        return error(404, "not_found", "Not found")

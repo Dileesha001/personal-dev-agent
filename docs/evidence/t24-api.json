@@ -1,0 +1,48 @@
+{
+  "task": "T24",
+  "date": "2026-10-27",
+  "status": "complete_for_documented_scope",
+  "entry_point": "personal_dev_agent.web.asgi:create_app",
+  "preview_bind": "127.0.0.1",
+  "runtime": "uvicorn 0.54.0 (locked optional web extra)",
+  "verification": [
+    {
+      "command": ".\\.venv\\Scripts\\python.exe -m unittest tests.test_api tests.test_owner_auth tests.test_web tests.test_history_web tests.test_config tests.test_state tests.test_approvals tests.integration.test_api_https -q",
+      "tests": 83,
+      "result": "OK",
+      "skips": 0,
+      "elapsed_seconds": 36.973
+    },
+    {
+      "command": ".\\.venv\\Scripts\\python.exe -m unittest tests.test_api.WebConfigurationTests.test_valid_hosted_factory_builds_authenticated_persistent_service -q",
+      "tests": 1,
+      "result": "OK",
+      "skips": 0,
+      "elapsed_seconds": 0.029
+    }
+  ],
+  "checks": [
+    "anonymous and forged sessions rejected",
+    "exact HTTPS host and mutation origin required",
+    "Secure/HttpOnly/SameSite cookies and session revocation",
+    "bounded streams and absolute slow-body deadline",
+    "dispatch cancellation and capacity retained until operation exits",
+    "ambiguous framing and malformed JSON rejected",
+    "safe errors without raw exceptions",
+    "real TLS client certificate verification",
+    "real persisted offline chat and stable-request retry",
+    "T23 documented preview startup environment regression"
+  ],
+  "external_changes": {
+    "cloud_resources": false,
+    "live_model_calls": false,
+    "deployment": false
+  },
+  "limits": [
+    "one API process/instance with process-local sessions",
+    "persistent SQLite storage required",
+    "synchronous operation cancellation is cooperative; timeouts do not undo committed jobs",
+    "pre-ASGI header receipt and raw connection limits belong to runtime/ingress",
+    "production identity/storage/hosting integration remains T28"
+  ]
+}

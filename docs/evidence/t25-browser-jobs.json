@@ -1,0 +1,52 @@
+{
+  "task": "T25",
+  "date": "2026-10-27",
+  "status": "complete_for_documented_offline_scope",
+  "verification": [
+    {
+      "command": ".\\.venv\\Scripts\\python.exe -m unittest tests.test_api tests.test_owner_auth tests.test_web tests.test_history_web tests.test_config tests.test_state tests.test_approvals tests.test_browser_jobs tests.integration.test_api_https -q",
+      "tests": 93,
+      "result": "OK",
+      "skips": 0,
+      "elapsed_seconds": 18.05
+    },
+    {
+      "command": ".\\.venv\\Scripts\\python.exe -m unittest tests.test_reports -q",
+      "tests": 23,
+      "result": "OK",
+      "skips": 0,
+      "elapsed_seconds": 7.298
+    },
+    {
+      "command": "node tests/integration/browser_chat.mjs",
+      "result": "PASS",
+      "runtime": "installed Chrome headless / Node 24.20.0",
+      "checks": [
+        "owner login",
+        "saved conversation history and simulated evidence",
+        "saved HTML rendered as text",
+        "lost submission response recovered by request ID",
+        "reload preserves the original job without duplicate submission",
+        "follow-up conversation grouping",
+        "running cancellation",
+        "session expiry preserves draft",
+        "relogin restores history",
+        "logout clears private display and tab state",
+        "390px no horizontal overflow",
+        "desktop and narrow screenshots visually inspected"
+      ]
+    }
+  ],
+  "limits": [
+    "mock-only browser jobs, no offered tools",
+    "one process/instance; accepted background jobs are not a durable distributed queue",
+    "cancellation is cooperative and completion may win the race",
+    "crashed queued/running jobs recover after existing claim/lease expiry without replay",
+    "full T27 device/accessibility acceptance and production T28 hosting remain pending"
+  ],
+  "external_changes": {
+    "cloud_resources": false,
+    "live_model_calls": false,
+    "deployment": false
+  }
+}

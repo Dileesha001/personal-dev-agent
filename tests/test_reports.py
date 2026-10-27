@@ -23,6 +23,7 @@ from personal_dev_agent.state import StateStore, StateError
 from personal_dev_agent.state.redaction import SecretRedactor
 from personal_dev_agent.state.store import _now
 from personal_dev_agent.web.server import Handler
+from personal_dev_agent.web.auth import OwnerAuth
 
 
 def proposal(call_id="inspect"):
@@ -284,6 +285,8 @@ class ReportTests(unittest.TestCase):
                                   connector=ArtifactConnector(), operations=("inspect_repository",))
         server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         server.service = self.service
+        server.auth = OwnerAuth("report-owner-secret-" * 3)
+        cookie = "agent_session=" + server.auth.login("report-owner-secret-" * 3)
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         connection = HTTPConnection("127.0.0.1", server.server_port, timeout=5)
@@ -291,13 +294,17 @@ class ReportTests(unittest.TestCase):
             artifact = job["report"]["checks"][0]
             connection.request("GET", artifact["href"])
             response = connection.getresponse()
+            self.assertEqual(response.status, 401)
+            response.read()
+            connection.request("GET", artifact["href"], headers={"Cookie": cookie})
+            response = connection.getresponse()
             self.assertEqual(response.status, 200)
             self.assertEqual(json.loads(response.read())["data"]["output"], "FAIL: fixture assertion")
             connection.request("GET", artifact["href"], headers={"Host": "evil.example"})
             response = connection.getresponse()
             self.assertEqual(response.status, 403)
             response.read()
-            connection.request("GET", f"/api/jobs/{job['id']}/evidence/not-an-id")
+            connection.request("GET", f"/api/jobs/{job['id']}/evidence/not-an-id", headers={"Cookie": cookie})
             response = connection.getresponse()
             self.assertEqual(response.status, 404)
             response.read()

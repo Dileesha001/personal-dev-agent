@@ -1,6 +1,6 @@
 # Agent completion checklist
 
-**Current status (25 October 2026): T01 through T22 COMPLETE for their documented scope. Bounded owner-operated live jobs and the measured coding evaluation are implemented; browser chat remains offline pending authentication/integration. T23 is next.**
+**Current status (27 October 2026): T01 through T25 COMPLETE for their documented scope. Authenticated browser chat restores conversations and follows bounded persisted offline jobs, with evidence, cancellation and safe reconnects. T26 is next.**
 
 Reviewed against the repository on 21 October 2026. Check items only after their acceptance criteria are met. This is a work plan; it does not authorize paid services or deployment.
 
@@ -72,9 +72,9 @@ Acceptance: an approved live model completes the sandbox job within measured lim
 
 ## 6. Deliver authenticated browser access
 
-- [ ] **T23 — Implement owner authentication.** Protect every conversation, job, approval, and connector endpoint; enforce ownership server-side and test login, logout, session expiry, and unauthorized requests.
-- [ ] **T24 — Adapt the preview into a deployable API.** Preserve validation and security headers while adding authenticated routing, body/time limits, appropriate origin protection, and structured errors. Keep the loopback preview server local.
-- [ ] **T25 — Connect chat to persisted jobs.** Show conversation history, current job state, progress, tool evidence, errors, cancellation, and reconnect behavior without submitting duplicate jobs.
+- [x] **T23 - Implement owner authentication.** Added [loopback owner login](owner-authentication.md), bounded random sessions, server-side logout and expiry, API-wide authentication and store-owner binding. Verified login, logout replay, expiry, anonymous/forged access, cross-origin rejection and foreign-record isolation. Approval/connector HTTP operations remain unavailable behind the same gate; hosted HTTPS identity remains deployment work. All 65 relevant offline tests passed. Browser chat remains offline.
+- [x] **T24 - Adapt the preview into a deployable API.** Added a [shared authenticated router and ASGI factory](deployable-api.md), exact HTTPS Host/Origin validation, Secure cookies, bounded bodies/headers/paths, absolute receipt/dispatch deadlines, cancellation, bounded admission and structured safe errors. The preview remains loopback-only. Fixed the T23 owner-secret startup configuration bug. All 84 relevant checks passed without skips, including a real local TLS runtime test with certificate verification and durable chat/retry/logout. [Verification record](evidence/t24-api.json). Hosting and production identity provisioning remain T28; browser job controls remain T25.
+- [x] **T25 - Connect chat to persisted jobs.** Added [saved browser conversations and jobs](browser-jobs.md), bounded asynchronous offline admission, immutable request-ID lookup/retry, progress and evidence display, cancellation, expiry/draft recovery and reconnect reads without duplicate submissions. Reads recover stale queued/running records without replay. All 116 relevant Python tests passed without skips; a real Chrome integration passed lost-response/reload, follow-up, cancellation, evidence, expiry and basic narrow-screen checks. [Verification record](evidence/t25-browser-jobs.json). Chat remains mock-only; production background hosting remains T28 and full device acceptance remains T27.
 - [ ] **T26 — Add action review screens.** Present proposed file changes and external actions, exact targets, validation results, and approve/reject controls. Make simulated/offline operation clearly visible.
 - [ ] **T27 — Verify phone and desktop usability.** Check narrow screens, keyboard navigation, focus, readable diffs/logs, loading states, and session expiry. Keep installable PWA support outside the first release unless it becomes necessary.
 

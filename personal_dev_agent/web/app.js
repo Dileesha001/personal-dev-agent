@@ -1,37 +1,329 @@
-const form = document.querySelector('#chat-form');
-const input = document.querySelector('#message');
-const messages = document.querySelector('#messages');
-const send = document.querySelector('#send');
-const status = document.querySelector('#status');
-function append(name, text, className) {
-  const article = document.createElement('article');
-  article.className = className;
-  const label = document.createElement('strong');
-  label.textContent = name;
-  const body = document.createElement('p');
-  body.textContent = text;
-  article.append(label, body);
-  messages.append(article);
-  article.scrollIntoView({block: 'nearest'});
+/* Server state is authoritative. Reconnect reads never submit a new job. */
+const el = id => document.getElementById(id);
+const active = job => job && ['queued', 'running'].includes(job.status);
+const storageKey = 'personal-dev-agent-tab-v1';
+let saved = {};
+try { saved = JSON.parse(sessionStorage.getItem(storageKey) || '{}') || {}; } catch {}
+let selected = /^[a-f0-9]{32}$/.test(saved.selected || '') ? saved.selected : null;
+let pending = saved.pending;
+if (!pending || typeof pending.message !== 'string' || !/^[A-Za-z0-9_-]{1,80}$/.test(pending.request_id || '') ||
+    (pending.conversation_id !== null && !/^[a-f0-9]{32}$/.test(pending.conversation_id || ''))) pending = null;
+let authenticated = false;
+let epoch = 0;
+let refreshVersion = 0;
+let timer;
+let submitting = false;
+let currentJob = null;
+let newChat = false;
+let renderedMessages = '';
+let renderedList = '';
+const stale = Symbol('stale session');
+el('message').value = typeof saved.draft === 'string' ? saved.draft.slice(0, 4000) : '';
+
+function persist() {
+  try { sessionStorage.setItem(storageKey, JSON.stringify({selected, pending, draft: el('message').value})); } catch {}
 }
-document.querySelectorAll('[data-prompt]').forEach(button => {
-  button.addEventListener('click', () => { input.value = button.dataset.prompt; input.focus(); });
-});
-form.addEventListener('submit', async event => {
-  event.preventDefault();
-  const message = input.value.trim();
-  if (!message || send.disabled) return;
-  append('You', message, 'user');
-  send.disabled = true;
-  status.textContent = 'Waiting for the local agent…';
+function say(text) { if (el('status').textContent !== text) el('status').textContent = text; }
+function showError(text = '') { el('error').textContent = text; el('error').hidden = !text; }
+function controls() {
+  el('send').disabled = !authenticated || submitting || !!pending || active(currentJob);
+  el('retry').hidden = !authenticated || !pending || !!pending.job_id;
+  el('retry').disabled = submitting;
+  el('new-conversation').disabled = submitting;
+}
+function authState(value) {
+  authenticated = value;
+  epoch += 1;
+  refreshVersion += 1;
+  clearTimeout(timer);
+  el('owner-secret').hidden = value;
+  el('owner-secret').required = !value;
+  document.querySelector('label[for="owner-secret"]').hidden = value;
+  el('login').hidden = value;
+  el('logout').hidden = !value;
+  el('workspace').hidden = !value;
+  el('auth-status').textContent = value ? 'Owner session active. Jobs and messages are saved on the server.' :
+    'Log in to open your saved conversations. Your unsent draft is preserved in this tab.';
+  renderedMessages = renderedList = '';
+  currentJob = null;
+  el('messages').replaceChildren();
+  el('conversations').replaceChildren();
+  el('conversation-title').textContent = 'New conversation';
+  el('job-status').textContent = '';
+  showError();
+  el('job-progress').hidden = true;
+  controls();
+}
+async function api(path, options = {}, version = epoch) {
+  const response = await fetch(path, {...options, signal: AbortSignal.timeout(8000)});
+  const data = await response.json();
+  if (version !== epoch) throw stale;
+  if (response.status === 401) {
+    authState(false);
+    el('auth-status').textContent = 'Your session expired. Log in to reconnect; your unsent draft is preserved.';
+    throw new Error('Your session expired. Log in to reconnect to saved state.');
+  }
+  if (!response.ok) {
+    const failure = new Error(data.error || 'Request failed');
+    failure.status = response.status;
+    throw failure;
+  }
+  return data;
+}
+function node(tag, text, className) {
+  const item = document.createElement(tag);
+  if (text !== undefined) item.textContent = text;
+  if (className) item.className = className;
+  return item;
+}
+function drawHistory(list) {
+  const signature = JSON.stringify([selected, list]);
+  if (signature === renderedList) return;
+  renderedList = signature;
+  el('history-empty').hidden = list.length > 0;
+  const fragment = document.createDocumentFragment();
+  for (const conversation of list) {
+    const button = node('button', undefined);
+    button.type = 'button';
+    button.dataset.conversationId = conversation.id;
+    button.setAttribute('aria-current', String(conversation.id === selected));
+    button.append(node('span', conversation.title));
+    const date = node('time', new Date(conversation.updated_at).toLocaleString());
+    date.dateTime = conversation.updated_at;
+    button.append(date);
+    button.addEventListener('click', () => {
+      if (pending) pending.follow = false;
+      selected = conversation.id;
+      newChat = false;
+      renderedMessages = '';
+      persist();
+      void refresh();
+    });
+    fragment.append(button);
+  }
+  el('conversations').replaceChildren(fragment);
+}
+function drawConversation(conversation) {
+  const jobs = conversation?.jobs || [];
+  currentJob = jobs.at(-1) || null;
+  el('conversation-title').textContent = conversation?.title || 'New conversation';
+  el('job-progress').hidden = !currentJob;
+  if (currentJob) {
+    const requested = currentJob.snapshot.cancellation_requested;
+    const progress = `${currentJob.status.replaceAll('_', ' ')}${requested && active(currentJob) ? ' · cancellation requested' : ''}`;
+    el('job-status').textContent = `Job ${progress} · offline`;
+    el('job-running').hidden = !active(currentJob);
+    el('cancel-job').hidden = !active(currentJob);
+    el('cancel-job').disabled = !!requested;
+  }
+  const signature = JSON.stringify(jobs);
+  if (signature === renderedMessages) { controls(); return; }
+  renderedMessages = signature;
+  const opened = new Set([...el('messages').querySelectorAll('details[open]')].map(item => item.dataset.job));
+  const nearBottom = el('messages').scrollHeight - el('messages').scrollTop - el('messages').clientHeight < 80;
+  const fragment = document.createDocumentFragment();
+  if (!jobs.length) fragment.append(node('p', 'Start a conversation. Messages and job progress will be saved here.', 'empty'));
+  for (const job of jobs) {
+    const section = node('section', undefined, 'saved-job');
+    section.dataset.jobId = job.id;
+    for (const message of job.snapshot.messages || []) {
+      if (!['user', 'assistant'].includes(message.role) || !message.content) continue;
+      const article = node('article', undefined, `message ${message.role}`);
+      article.append(node('strong', message.role === 'user' ? 'You' : 'Dev Agent (offline)'), node('p', message.content));
+      section.append(article);
+    }
+    const snapshot = job.snapshot;
+    section.append(node('p', `Job ${job.status.replaceAll('_', ' ')} · ${snapshot.iterations || 0} model steps · ${snapshot.tool_calls || 0} tool attempts · ${snapshot.accounted_tokens || 0} accounted tokens`, 'job-meta'));
+    if (job.report.stop_reason) section.append(node('p', `Stopped: ${job.report.stop_reason}`, 'job-meta'));
+    const details = node('details');
+    details.dataset.job = job.id;
+    details.open = opened.has(job.id);
+    details.append(node('summary', `Job evidence (${job.report.evidence.length})`));
+    details.append(node('p', 'Offline simulation. No real external work is verified.'));
+    const counts = ['simulated', 'proposed', 'failed', 'blocked', 'uncertain'].map(name => `${name}: ${(job.report[name] || []).length}`).join(' · ');
+    details.append(node('p', counts, 'job-meta'));
+    if (!job.report.evidence.length) details.append(node('p', 'No tool receipts. This job used the offline model only.'));
+    const receipts = node('div', undefined, 'evidence-list');
+    for (const evidence of job.report.evidence) {
+      if (!/^[a-f0-9]{64}$/.test(evidence.id)) continue;
+      const button = node('button', `Inspect ${evidence.kind.replaceAll('_', ' ')} · ${evidence.dispatch_state || 'simulation'}`);
+      button.type = 'button';
+      const output = node('pre');
+      output.hidden = true;
+      button.addEventListener('click', async () => {
+        button.disabled = true;
+        try {
+          const receipt = await api(`/api/jobs/${job.id}/evidence/${evidence.id}`);
+          output.textContent = JSON.stringify(receipt, null, 2);
+          output.hidden = false;
+        } catch (failure) { if (failure !== stale) showError(failure.message); }
+        finally { button.disabled = false; }
+      });
+      receipts.append(button, output);
+    }
+    details.append(receipts);
+    section.append(details);
+    fragment.append(section);
+  }
+  el('messages').replaceChildren(fragment);
+  if (nearBottom) el('messages').scrollTop = el('messages').scrollHeight;
+  controls();
+}
+async function recoverPending(version) {
+  if (!pending) return;
+  const submission = pending;
   try {
-    const response = await fetch('/api/chat', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({message}), signal: AbortSignal.timeout(15000)});
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || 'Request failed');
-    append('Dev Agent', data.reply, 'assistant');
-    input.value = '';
-    status.textContent = 'Offline reply received. No tasks were executed.';
-  } catch (error) {
-    status.textContent = `Could not send: ${error.message}. Your draft is preserved.`;
-  } finally { send.disabled = false; input.focus(); }
+    const job = await api(`/api/requests/${submission.request_id}`, {}, version);
+    if (pending !== submission) return;
+    submission.job_id = job.id;
+    if (submission.follow !== false) {
+      selected = job.conversation_id;
+      newChat = false;
+      submission.follow = false;
+    }
+    if (!active(job)) {
+      pending = null;
+      if (el('message').value.trim() === submission.message) el('message').value = '';
+    }
+    persist();
+  } catch (failure) {
+    if (failure.status !== 404) throw failure;
+    if (submission.job_id) {
+      pending = null;
+      if (!el('message').value) el('message').value = submission.message;
+      persist();
+      return;
+    }
+    say('Submission outcome is unknown. Refresh saved state or retry the same saved message.');
+  }
+}
+async function refresh() {
+  if (!authenticated) return;
+  clearTimeout(timer);
+  const version = epoch;
+  const view = ++refreshVersion;
+  try {
+    await recoverPending(version);
+    const list = await api('/api/conversations', {}, version);
+    if (view !== refreshVersion) return;
+    if (!selected && !newChat && list.length) selected = list[0].id;
+    let conversation = null;
+    if (selected) {
+      try { conversation = await api(`/api/conversations/${selected}`, {}, version); }
+      catch (failure) {
+        if (failure.status !== 404) throw failure;
+        selected = null;
+      }
+    }
+    if (view !== refreshVersion) return;
+    drawHistory(list);
+    drawConversation(conversation);
+    persist();
+    if (pending && !pending.job_id) say('Submission outcome is unknown. Retry uses the same saved message and request ID.');
+    else if (active(currentJob)) say('Following saved job progress. Refreshing does not submit another job.');
+    else if (pending) say('A job is active in another conversation. Its saved state is being checked.');
+    else say(currentJob ? `Saved job ${currentJob.status.replaceAll('_', ' ')}. You can send another message.` : 'Messages and jobs are saved on the server.');
+    showError();
+  } catch (failure) {
+    if (failure !== stale) showError(`${failure.message} Use Refresh saved state to reconnect; no message was resubmitted.`);
+  } finally {
+    if (version === epoch && authenticated && view === refreshVersion) {
+      controls();
+      timer = setTimeout(refresh, active(currentJob) || pending ? 1200 : 10000);
+    }
+  }
+}
+async function submitPending() {
+  if (!authenticated || !pending || submitting) return;
+  const submission = pending;
+  const version = epoch;
+  submitting = true;
+  controls();
+  say('Saving your job…');
+  showError();
+  try {
+    const response = await api('/api/jobs', {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({message: submission.message, request_id: submission.request_id, conversation_id: submission.conversation_id})}, version);
+    submission.job_id = response.job_id;
+    if (submission.follow !== false) {
+      selected = response.conversation_id;
+      newChat = false;
+      submission.follow = false;
+    }
+    if (el('message').value.trim() === submission.message) el('message').value = '';
+    persist();
+    await refresh();
+  } catch (failure) {
+    if (failure !== stale) showError(`${failure.message} Your message is preserved. Refresh saved state first; Retry saved message keeps the same request ID.`);
+    if (version === epoch && authenticated) void refresh();
+  } finally {
+    if (version === epoch) { submitting = false; controls(); }
+  }
+}
+el('message').addEventListener('input', persist);
+el('chat-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const message = el('message').value.trim();
+  if (!message || el('send').disabled) return;
+  pending = {message, request_id: crypto.randomUUID().replaceAll('-', ''), conversation_id: selected, follow: true};
+  persist();
+  void submitPending();
 });
+el('retry').addEventListener('click', () => void submitPending());
+el('refresh').addEventListener('click', () => void refresh());
+el('new-conversation').addEventListener('click', () => {
+  if (pending) pending.follow = false;
+  selected = null;
+  newChat = true;
+  drawConversation(null);
+  persist();
+  void refresh();
+  el('message').focus();
+});
+el('cancel-job').addEventListener('click', async () => {
+  if (!currentJob || !active(currentJob)) return;
+  el('cancel-job').disabled = true;
+  try {
+    await api(`/api/jobs/${currentJob.id}/cancel`, {method: 'POST'});
+    say('Cancellation requested. Waiting for the saved job to stop.');
+    await refresh();
+  } catch (failure) {
+    if (failure !== stale) showError(failure.message);
+    el('cancel-job').disabled = false;
+  }
+});
+el('login-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const secret = el('owner-secret').value;
+  el('owner-secret').value = '';
+  el('login').disabled = true;
+  try {
+    const response = await fetch('/api/login', {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({secret}), signal: AbortSignal.timeout(8000)});
+    if (!response.ok) throw new Error('Login failed or rate limited. Check your secret and retry in a minute.');
+    authState(true);
+    submitting = false;
+    await refresh();
+    el('message').focus();
+  } catch (failure) { el('auth-status').textContent = failure.message; }
+  finally { el('login').disabled = false; }
+});
+el('logout').addEventListener('click', async () => {
+  try {
+    await api('/api/logout', {method: 'POST'});
+    pending = selected = null;
+    el('message').value = '';
+    persist();
+    authState(false);
+    el('owner-secret').focus();
+  } catch (failure) { if (failure !== stale) el('auth-status').textContent = failure.message; }
+});
+window.addEventListener('online', () => void refresh());
+window.addEventListener('focus', () => void refresh());
+document.addEventListener('visibilitychange', () => { if (!document.hidden) void refresh(); });
+authState(false);
+const initialEpoch = epoch;
+fetch('/api/session', {signal: AbortSignal.timeout(8000)}).then(response => {
+  if (epoch !== initialEpoch) return;
+  if (response.ok) { authState(true); void refresh(); }
+}).catch(() => {});

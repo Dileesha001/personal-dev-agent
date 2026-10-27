@@ -16,7 +16,7 @@ T12's [worker setup and verification](docs/isolated-worker.md) covers disposable
 
 T14 adds [durable development jobs](docs/development-recovery.md): saved receipts and partial logs, cross-process cancellation, owned-resource recovery after controller loss, and stable-request retry protection. Use `DurableDevelopmentService` for retryable jobs; the local `worker.jobs` CLI inspects, cancels and recovers them.
 
-Run `.\.venv\Scripts\python.exe -m personal_dev_agent --web` and open http://127.0.0.1:8765 on your PC. The interface adapts to mobile screen sizes; phone access requires the later authenticated HTTPS deployment. This preview uses offline replies and does not execute tasks.
+Set `AGENT_OWNER_SECRET` to a random secret of at least 32 characters ([owner login setup](docs/owner-authentication.md)), then run `.\.venv\Scripts\python.exe -m personal_dev_agent --web` and open http://127.0.0.1:8765 on your PC. The interface adapts to mobile screen sizes; phone access requires the later authenticated HTTPS deployment. The [saved browser workspace](docs/browser-jobs.md) restores conversations, follows bounded offline jobs, displays evidence and supports cancellation and reconnects. It uses mock replies and performs no external work. The [deployable ASGI API](docs/deployable-api.md) adds HTTPS-only authenticated routing, strict request limits and structured errors; the preview remains bound to loopback.
 
 See [the staged development roadmap](docs/development-roadmap.md) for GitHub, AWS hosting, authentication and the $0 cost boundary. Telegram is excluded from the planned product; the old receiver directory is an unused scaffold.
 

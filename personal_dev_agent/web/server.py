@@ -1,123 +1,119 @@
-"""Loopback-only preview and private local history. Authenticate before hosting."""
-import json
+"""Owner-authenticated loopback preview. Hosting uses web.asgi instead."""
+from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
+import os
+import socket
+import threading
 
-from personal_dev_agent.agent.loop import reply
 from personal_dev_agent.agent.service import AgentService
 from personal_dev_agent.config import Settings, load_settings
-from personal_dev_agent.state import StateConflict, StateError
+from personal_dev_agent.web.api import Router, RequestError, error
+from personal_dev_agent.web.auth import OwnerAuth
+
+
+_ROUTER_LOCK = threading.Lock()
 
 
 class Handler(BaseHTTPRequestHandler):
-    def respond(self, status, body, content_type="application/json"):
-        data = body.encode("utf-8")
-        self.send_response(status)
-        self.send_header("Content-Type", content_type + "; charset=utf-8")
-        self.send_header("Content-Length", str(len(data)))
-        self.send_header("Cache-Control", "no-store")
-        self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("X-Frame-Options", "DENY")
-        self.send_header("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
-        self.end_headers()
-        self.wfile.write(data)
+    def setup(self):
+        super().setup()
+        self.connection.settimeout(5)
 
-    def valid_host(self):
-        return self.headers.get("Host") == f"127.0.0.1:{self.server.server_port}"
-
-    def valid_origin(self):
-        return self.valid_host() and self.headers.get("Origin") in (
-            None, f"http://127.0.0.1:{self.server.server_port}")
-
-    def do_GET(self):
-        if not self.valid_host():
-            return self.respond(403, '{"error":"Use the printed local URL"}')
-        service = getattr(self.server, "service", None)
-        if self.path == "/api/conversations" or self.path.startswith(("/api/conversations/", "/api/jobs/")):
-            if service is None:
-                return self.respond(503, '{"error":"History is unavailable"}')
+    def handle_one_request(self):
+        # Bound total header/body receipt, including clients sending slow trickles.
+        self._read_expired = False
+        def expire():
+            self._read_expired = True
             try:
-                if self.path == "/api/conversations":
-                    data = service.store.history()
-                elif self.path.startswith("/api/jobs/"):
-                    parts = self.path.removeprefix("/api/jobs/").split("/")
-                    if len(parts) == 3 and parts[1] == "evidence":
-                        data = service.store.get_evidence(parts[0], parts[2])
-                    elif len(parts) == 1:
-                        data = service.store.get_job(parts[0])
-                    else:
-                        raise StateError("Record not found")
-                else:
-                    data = service.store.history(conversation_id=self.path.removeprefix("/api/conversations/"))
-                return self.respond(200, json.dumps(data))
-            except StateError:
-                return self.respond(404, '{"error":"History record unavailable"}')
-        assets = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"), "/style.css": ("style.css", "text/css")}
-        if self.path not in assets:
-            return self.respond(404, '{"error":"Not found"}')
-        name, content_type = assets[self.path]
-        self.respond(200, Path(__file__).with_name(name).read_text(encoding="utf-8"), content_type)
+                self.connection.shutdown(socket.SHUT_RD)
+            except OSError:
+                pass
+        self._read_timer = threading.Timer(5, expire)
+        self._read_timer.daemon = True
+        self._read_timer.start()
+        try:
+            super().handle_one_request()
+        finally:
+            self._read_timer.cancel()
 
-    def do_POST(self):
-        if not self.valid_origin():
-            return self.respond(403, '{"error":"Origin rejected"}')
-        if self.path != "/api/chat":
-            return self.respond(404, '{"error":"Not found"}')
-        if self.headers.get("Content-Type", "").split(";")[0] != "application/json":
-            return self.respond(415, '{"error":"JSON required"}')
+    def log_message(self, format, *args):
+        # Request paths and authentication bodies must not enter access logs.
+        pass
+
+    def respond(self, response):
+        self.close_connection = True
+        self.send_response(response.status)
+        for name, value in response.wire_headers():
+            self.send_header(name, value)
+        self.send_header("Connection", "close")
+        self.end_headers()
+        if getattr(self, "command", None) != "HEAD":
+            self.wfile.write(response.body)
+
+    def send_error(self, code, message=None, explain=None):
+        # Also sanitize errors raised by the standard library request parser.
         try:
-            size = int(self.headers.get("Content-Length", "0"))
-            if not 0 < size <= 16384:
-                return self.respond(413, '{"error":"Message too large or empty"}')
-            payload = json.loads(self.rfile.read(size))
-            message = payload.get("message") if isinstance(payload, dict) else None
-            if not isinstance(message, str) or not message.strip() or len(message) > 4000:
-                return self.respond(400, '{"error":"Enter a message of 1–4000 characters"}')
-        except (ValueError, UnicodeError):
-            return self.respond(400, '{"error":"Invalid JSON request"}')
-        try:
-            service = getattr(self.server, "service", None)
-            if service is not None:
-                record = service.submit(message.strip(), conversation_id=payload.get("conversation_id"),
-                                        request_id=payload.get("request_id"))
-                response = {"job_id": record["id"], "conversation_id": record["conversation_id"],
-                            "status": record["status"], "mode": "offline", "report": record["report"]}
-                if record["status"] == "completed":
-                    response["reply"] = record["snapshot"]["answer"]["text"]
-                    return self.respond(200, json.dumps(response))
-                response["error"] = "Saved offline job did not complete"
-                return self.respond(202 if record["status"] in {"queued", "running"} else 503, json.dumps(response))
-            answer = reply(message.strip(), settings=getattr(self.server, "settings", None))
-        except StateConflict:
-            return self.respond(409, '{"error":"Request conflicts with saved job state"}')
-        except StateError:
-            return self.respond(503, '{"error":"Local state is unavailable"}')
+            phrase = HTTPStatus(code).phrase
         except ValueError:
-            return self.respond(503, '{"error":"Configured model is unavailable; use MODEL_PROVIDER=mock for this preview"}')
-        self.respond(200, json.dumps({"reply": answer, "mode": "offline"}))
+            phrase = "Request rejected"
+        self.respond(error(code, "http_error", phrase))
 
-    def do_DELETE(self):
-        if not self.valid_origin():
-            return self.respond(403, '{"error":"Origin rejected"}')
-        if not self.path.startswith("/api/conversations/"):
-            return self.respond(404, '{"error":"Not found"}')
+    def router(self):
+        auth = getattr(self.server, "auth", None)
         service = getattr(self.server, "service", None)
-        if service is None:
-            return self.respond(503, '{"error":"History is unavailable"}')
+        settings = getattr(self.server, "settings", None)
+        with _ROUTER_LOCK:
+            router = getattr(self.server, "router", None)
+            if router is None or router.auth is not auth or router.service is not service or router.settings is not settings:
+                if router is not None:
+                    router.close()
+                router = Router(origin=f"http://127.0.0.1:{self.server.server_port}",
+                                auth=auth, service=service, settings=settings, secure=False)
+                self.server.router = router
+            return router
+
+    def dispatch(self):
         try:
-            service.store.delete_conversation(self.path.removeprefix("/api/conversations/"))
-        except StateConflict:
-            return self.respond(409, '{"error":"Conversation has an active job"}')
-        except StateError:
-            return self.respond(404, '{"error":"Conversation unavailable"}')
-        self.respond(200, '{"deleted":true}')
+            router = self.router()
+            request = router.prepare(self.command, self.path, self.headers.raw_items(), scheme="http")
+            if request.length is None and self.command == "POST":
+                return self.respond(error(411, "length_required", "Content-Length is required"))
+            size = request.length or 0
+            try:
+                body = self.rfile.read(size)
+            except TimeoutError:
+                return self.respond(error(408, "body_timeout", "Request body deadline exceeded"))
+            if self._read_expired:
+                return self.respond(error(408, "body_timeout", "Request body deadline exceeded"))
+            self._read_timer.cancel()
+            cancel = threading.Event()
+            timer = threading.Timer(30, cancel.set)
+            timer.daemon = True
+            timer.start()
+            try:
+                response = router.handle(request, body, cancel)
+            finally:
+                timer.cancel()
+            return self.respond(response)
+        except RequestError as failure:
+            return self.respond(failure.response)
+        except (BrokenPipeError, ConnectionResetError, TimeoutError):
+            self.close_connection = True
+
+    do_GET = do_POST = do_DELETE = do_PUT = do_PATCH = do_OPTIONS = do_HEAD = dispatch
 
 
 def serve(port=8765, *, settings: Settings | None = None):
     settings = load_settings() if settings is None else settings
+    auth = OwnerAuth(os.environ.get("AGENT_OWNER_SECRET"))
     service = AgentService(settings)
     with ThreadingHTTPServer(("127.0.0.1", port), Handler) as server:
         server.settings = settings
+        server.auth = auth
         server.service = service
         print(f"Local preview: http://127.0.0.1:{server.server_port}", flush=True)
-        server.serve_forever()
+        try:
+            server.serve_forever()
+        finally:
+            if hasattr(server, "router"):
+                server.router.close()

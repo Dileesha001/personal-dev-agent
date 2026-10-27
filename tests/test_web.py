@@ -7,14 +7,22 @@ import os
 from unittest.mock import patch
 
 from personal_dev_agent.web.server import Handler
+from personal_dev_agent.web.auth import OwnerAuth
 
 
 class WebTests(unittest.TestCase):
     def setUp(self):
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.server.auth = OwnerAuth("test-owner-secret-" * 3)
+        self.cookie = "agent_session=" + self.server.auth.login("test-owner-secret-" * 3)
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
         self.connection = HTTPConnection("127.0.0.1", self.server.server_port, timeout=3)
+
+        original_request = self.connection.request
+        def authenticated_request(method, url, body=None, headers=None):
+            original_request(method, url, body, {"Cookie": self.cookie, **(headers or {})})
+        self.connection.request = authenticated_request
 
     def tearDown(self):
         self.connection.close()

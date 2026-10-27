@@ -9,6 +9,7 @@ import unittest
 from personal_dev_agent.agent.service import AgentService
 from personal_dev_agent.config import Settings
 from personal_dev_agent.web.server import Handler
+from personal_dev_agent.web.auth import OwnerAuth
 
 
 class HistoryWebTests(unittest.TestCase):
@@ -17,9 +18,16 @@ class HistoryWebTests(unittest.TestCase):
         self.config = Settings(workspace=Path(self.temporary.name))
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         self.server.service = AgentService(self.config)
+        self.server.auth = OwnerAuth("test-owner-secret-" * 3)
+        self.cookie = "agent_session=" + self.server.auth.login("test-owner-secret-" * 3)
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
         self.connection = HTTPConnection("127.0.0.1", self.server.server_port, timeout=5)
+
+        original_request = self.connection.request
+        def authenticated_request(method, url, body=None, headers=None):
+            original_request(method, url, body, {"Cookie": self.cookie, **(headers or {})})
+        self.connection.request = authenticated_request
 
     def tearDown(self):
         self.connection.close()

@@ -111,7 +111,10 @@ def load_settings(environ: Mapping[str, str] | None = None, *, base_directory: P
     Neither credentials nor raw environment mappings are retained in Settings.
     """
     env = os.environ if environ is None else environ
-    known_agent_keys = {"AGENT_WORKSPACE", "AGENT_STATE_PATH", "AGENT_REPOSITORIES", *_FLAGS.values(),
+    # Web configuration is validated at its entry point; secrets never enter Settings.
+    known_agent_keys = {"AGENT_WORKSPACE", "AGENT_STATE_PATH", "AGENT_REPOSITORIES",
+                        "AGENT_OWNER_SECRET", "AGENT_PUBLIC_ORIGIN", "AGENT_HTTP_BODY_TIMEOUT_SECONDS",
+                        "AGENT_HTTP_REQUEST_TIMEOUT_SECONDS", *_FLAGS.values(),
                         *(entry[0] for entry in _LIMITS.values())}
     if any(key.startswith("AGENT_") and key not in known_agent_keys for key in env):
         raise ConfigurationError("Unknown AGENT_ configuration setting")
