@@ -28,6 +28,8 @@ def main():
         service = BrowserTestService(settings)
         service.submit('<img src=x onerror="window.injected=true"> inspect owner/sandbox',
                        provider=FakeResponsesModel(), operations=('inspect_repository',))
+        proposal = service.submit('Create draft PR owner/sandbox', provider=FakeResponsesModel(),
+                                  operations=('create_draft_pr',))
         with ThreadingHTTPServer(('127.0.0.1', 0), Handler) as server:
             server.settings = settings
             server.auth = OwnerAuth('browser-integration-secret-' * 3)
@@ -38,7 +40,7 @@ def main():
                     time.sleep(.1)
                 server.shutdown()
             threading.Thread(target=stop_on_file, daemon=True).start()
-            print(json.dumps({'origin': f'http://127.0.0.1:{server.server_port}', 'stop_file': str(stop_file)}), flush=True)
+            print(json.dumps({'origin': f'http://127.0.0.1:{server.server_port}', 'stop_file': str(stop_file), 'approval_id': proposal['approvals'][0]['id']}), flush=True)
             try:
                 server.serve_forever()
             finally:

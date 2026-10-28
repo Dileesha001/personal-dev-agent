@@ -208,6 +208,38 @@ class Router:
             if token is None:
                 return error(401, "login_failed", "Login failed or rate limited")
             return result(200, {"authenticated": True}, headers=[self._cookie(token, self.auth.ttl)])
+        parts = path.strip("/").split("/")
+        if parts[:2] == ["api", "approvals"] and len(parts) in {3, 4}:
+            if self.service is None:
+                return error(503, "state_unavailable", "Action review is unavailable")
+            try:
+                review = self.service.store.review_approval(parts[2])
+            except StateError:
+                return error(404, "record_unavailable", "Approval unavailable")
+            if method == "GET" and len(parts) == 3:
+                if body:
+                    return error(400, "unexpected_body", "This route does not accept a body")
+                return result(200, review)
+            if method == "POST" and len(parts) == 4 and parts[3] in {"decision", "resume"}:
+                payload = self._json(request, body)
+                required = {"digest", "version", "decision"} if parts[3] == "decision" else {"digest", "version"}
+                if (set(payload) != required or type(payload.get("version")) is not int
+                        or not isinstance(payload.get("digest"), str)
+                        or not re.fullmatch(r"[a-f0-9]{64}", payload["digest"])
+                        or (parts[3] == "decision" and (not isinstance(payload["decision"], str)
+                            or payload["decision"] not in {"approved", "rejected", "revoked"}))):
+                    return error(400, "invalid_fields", "Use the exact reviewed digest, version and decision")
+                if payload["digest"] != review["plan_digest"] or payload["version"] != review["plan_version"]:
+                    raise StateConflict("Review changed")
+                if parts[3] == "decision":
+                    return result(200, self.service.decide_approval(parts[2], **payload))
+                if not self._jobs.acquire(blocking=False):
+                    raise JobCapacity()
+                try:
+                    return result(200, self.service.resume_approved(parts[2], cancel=cancel))
+                finally:
+                    self._jobs.release()
+            return result(405, {"error": "Method not allowed", "code": "method_not_allowed"})
         if method == "POST" and path in {"/api/chat", "/api/jobs"}:
             payload = self._json(request, body)
             if set(payload) - {"message", "conversation_id", "request_id"}:

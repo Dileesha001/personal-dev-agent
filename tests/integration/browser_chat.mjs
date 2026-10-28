@@ -83,12 +83,44 @@ try {
   await cdp('Page.navigate', {url: origin});
   await until("document.readyState === 'complete' && typeof authState === 'function'", 'login form');
   await evaluate("document.getElementById('owner-secret').value='browser-integration-secret-'.repeat(3); document.getElementById('login-form').requestSubmit();");
-  await until("!document.getElementById('workspace').hidden && document.querySelectorAll('#conversations button').length === 1", 'saved history after login');
-  await until("document.querySelectorAll('#messages .saved-job').length === 1", 'restored saved messages');
+  await until("!document.getElementById('workspace').hidden && document.querySelectorAll('#conversations button').length === 2", 'saved history after login');
+  await evaluate("document.querySelectorAll('#conversations button')[1].click()");
+  await until("document.querySelectorAll('#messages .saved-job').length === 1 && !document.querySelector('[data-approval-id]') && document.getElementById('conversation-title').textContent.includes('<img')", 'restored saved messages');
   assert.equal(await evaluate('window.injected === true'), false, 'Saved messages must render as text');
   await evaluate("document.querySelector('#messages details').open=true; document.querySelector('#messages .evidence-list button').click();");
   await until("!!document.querySelector('#messages pre:not([hidden])')", 'tool receipt');
   assert.ok((await evaluate("document.querySelector('#messages pre').textContent")).includes('simulation'));
+  await fs.mkdir(path.join(root, '.setup-temp'), {recursive: true});
+  // Exact-plan review is keyboard operable and remains stable while history polls.
+  await evaluate("document.querySelectorAll('#conversations button')[0].click()");
+  await until("!!document.querySelector('[data-approval-id]')", 'proposal history');
+  await evaluate("document.querySelector('[data-approval-id]').click()");
+  await until("!!reviewedAction && !reviewBusy", 'loaded action review');
+  assert.equal(await evaluate("document.activeElement.id"), 'review-title');
+  assert.ok((await evaluate("document.getElementById('review-content').textContent")).includes('owner/sandbox'));
+  for (const width of [320, 390, 768, 1360]) {
+    await cdp('Emulation.setDeviceMetricsOverride', {width,height:844,deviceScaleFactor:1,mobile:width<500});
+    assert.equal(await evaluate('document.documentElement.scrollWidth <= window.innerWidth'), true, `Page overflow at ${width}`);
+    assert.equal(await evaluate("document.getElementById('action-review').scrollWidth <= document.getElementById('action-review').clientWidth"), true, `Review overflow at ${width}`);
+    if ([390,1360].includes(width)) {
+      const shot = await cdp('Page.captureScreenshot', {format:'png'});
+      await fs.writeFile(path.join(root, `.setup-temp/t26-review-${width}.png`), Buffer.from(shot.data,'base64'));
+    }
+  }
+  await cdp('Input.dispatchKeyEvent', {type:'keyDown',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});
+  await cdp('Input.dispatchKeyEvent', {type:'keyUp',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});
+  assert.equal(await evaluate("document.getElementById('action-review').contains(document.activeElement)"), true);
+  await evaluate("document.getElementById('approve-action').focus()");
+  await cdp('Input.dispatchKeyEvent', {type:'keyDown',key:' ',code:'Space',windowsVirtualKeyCode:32});
+  await cdp('Input.dispatchKeyEvent', {type:'keyUp',key:' ',code:'Space',windowsVirtualKeyCode:32});
+  await until("reviewedAction?.status === 'approved' && !reviewBusy", 'approved simulation');
+  await evaluate("document.getElementById('resume-action').click()");
+  await until("reviewedAction?.job_status === 'completed' && !reviewBusy", 'simulation completed');
+  assert.equal(await evaluate("document.getElementById('resume-action').disabled"), true);
+  await cdp('Input.dispatchKeyEvent', {type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+  await cdp('Input.dispatchKeyEvent', {type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+  assert.equal(await evaluate("document.getElementById('action-review').open"), false);
+  assert.equal(await evaluate("document.activeElement.dataset.approvalId"), fixtureInfo.approval_id);
   // Lose the reply after the server accepts the submission; recovery must only read.
   await evaluate(`window.jobPosts=0; const actualFetch=window.fetch; window.fetch=async (...args)=>{const response=await actualFetch(...args); if(args[0]==='/api/jobs'){window.jobPosts++; if(window.jobPosts===1) throw new TypeError('Simulated lost response');} return response;}; document.getElementById('new-conversation').click(); document.getElementById('message').value='recover one saved job'; document.getElementById('chat-form').requestSubmit();`);
   await until("document.getElementById('job-status').textContent.includes('running')", 'running progress after response loss');
@@ -104,10 +136,15 @@ try {
   await evaluate("document.getElementById('cancel-job').click();");
   await until("document.getElementById('job-status').textContent.includes('cancelled')", 'cancelled saved job');
   assert.equal(await evaluate("document.querySelectorAll('#messages .saved-job').length"), 2);
-  // Expiry removes private UI and keeps the draft; login restores authoritative state.
+  // Expiry removes private UI including an open action review.
+  await evaluate(`openReview(${JSON.stringify(fixtureInfo.approval_id)})`);
+  await until("!!reviewedAction && !reviewBusy", 'review before session expiry');
   await evaluate("document.getElementById('message').value='preserve my unsent draft'; document.getElementById('message').dispatchEvent(new Event('input')); fetch('/api/logout',{method:'POST'}).then(()=>document.getElementById('refresh').click());");
   await until("document.getElementById('workspace').hidden", 'expired session gate');
   assert.equal(await evaluate("document.getElementById('message').value"), 'preserve my unsent draft');
+  assert.equal(await evaluate("document.getElementById('action-review').open"), false);
+  assert.equal(await evaluate("document.getElementById('review-content').textContent"), '');
+  assert.equal(await evaluate("document.activeElement.id"), 'owner-secret');
   await evaluate("document.getElementById('owner-secret').value='browser-integration-secret-'.repeat(3); document.getElementById('login-form').requestSubmit();");
   await until("!document.getElementById('workspace').hidden && document.querySelectorAll('#messages .saved-job').length===2", 'relogin restores history');
   await fs.mkdir(path.join(root, '.setup-temp'), {recursive: true});
@@ -122,7 +159,7 @@ try {
   await until("document.getElementById('workspace').hidden", 'explicit logout');
   assert.equal(await evaluate("document.getElementById('messages').children.length"),0);
   assert.equal(await evaluate("document.getElementById('message').value"),'');
-  console.log('PASS: real Chrome login/history/evidence, lost-response recovery, reload without duplicate jobs, follow-up, cancellation, expiry/draft/relogin, narrow layout and logout');
+  console.log('PASS: real Chrome exact-plan review, keyboard approval, single-use simulation, 320/390/768/1360px layouts, focus and review privacy on expiry; login/history/evidence, lost-response recovery, reload without duplicate jobs, follow-up, cancellation, expiry/draft/relogin, narrow layout and logout');
 } finally {
   if (socket && socket.readyState === WebSocket.OPEN) {
     try { await cdp('Browser.close',{},false); } catch {}

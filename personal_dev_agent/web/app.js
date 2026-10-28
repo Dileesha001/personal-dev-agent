@@ -32,6 +32,7 @@ function controls() {
   el('new-conversation').disabled = submitting;
 }
 function authState(value) {
+  closeReview();
   authenticated = value;
   epoch += 1;
   refreshVersion += 1;
@@ -60,6 +61,7 @@ async function api(path, options = {}, version = epoch) {
   if (version !== epoch) throw stale;
   if (response.status === 401) {
     authState(false);
+    el('owner-secret').focus();
     el('auth-status').textContent = 'Your session expired. Log in to reconnect; your unsent draft is preserved.';
     throw new Error('Your session expired. Log in to reconnect to saved state.');
   }
@@ -134,6 +136,13 @@ function drawConversation(conversation) {
     }
     const snapshot = job.snapshot;
     section.append(node('p', `Job ${job.status.replaceAll('_', ' ')} · ${snapshot.iterations || 0} model steps · ${snapshot.tool_calls || 0} tool attempts · ${snapshot.accounted_tokens || 0} accounted tokens`, 'job-meta'));
+    for (const approval of job.approvals || []) {
+      const review = node('button', `Review action · ${approval.status}`);
+      review.type = 'button';
+      review.dataset.approvalId = approval.id;
+      review.addEventListener('click', () => void openReview(approval.id));
+      section.append(review);
+    }
     if (job.report.stop_reason) section.append(node('p', `Stopped: ${job.report.stop_reason}`, 'job-meta'));
     const details = node('details');
     details.dataset.job = job.id;
@@ -149,6 +158,8 @@ function drawConversation(conversation) {
       const button = node('button', `Inspect ${evidence.kind.replaceAll('_', ' ')} · ${evidence.dispatch_state || 'simulation'}`);
       button.type = 'button';
       const output = node('pre');
+      output.tabIndex = 0;
+      output.setAttribute('aria-label', 'Saved tool receipt');
       output.hidden = true;
       button.addEventListener('click', async () => {
         button.disabled = true;
@@ -321,9 +332,116 @@ el('logout').addEventListener('click', async () => {
 window.addEventListener('online', () => void refresh());
 window.addEventListener('focus', () => void refresh());
 document.addEventListener('visibilitychange', () => { if (!document.hidden) void refresh(); });
+let reviewedAction = null;
+let reviewBusy = false;
+let reviewGeneration = 0;
+let reviewSource = null;
+function closeReview() {
+  reviewGeneration += 1;
+  reviewedAction = null;
+  if (el('action-review').open) el('action-review').close();
+  if (reviewSource && authenticated) {
+    const source = [...document.querySelectorAll('[data-approval-id]')].find(item => item.dataset.approvalId === reviewSource);
+    (source || el('message')).focus();
+  }
+  reviewSource = null;
+  el('review-content').replaceChildren();
+  el('review-status').textContent = '';
+  el('review-error').textContent = '';
+}
+function reviewControls() {
+  const r = reviewedAction;
+  const available = r && r.job_status === 'approval_required' && Date.parse(r.expires_at) > Date.now();
+  for (const [id, statuses] of [['approve-action', ['pending']], ['reject-action', ['pending']],
+    ['revoke-action', ['pending', 'approved']], ['resume-action', ['approved']]]) {
+    el(id).disabled = reviewBusy || !available || !statuses.includes(r?.status) ||
+      (['approve-action', 'resume-action'].includes(id) && !r?.plan.reviewable);
+  }
+  el('action-review').setAttribute('aria-busy', String(reviewBusy));
+}
+function drawReview(r) {
+  reviewedAction = r;
+  el('review-status').textContent = `${r.status} · Plan version ${r.plan_version} · Expires ${new Date(r.expires_at).toLocaleString()}`;
+  const content = el('review-content');
+  content.replaceChildren(node('p', r.effects));
+  content.append(node('h3', 'Exact proposed targets and arguments'));
+  for (const step of r.plan.steps) {
+    content.append(node('h4', step.name));
+    const pre = node('pre', JSON.stringify(JSON.parse(step.arguments_json), null, 2));
+    pre.tabIndex = 0;
+    pre.setAttribute('aria-label', 'Exact action arguments');
+    content.append(pre);
+  }
+  content.append(node('h3', 'File changes and validation'));
+  content.append(node('p', 'No file patch or worker checks are attached to this simulated proposal. Approval validates the stored tool arguments and produces a simulated receipt; it does not verify a code change.'));
+  content.append(node('p', r.plan.reviewable ? 'Stored plan is reviewable. Scope, arguments, expiry and remaining execution limits are checked again by the server before dispatch.' : 'This plan is redacted or cannot be reviewed. Create a new proposal.'));
+  const binding = node('pre', `Plan SHA-256: ${r.plan_digest}\n${JSON.stringify(r.plan.scope, null, 2)}`);
+  binding.tabIndex = 0;
+  binding.setAttribute('aria-label', 'Plan binding and execution scope');
+  content.append(binding, node('h3', 'Decision history'));
+  content.append(node('p', r.events.map(event => `${event.decision} · ${new Date(event.created_at).toLocaleString()}`).join('\n') || 'No decisions yet.'));
+  reviewControls();
+}
+async function openReview(id) {
+  closeReview();
+  reviewSource = id;
+  const generation = reviewGeneration;
+  reviewBusy = true;
+  el('review-status').textContent = 'Loading the saved action…';
+  reviewControls();
+  el('action-review').showModal();
+  el('review-title').focus();
+  try {
+    const r = await api(`/api/approvals/${id}`);
+    if (generation === reviewGeneration) drawReview(r);
+  } catch (failure) {
+    if (failure !== stale && generation === reviewGeneration) el('review-error').textContent = failure.message;
+  } finally {
+    if (generation === reviewGeneration) { reviewBusy = false; reviewControls(); }
+  }
+}
+async function decideAction(decision) {
+  if (!reviewedAction || reviewBusy) return;
+  const r = reviewedAction;
+  const generation = reviewGeneration;
+  reviewBusy = true;
+  reviewControls();
+  el('review-error').textContent = '';
+  el('review-status').textContent = 'Saving action…';
+  try {
+    const resume = decision === 'resume';
+    await api(`/api/approvals/${r.id}/${resume ? 'resume' : 'decision'}`, {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({digest: r.plan_digest, version: r.plan_version, ...(resume ? {} : {decision})})});
+    const updated = await api(`/api/approvals/${r.id}`);
+    if (generation === reviewGeneration) drawReview(updated);
+    await refresh();
+  } catch (failure) {
+    if (failure !== stale && generation === reviewGeneration) {
+      el('review-error').textContent = `${failure.message} Close and reopen this review to read saved state before another action.`;
+      reviewedAction = null;
+    }
+  } finally {
+    if (generation === reviewGeneration) { reviewBusy = false; reviewControls(); }
+  }
+}
+for (const [id, decision] of [['approve-action', 'approved'], ['reject-action', 'rejected'],
+  ['revoke-action', 'revoked'], ['resume-action', 'resume']]) {
+  el(id).addEventListener('click', () => void decideAction(decision));
+}
+el('close-review').addEventListener('click', closeReview);
+el('action-review').addEventListener('cancel', event => { event.preventDefault(); closeReview(); });
+setInterval(() => { if (el('action-review').open) reviewControls(); }, 1000);
+
+
 authState(false);
+
 const initialEpoch = epoch;
+
 fetch('/api/session', {signal: AbortSignal.timeout(8000)}).then(response => {
+
   if (epoch !== initialEpoch) return;
+
   if (response.ok) { authState(true); void refresh(); }
+
 }).catch(() => {});

@@ -365,6 +365,7 @@ class StateStore(ApprovalWorkflow):
                 projection["approvals"] = [dict(a) for a in db.execute("SELECT * FROM approvals WHERE job_id=?", (item["id"],))]
                 self._attach_report(projection)
                 item["report"] = projection["report"]
+                item["approvals"] = [{"id": a["id"], "status": a["status"]} for a in projection["approvals"]]
                 result["jobs"].append(item)
             return result
 

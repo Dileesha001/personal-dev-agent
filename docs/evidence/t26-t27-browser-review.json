@@ -1,0 +1,63 @@
+{
+  "date": "2026-10-28",
+  "tasks": [
+    "T26",
+    "T27"
+  ],
+  "mode": "local offline simulation",
+  "python": {
+    "tests": 121,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0
+  },
+  "chrome": {
+    "result": "passed",
+    "viewport_widths": [
+      320,
+      390,
+      768,
+      1360
+    ],
+    "checks": [
+      "exact plan targets and arguments",
+      "keyboard Space approval",
+      "native modal Tab and Escape",
+      "focus restoration after history refresh",
+      "single-use simulated execution",
+      "open-review clearing and login focus on expiry",
+      "saved receipts",
+      "lost-response/reload without duplicate submissions",
+      "cancellation",
+      "draft restoration and logout"
+    ]
+  },
+  "screenshots": {
+    "t26-review-390.png": {
+      "local_path": ".setup-temp/t26-review-390.png",
+      "sha256": "823cb62aa218692aeae2b50ea2c3fcf34838233e9f0a1c46b2b514e8163f1d9e",
+      "inspected": true
+    },
+    "t26-review-1360.png": {
+      "local_path": ".setup-temp/t26-review-1360.png",
+      "sha256": "2f4513776e29e58e72e6279fae5555da483d88f41e78af4dbc2dc172ec56b92a",
+      "inspected": true
+    },
+    "t25-mobile.png": {
+      "local_path": ".setup-temp/t25-mobile.png",
+      "sha256": "fdfee53964db790889f7f82d66a89e82d34c5476307efd78711043e3df97ed93",
+      "inspected": true
+    },
+    "t25-desktop.png": {
+      "local_path": ".setup-temp/t25-desktop.png",
+      "sha256": "ef379269aece967008697832b2af99e13f3eb77a7002c60337a427995d8feb05",
+      "inspected": true
+    }
+  },
+  "limits": [
+    "No live publication approval or worker diff integration in browser",
+    "No physical phone or Safari verification",
+    "Hosted authenticated HTTPS full sandbox acceptance remains after T28",
+    "No cloud writes, inference or PWA enabled"
+  ]
+}

@@ -10,7 +10,7 @@ Chat is still offline. Each message creates a separate bounded mock-model job in
 the chosen conversation. Saving prior messages does not imply a live reasoning
 session or enable repository, worker, GitHub or AWS actions. Existing saved
 simulated-tool jobs can be inspected from history, including their evidence.
-Action-review and approval screens remain T26.
+Saved simulated proposals now support [browser action review](browser-action-review.md).
 
 ## Browser behavior
 

@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Personal Dev Agent</title><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script>
 </head>
-<body><main>
+<body><a class="skip-link" href="#message">Skip to message</a><main>
 <header><div><p class="eyebrow">YOUR DEVELOPMENT WORKSPACE</p><h1>Personal Dev Agent</h1></div><span class="badge">Offline mode · $0 model usage</span></header>
 <section aria-label="Owner access"><form id="login-form">
 <label for="owner-secret">Owner access secret</label><input id="owner-secret" type="password" autocomplete="current-password" required maxlength="512">
@@ -20,7 +20,7 @@
 <section class="chat" aria-label="Chat">
 <div class="chat-heading"><div><h2 id="conversation-title">New conversation</h2><p>Offline replies. External tools and live models are not connected to this chat.</p></div></div>
 <div id="job-progress" class="job-progress" hidden><p id="job-status" role="status"></p><progress id="job-running" aria-label="Job is running"></progress><button id="cancel-job" type="button">Cancel job</button></div>
-<div id="messages" role="log" aria-label="Saved messages" aria-live="polite"></div>
+<div id="messages" role="log" aria-label="Saved messages" aria-live="polite" tabindex="0"></div>
 <form id="chat-form"><label for="message">What would you like to work on?</label>
 <div class="compose"><textarea id="message" rows="3" maxlength="4000" placeholder="Describe your task" required></textarea><button id="send" type="submit">Send</button></div>
 <p id="status" role="status">Messages and jobs are saved on the server.</p><p id="error" role="alert" hidden></p>
@@ -29,4 +29,16 @@
 </section>
 </div>
 <footer>Single-owner workspace · Offline jobs · No external work is enabled</footer>
-</main></body></html>
+</main>
+<dialog id="action-review" aria-labelledby="review-title">
+<h2 id="review-title" tabindex="-1">Review proposed action</h2>
+<p class="badge">Offline simulation · No external changes</p>
+<p id="review-status" role="status"></p><div id="review-content"></div>
+<p id="review-error" role="alert"></p>
+<div class="review-controls">
+<button id="approve-action" type="button">Approve simulation</button>
+<button id="reject-action" type="button">Reject</button>
+<button id="revoke-action" type="button">Revoke approval</button>
+<button id="resume-action" type="button">Run approved simulation</button>
+<button id="close-review" type="button">Close review</button>
+</div></dialog></body></html>
