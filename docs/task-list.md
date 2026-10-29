@@ -82,7 +82,7 @@ Acceptance: only the owner can access or approve jobs, and the full sandbox work
 
 ## 7. Add scoped AWS capabilities and hosting
 
-- [ ] **T28 — Create infrastructure as code after T04 passes.** Implement the roadmap's frontend, on-demand API, authentication, conversation storage, and worker integration using verified account terms. Include deployment outputs and resource teardown.
+- [ ] **T28 — Create infrastructure as code after T04 passes.** Implement the roadmap's frontend, on-demand API, authentication, conversation storage, and worker integration using verified account terms. Include deployment outputs and resource teardown. [Local hosting foundation](hosting-infrastructure.md) added on 29 October 2026; API/state/authentication migration, cloud worker integration, current funding/pricing verification and executable deployment/teardown remain incomplete. No resources provisioned.
 - [ ] **T29 — Separate setup, runtime, and worker permissions.** Use a scoped runtime role rather than the setup administrator. Keep secrets out of source, frontend assets, model context, and worker environments; define rotation and revocation procedures.
 - [ ] **T30 — Add read-only AWS tools.** Start with explicitly scoped identity, inventory, and cost reads in the separate agent account. Verify account/region before dispatch and reject the existing Greenfield account.
 - [ ] **T31 — Add infrastructure plan review.** Produce a concrete resource diff, permission changes, cost implications, and rollback steps. Enable only individually implemented mutations with an approved current plan and account recheck; provide no unrestricted AWS or shell tool.

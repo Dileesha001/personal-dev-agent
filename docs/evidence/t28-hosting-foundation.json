@@ -1,0 +1,27 @@
+{
+  "task": "T28",
+  "date": "2026-10-29",
+  "status": "incomplete",
+  "aws_mutations": false,
+  "live_inference": false,
+  "account_terms_reverified": false,
+  "verification": {
+    "offline_tests": {"passed": 4, "failed": 0, "skipped": 0},
+    "cfn_lint": {"region": "ap-southeast-2", "exit_code": 0, "findings": 0},
+    "guard": {
+      "version": "3.1.2",
+      "rules": "deployment/hosting.guard",
+      "passed": 6,
+      "violations": 0,
+      "unsafe_bucket_negative_control": "rejected"
+    }
+  },
+  "remaining": [
+    "Durable cloud state and authentication adapters",
+    "On-demand API and same-origin frontend integration",
+    "Durable bounded job dispatch and cloud worker integration",
+    "Current account funding, eligibility and regional cost verification",
+    "Executable reviewed deployment and teardown",
+    "Hosted acceptance and recovery verification"
+  ]
+}

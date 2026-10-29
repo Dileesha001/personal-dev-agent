@@ -1,0 +1,423 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "T28 incomplete hosting foundation. Disabled frontend; no API or worker deployment.",
+  "Metadata": {
+    "AWSToolsMetrics": {
+      "AWSAgentToolkit": "aws-cloudformation@3"
+    }
+  },
+  "Conditions": {
+    "AgentEnvironment": {
+      "Fn::And": [
+        {
+          "Fn::Equals": [
+            {
+              "Ref": "AWS::AccountId"
+            },
+            "145305170734"
+          ]
+        },
+        {
+          "Fn::Equals": [
+            {
+              "Ref": "AWS::Region"
+            },
+            "ap-southeast-2"
+          ]
+        }
+      ]
+    }
+  },
+  "Resources": {
+    "Frontend": {
+      "Type": "AWS::S3::Bucket",
+      "Condition": "AgentEnvironment",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Private static assets; never upload conversations, credentials or worker artifacts.",
+          "must": "Only agent account 145305170734 in ap-southeast-2; no live execution."
+        }
+      },
+      "Properties": {
+        "BucketEncryption": {
+          "ServerSideEncryptionConfiguration": [
+            {
+              "ServerSideEncryptionByDefault": {
+                "SSEAlgorithm": "AES256"
+              }
+            }
+          ]
+        },
+        "PublicAccessBlockConfiguration": {
+          "BlockPublicAcls": true,
+          "BlockPublicPolicy": true,
+          "IgnorePublicAcls": true,
+          "RestrictPublicBuckets": true
+        },
+        "OwnershipControls": {
+          "Rules": [
+            {
+              "ObjectOwnership": "BucketOwnerEnforced"
+            }
+          ]
+        },
+        "VersioningConfiguration": {
+          "Status": "Enabled"
+        }
+      },
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain"
+    },
+    "OriginAccess": {
+      "Type": "AWS::CloudFront::OriginAccessControl",
+      "Condition": "AgentEnvironment",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Signed private S3 origin access.",
+          "must": "Only agent account 145305170734 in ap-southeast-2; no live execution."
+        }
+      },
+      "Properties": {
+        "OriginAccessControlConfig": {
+          "Name": {
+            "Fn::Sub": "${AWS::StackName}-frontend"
+          },
+          "OriginAccessControlOriginType": "s3",
+          "SigningBehavior": "always",
+          "SigningProtocol": "sigv4"
+        }
+      }
+    },
+    "FrontendHeaders": {
+      "Type": "AWS::CloudFront::ResponseHeadersPolicy",
+      "Condition": "AgentEnvironment",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Deny active content until reviewed hosted frontend and API integration exist.",
+          "must": "Only agent account 145305170734 in ap-southeast-2; no live execution."
+        }
+      },
+      "Properties": {
+        "ResponseHeadersPolicyConfig": {
+          "Name": {
+            "Fn::Sub": "${AWS::StackName}-headers"
+          },
+          "SecurityHeadersConfig": {
+            "ContentTypeOptions": {
+              "Override": true
+            },
+            "FrameOptions": {
+              "FrameOption": "DENY",
+              "Override": true
+            },
+            "ReferrerPolicy": {
+              "ReferrerPolicy": "no-referrer",
+              "Override": true
+            },
+            "StrictTransportSecurity": {
+              "AccessControlMaxAgeSec": 31536000,
+              "Override": true
+            },
+            "ContentSecurityPolicy": {
+              "ContentSecurityPolicy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+              "Override": true
+            }
+          }
+        }
+      }
+    },
+    "Distribution": {
+      "Type": "AWS::CloudFront::Distribution",
+      "Condition": "AgentEnvironment",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Disabled distribution: application integration and funding review must precede exposure.",
+          "must": "Only agent account 145305170734 in ap-southeast-2; no live execution."
+        }
+      },
+      "Properties": {
+        "DistributionConfig": {
+          "Enabled": false,
+          "DefaultRootObject": "index.html",
+          "HttpVersion": "http2",
+          "PriceClass": "PriceClass_100",
+          "ViewerCertificate": {
+            "CloudFrontDefaultCertificate": true
+          },
+          "Origins": [
+            {
+              "Id": "static",
+              "DomainName": {
+                "Fn::GetAtt": [
+                  "Frontend",
+                  "RegionalDomainName"
+                ]
+              },
+              "OriginAccessControlId": {
+                "Ref": "OriginAccess"
+              },
+              "S3OriginConfig": {
+                "OriginAccessIdentity": ""
+              }
+            }
+          ],
+          "DefaultCacheBehavior": {
+            "TargetOriginId": "static",
+            "ViewerProtocolPolicy": "https-only",
+            "AllowedMethods": [
+              "GET",
+              "HEAD"
+            ],
+            "CachedMethods": [
+              "GET",
+              "HEAD"
+            ],
+            "ForwardedValues": {
+              "QueryString": false,
+              "Cookies": {
+                "Forward": "none"
+              }
+            },
+            "ResponseHeadersPolicyId": {
+              "Ref": "FrontendHeaders"
+            }
+          }
+        }
+      }
+    },
+    "FrontendPolicy": {
+      "Type": "AWS::S3::BucketPolicy",
+      "Condition": "AgentEnvironment",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Permit only this distribution and deny insecure transport.",
+          "must": "Only agent account 145305170734 in ap-southeast-2; no live execution."
+        }
+      },
+      "Properties": {
+        "Bucket": {
+          "Ref": "Frontend"
+        },
+        "PolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Deny",
+              "Principal": "*",
+              "Action": "s3:*",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "Frontend",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Sub": "${Frontend.Arn}/*"
+                }
+              ],
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false"
+                }
+              }
+            },
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "cloudfront.amazonaws.com"
+              },
+              "Action": "s3:GetObject",
+              "Resource": {
+                "Fn::Sub": "${Frontend.Arn}/*"
+              },
+              "Condition": {
+                "StringEquals": {
+                  "AWS:SourceArn": {
+                    "Fn::Sub": "arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${Distribution}"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "OwnerPool": {
+      "Type": "AWS::Cognito::UserPool",
+      "Condition": "AgentEnvironment",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Admin-created users only, TOTP MFA; API must additionally pin the single owner subject.",
+          "must": "Only agent account 145305170734 in ap-southeast-2; no live execution."
+        }
+      },
+      "Properties": {
+        "AdminCreateUserConfig": {
+          "AllowAdminCreateUserOnly": true
+        },
+        "UserPoolTier": "LITE",
+        "MfaConfiguration": "ON",
+        "EnabledMfas": [
+          "SOFTWARE_TOKEN_MFA"
+        ],
+        "Policies": {
+          "PasswordPolicy": {
+            "MinimumLength": 16,
+            "RequireLowercase": true,
+            "RequireUppercase": true,
+            "RequireNumbers": true,
+            "RequireSymbols": true,
+            "TemporaryPasswordValidityDays": 1
+          }
+        },
+        "AccountRecoverySetting": {
+          "RecoveryMechanisms": [
+            {
+              "Name": "admin_only",
+              "Priority": 1
+            }
+          ]
+        },
+        "DeletionProtection": "ACTIVE"
+      },
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain"
+    },
+    "Conversations": {
+      "Type": "AWS::DynamoDB::Table",
+      "Condition": "AgentEnvironment",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Future transactional owner-scoped state backend; TTL is eventual, not authorization.",
+          "must": "Only agent account 145305170734 in ap-southeast-2; no live execution."
+        }
+      },
+      "Properties": {
+        "BillingMode": "PAY_PER_REQUEST",
+        "AttributeDefinitions": [
+          {
+            "AttributeName": "pk",
+            "AttributeType": "S"
+          },
+          {
+            "AttributeName": "sk",
+            "AttributeType": "S"
+          }
+        ],
+        "KeySchema": [
+          {
+            "AttributeName": "pk",
+            "KeyType": "HASH"
+          },
+          {
+            "AttributeName": "sk",
+            "KeyType": "RANGE"
+          }
+        ],
+        "SSESpecification": {
+          "SSEEnabled": true
+        },
+        "TimeToLiveSpecification": {
+          "AttributeName": "expires_at",
+          "Enabled": true
+        }
+      },
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain"
+    },
+    "FailedJobs": {
+      "Type": "AWS::SQS::Queue",
+      "Condition": "AgentEnvironment",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Failed dispatch references only; never store raw code or secrets.",
+          "must": "Only agent account 145305170734 in ap-southeast-2; no live execution."
+        }
+      },
+      "Properties": {
+        "SqsManagedSseEnabled": true,
+        "MessageRetentionPeriod": 1209600
+      },
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain"
+    },
+    "Jobs": {
+      "Type": "AWS::SQS::Queue",
+      "Condition": "AgentEnvironment",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Future bounded controller dispatch; no consumer or automatic write replay.",
+          "must": "Only agent account 145305170734 in ap-southeast-2; no live execution."
+        }
+      },
+      "Properties": {
+        "SqsManagedSseEnabled": true,
+        "VisibilityTimeout": 900,
+        "MessageRetentionPeriod": 86400,
+        "RedrivePolicy": {
+          "deadLetterTargetArn": {
+            "Fn::GetAtt": [
+              "FailedJobs",
+              "Arn"
+            ]
+          },
+          "maxReceiveCount": 1
+        }
+      },
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain"
+    }
+  },
+  "Outputs": {
+    "FrontendBucket": {
+      "Condition": "AgentEnvironment",
+      "Value": {
+        "Ref": "Frontend"
+      },
+      "Description": "Foundation identifier only; hosted acceptance remains pending."
+    },
+    "DistributionId": {
+      "Condition": "AgentEnvironment",
+      "Value": {
+        "Ref": "Distribution"
+      },
+      "Description": "Foundation identifier only; hosted acceptance remains pending."
+    },
+    "CandidateOrigin": {
+      "Condition": "AgentEnvironment",
+      "Value": {
+        "Fn::Sub": "https://${Distribution.DomainName}"
+      },
+      "Description": "Foundation identifier only; hosted acceptance remains pending."
+    },
+    "OwnerPoolId": {
+      "Condition": "AgentEnvironment",
+      "Value": {
+        "Ref": "OwnerPool"
+      },
+      "Description": "Foundation identifier only; hosted acceptance remains pending."
+    },
+    "ConversationTable": {
+      "Condition": "AgentEnvironment",
+      "Value": {
+        "Ref": "Conversations"
+      },
+      "Description": "Foundation identifier only; hosted acceptance remains pending."
+    },
+    "JobQueueUrl": {
+      "Condition": "AgentEnvironment",
+      "Value": {
+        "Ref": "Jobs"
+      },
+      "Description": "Foundation identifier only; hosted acceptance remains pending."
+    },
+    "FailedJobQueueUrl": {
+      "Condition": "AgentEnvironment",
+      "Value": {
+        "Ref": "FailedJobs"
+      },
+      "Description": "Foundation identifier only; hosted acceptance remains pending."
+    }
+  }
+}

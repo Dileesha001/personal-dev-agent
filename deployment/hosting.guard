@@ -1,0 +1,46 @@
+# Project-specific foundation rules. These are not the complete AWS rules registry.
+let buckets = Resources.*[ Type == 'AWS::S3::Bucket' ]
+let tables = Resources.*[ Type == 'AWS::DynamoDB::Table' ]
+let queues = Resources.*[ Type == 'AWS::SQS::Queue' ]
+let pools = Resources.*[ Type == 'AWS::Cognito::UserPool' ]
+let distributions = Resources.*[ Type == 'AWS::CloudFront::Distribution' ]
+
+rule agent_scope {
+    Resources.*.Condition == 'AgentEnvironment'
+}
+
+rule private_encrypted_buckets when %buckets !empty {
+    %buckets.Properties.PublicAccessBlockConfiguration {
+        BlockPublicAcls == true
+        BlockPublicPolicy == true
+        IgnorePublicAcls == true
+        RestrictPublicBuckets == true
+    }
+    %buckets.Properties.BucketEncryption.ServerSideEncryptionConfiguration[*].ServerSideEncryptionByDefault.SSEAlgorithm == 'AES256'
+    %buckets.Properties.VersioningConfiguration.Status == 'Enabled'
+    %buckets.DeletionPolicy == 'Retain'
+    %buckets.UpdateReplacePolicy == 'Retain'
+}
+
+rule encrypted_state when %tables !empty {
+    %tables.Properties.SSESpecification.SSEEnabled == true
+    %tables.DeletionPolicy == 'Retain'
+    %tables.UpdateReplacePolicy == 'Retain'
+}
+
+rule encrypted_queues when %queues !empty {
+    %queues.Properties.SqsManagedSseEnabled == true
+    %queues.DeletionPolicy == 'Retain'
+}
+
+rule owner_auth when %pools !empty {
+    %pools.Properties.AdminCreateUserConfig.AllowAdminCreateUserOnly == true
+    %pools.Properties.MfaConfiguration == 'ON'
+    %pools.Properties.EnabledMfas[*] == 'SOFTWARE_TOKEN_MFA'
+    %pools.Properties.DeletionProtection == 'ACTIVE'
+}
+
+rule exposure_disabled when %distributions !empty {
+    %distributions.Properties.DistributionConfig.Enabled == false
+    %distributions.Properties.DistributionConfig.DefaultCacheBehavior.ViewerProtocolPolicy == 'https-only'
+}
