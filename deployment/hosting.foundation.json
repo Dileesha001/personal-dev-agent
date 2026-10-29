@@ -715,6 +715,212 @@
           }
         ]
       }
+    },
+    "AwsReadBoundary": {
+      "Type": "AWS::IAM::ManagedPolicy",
+      "Condition": "AgentEnvironment",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Read-only ceiling: this stack inventory plus agent-account Free Tier funding; no Cost Explorer or writes.",
+          "must": "Only agent account 145305170734 in ap-southeast-2; no live execution."
+        }
+      },
+      "Properties": {
+        "PolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Sid": "SelectedStackInventory",
+              "Effect": "Allow",
+              "Action": [
+                "cloudformation:ListStackResources"
+              ],
+              "Resource": {
+                "Fn::Sub": "arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/${AWS::StackName}/*"
+              }
+            },
+            {
+              "Sid": "SelectedStackInventoryOutsideScope",
+              "Effect": "Deny",
+              "Action": [
+                "cloudformation:ListStackResources"
+              ],
+              "NotResource": {
+                "Fn::Sub": "arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/${AWS::StackName}/*"
+              }
+            },
+            {
+              "Sid": "VerifyIdentity",
+              "Effect": "Allow",
+              "Action": [
+                "sts:GetCallerIdentity"
+              ],
+              "Resource": "*"
+            },
+            {
+              "Sid": "FundingSnapshot",
+              "Effect": "Allow",
+              "Action": [
+                "freetier:GetAccountPlanState",
+                "freetier:GetFreeTierUsage"
+              ],
+              "Resource": "*"
+            },
+            {
+              "Sid": "NoOtherCapabilities",
+              "Effect": "Deny",
+              "NotAction": [
+                "cloudformation:ListStackResources",
+                "sts:GetCallerIdentity",
+                "freetier:GetAccountPlanState",
+                "freetier:GetFreeTierUsage"
+              ],
+              "Resource": "*"
+            },
+            {
+              "Sid": "InventoryRegion",
+              "Effect": "Deny",
+              "Action": "cloudformation:ListStackResources",
+              "Resource": "*",
+              "Condition": {
+                "StringNotEquals": {
+                  "aws:RequestedRegion": "ap-southeast-2"
+                }
+              }
+            },
+            {
+              "Sid": "FundingEndpoint",
+              "Effect": "Deny",
+              "Action": "freetier:*",
+              "Resource": "*",
+              "Condition": {
+                "StringNotEquals": {
+                  "aws:RequestedRegion": "us-east-1"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "AwsReadRole": {
+      "Type": "AWS::IAM::Role",
+      "Condition": "AgentEnvironment",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Separate AWS read controller; owner setup may assume only this scoped identity for the explicit CLI.",
+          "must": "Only agent account 145305170734 in ap-southeast-2; no live execution."
+        }
+      },
+      "Properties": {
+        "Path": "/personal-dev-agent/",
+        "MaxSessionDuration": 3600,
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole"
+            },
+            {
+              "Effect": "Allow",
+              "Action": "sts:AssumeRole",
+              "Principal": {
+                "AWS": "arn:aws:iam::145305170734:role/managed/AccountFullAccessRole"
+              }
+            }
+          ]
+        },
+        "PermissionsBoundary": {
+          "Ref": "AwsReadBoundary"
+        },
+        "Policies": [
+          {
+            "PolicyName": "Capabilities",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Sid": "SelectedStackInventory",
+                  "Effect": "Allow",
+                  "Action": [
+                    "cloudformation:ListStackResources"
+                  ],
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/${AWS::StackName}/*"
+                  }
+                },
+                {
+                  "Sid": "SelectedStackInventoryOutsideScope",
+                  "Effect": "Deny",
+                  "Action": [
+                    "cloudformation:ListStackResources"
+                  ],
+                  "NotResource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/${AWS::StackName}/*"
+                  }
+                },
+                {
+                  "Sid": "VerifyIdentity",
+                  "Effect": "Allow",
+                  "Action": [
+                    "sts:GetCallerIdentity"
+                  ],
+                  "Resource": "*"
+                },
+                {
+                  "Sid": "FundingSnapshot",
+                  "Effect": "Allow",
+                  "Action": [
+                    "freetier:GetAccountPlanState",
+                    "freetier:GetFreeTierUsage"
+                  ],
+                  "Resource": "*"
+                },
+                {
+                  "Sid": "NoOtherCapabilities",
+                  "Effect": "Deny",
+                  "NotAction": [
+                    "cloudformation:ListStackResources",
+                    "sts:GetCallerIdentity",
+                    "freetier:GetAccountPlanState",
+                    "freetier:GetFreeTierUsage"
+                  ],
+                  "Resource": "*"
+                },
+                {
+                  "Sid": "InventoryRegion",
+                  "Effect": "Deny",
+                  "Action": "cloudformation:ListStackResources",
+                  "Resource": "*",
+                  "Condition": {
+                    "StringNotEquals": {
+                      "aws:RequestedRegion": "ap-southeast-2"
+                    }
+                  }
+                },
+                {
+                  "Sid": "FundingEndpoint",
+                  "Effect": "Deny",
+                  "Action": "freetier:*",
+                  "Resource": "*",
+                  "Condition": {
+                    "StringNotEquals": {
+                      "aws:RequestedRegion": "us-east-1"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "RoleName": {
+          "Fn::Sub": "${AWS::StackName}-aws-read"
+        }
+      }
     }
   },
   "Outputs": {
@@ -782,6 +988,16 @@
       "Value": {
         "Fn::GetAtt": [
           "WorkerRole",
+          "Arn"
+        ]
+      },
+      "Description": "Foundation identifier only; hosted acceptance remains pending."
+    },
+    "AwsReadRoleArn": {
+      "Condition": "AgentEnvironment",
+      "Value": {
+        "Fn::GetAtt": [
+          "AwsReadRole",
           "Arn"
         ]
       },

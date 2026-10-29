@@ -1,0 +1,42 @@
+{
+  "task": "T30",
+  "date": "2026-10-29",
+  "status": "complete_for_explicit_local_and_iac_scope",
+  "aws_account_reads_performed": false,
+  "aws_mutations": false,
+  "live_inference": false,
+  "cost_explorer_calls": 0,
+  "scope": {
+    "account": "145305170734",
+    "region": "ap-southeast-2",
+    "global_funding_endpoint_region": "us-east-1",
+    "excluded_account": "802823597623",
+    "operations": ["aws_identity", "aws_stack_inventory", "aws_cost_status"],
+    "cost_scope": "Free Tier plan/credits and Sydney offer usage only; not an actual bill"
+  },
+  "limits": {
+    "overall_seconds": 20,
+    "sdk_connect_seconds": 2,
+    "sdk_read_seconds": 4,
+    "sdk_total_attempts": 1,
+    "pages": 2,
+    "items": 30,
+    "raw_response_bytes": 262144,
+    "normalized_output_bytes": 16384
+  },
+  "verification": {
+    "targeted_offline_and_sdk_tests": {"passed": 34, "failed": 0, "skipped": 0},
+    "command": "python -m unittest tests.test_aws_reads tests.aws.test_sdk_reads tests.test_hosting tests.test_runtime_permissions -q",
+    "sdk_verification": "Real boto3/botocore shapes, Stubber responses, fake credentials; no network to AWS account APIs",
+    "cfn_lint": {"exit_code": 0, "findings": 0, "region": "ap-southeast-2"},
+    "guard": {"version": "3.1.2", "rules_passed": 7, "violations": 0, "negative_controls_passed": 2},
+    "iam_action_names": "Verified against AWS public CloudFormation and Free Tier service authorization references",
+    "disabled_cli": "Returned aws_disabled before credential loading"
+  },
+  "remaining_gates": [
+    "Authorized T28 deployment and dedicated read-role provisioning",
+    "Live role assumption, selected-stack inventory and funding refresh",
+    "Hosted/model integration and release acceptance",
+    "Separate budget/data-source approval for actual bill reconciliation"
+  ]
+}

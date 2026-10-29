@@ -11,6 +11,11 @@ The role definitions grant only the planned API state/queue/log operations;
 the quarantined worker role has an explicit deny-all policy. These definitions
 do not enable hosted execution.
 
+T30 adds a separate [read-only AWS controller role and tools](../docs/aws-reads.md).
+Its named role requires a stack name no longer than 55 characters. It grants
+only this stack's resource inventory and agent-account identity/funding reads;
+no Cost Explorer API or mutation permissions are enabled.
+
 The Dockerfile runs the offline mock only. From the repository root:
 
 ```powershell

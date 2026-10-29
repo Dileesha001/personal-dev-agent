@@ -15,11 +15,10 @@ def scoped_policy(groups):
     actions = []
     for sid, operations, resource in groups:
         actions.extend(operations)
-        statements.extend([
-            {"Sid": sid, "Effect": "Allow", "Action": operations, "Resource": resource},
-            {"Sid": sid + "OutsideScope", "Effect": "Deny", "Action": operations,
-             "NotResource": resource},
-        ])
+        statements.append({"Sid": sid, "Effect": "Allow", "Action": operations, "Resource": resource})
+        if resource != "*":
+            statements.append({"Sid": sid + "OutsideScope", "Effect": "Deny", "Action": operations,
+                               "NotResource": resource})
     statements.append({"Sid": "NoOtherCapabilities", "Effect": "Deny",
                        "NotAction": actions, "Resource": "*"})
     return document(statements)
@@ -42,22 +41,50 @@ def add_permissions(add, ref, sub, attr):
     add("WorkerBoundary", "AWS::IAM::ManagedPolicy", {"PolicyDocument": deny_all},
         "Worker code must have no AWS API capabilities, including secrets, model or STS.")
 
-    def role(name, service, policy, boundary, why):
+    def role(name, service, policy, boundary, why, *, role_name=None, owner_setup=False):
         trust = {"Effect": "Allow", "Principal": {"Service": service}, "Action": "sts:AssumeRole"}
         if service == "ecs-tasks.amazonaws.com":
             trust["Condition"] = {
                 "StringEquals": {"aws:SourceAccount": ref("AWS::AccountId")},
                 "ArnLike": {"aws:SourceArn": sub("arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:*")},
             }
-        add(name, "AWS::IAM::Role", {
+        trusts = [trust]
+        if owner_setup:
+            trusts.append({"Effect": "Allow", "Action": "sts:AssumeRole", "Principal": {
+                "AWS": "arn:aws:iam::145305170734:role/managed/AccountFullAccessRole"}})
+        properties = {
             "Path": "/personal-dev-agent/", "MaxSessionDuration": 3600,
-            "AssumeRolePolicyDocument": document([trust]),
+            "AssumeRolePolicyDocument": document(trusts),
             "PermissionsBoundary": ref(boundary),
             "Policies": [{"PolicyName": "Capabilities", "PolicyDocument": policy}],
-        }, why)
+        }
+        if role_name is not None:
+            properties["RoleName"] = role_name
+        add(name, "AWS::IAM::Role", properties, why)
 
     role("RuntimeRole", "lambda.amazonaws.com", runtime, "RuntimeBoundary",
          "Future API execution only; human setup credentials and PassRole are never available.")
     role("WorkerRole", "ecs-tasks.amazonaws.com", deny_all, "WorkerBoundary",
          "Quarantined worker identity. Future generated-code tasks should omit taskRoleArn entirely.")
-    return {"RuntimeRoleArn": attr("RuntimeRole", "Arn"), "WorkerRoleArn": attr("WorkerRole", "Arn")}
+    aws_read = scoped_policy([
+        ("SelectedStackInventory", ["cloudformation:ListStackResources"],
+         sub("arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/${AWS::StackName}/*")),
+        ("VerifyIdentity", ["sts:GetCallerIdentity"], "*"),
+        ("FundingSnapshot", ["freetier:GetAccountPlanState", "freetier:GetFreeTierUsage"], "*"),
+    ])
+    aws_read["Statement"].extend([
+        {"Sid": "InventoryRegion", "Effect": "Deny", "Action": "cloudformation:ListStackResources",
+         "Resource": "*", "Condition": {"StringNotEquals": {"aws:RequestedRegion": "ap-southeast-2"}}},
+        {"Sid": "FundingEndpoint", "Effect": "Deny", "Action": "freetier:*", "Resource": "*",
+         "Condition": {"StringNotEquals": {"aws:RequestedRegion": "us-east-1"}}},
+    ])
+    add("AwsReadBoundary", "AWS::IAM::ManagedPolicy", {"PolicyDocument": aws_read},
+        "Read-only ceiling: this stack inventory plus agent-account Free Tier funding; no Cost Explorer or writes.")
+    role("AwsReadRole", "lambda.amazonaws.com", aws_read, "AwsReadBoundary",
+         "Separate AWS read controller; owner setup may assume only this scoped identity for the explicit CLI.",
+         role_name=sub("${AWS::StackName}-aws-read"), owner_setup=True)
+    # Predictable role name allows exact STS binding without granting IAM role reads.
+    # A future deployment stack name must be at most 55 characters.
+    # Caller retains responsibility for binding this role only to the reviewed controller.
+    return {"RuntimeRoleArn": attr("RuntimeRole", "Arn"), "WorkerRoleArn": attr("WorkerRole", "Arn"),
+            "AwsReadRoleArn": attr("AwsReadRole", "Arn")}
