@@ -6,6 +6,11 @@ cloud storage, sessions and dispatch. This template alone is not a hosted agent.
 import json
 from pathlib import Path
 
+if __package__:
+    from .permissions import add_permissions
+else:
+    from permissions import add_permissions
+
 
 def ref(name):
     return {"Ref": name}
@@ -105,6 +110,7 @@ def template():
         "OwnerPoolId": ref("OwnerPool"), "ConversationTable": ref("Conversations"),
         "JobQueueUrl": ref("Jobs"), "FailedJobQueueUrl": ref("FailedJobs"),
     }
+    outputs.update(add_permissions(add, ref, sub, attr))
     return {
         "AWSTemplateFormatVersion": "2010-09-09",
         "Description": "T28 incomplete hosting foundation. Disabled frontend; no API or worker deployment.",

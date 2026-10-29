@@ -4,6 +4,7 @@ let tables = Resources.*[ Type == 'AWS::DynamoDB::Table' ]
 let queues = Resources.*[ Type == 'AWS::SQS::Queue' ]
 let pools = Resources.*[ Type == 'AWS::Cognito::UserPool' ]
 let distributions = Resources.*[ Type == 'AWS::CloudFront::Distribution' ]
+let roles = Resources.*[ Type == 'AWS::IAM::Role' ]
 
 rule agent_scope {
     Resources.*.Condition == 'AgentEnvironment'
@@ -43,4 +44,11 @@ rule owner_auth when %pools !empty {
 rule exposure_disabled when %distributions !empty {
     %distributions.Properties.DistributionConfig.Enabled == false
     %distributions.Properties.DistributionConfig.DefaultCacheBehavior.ViewerProtocolPolicy == 'https-only'
+}
+
+rule bounded_service_roles when %roles !empty {
+    %roles.Properties.Path == '/personal-dev-agent/'
+    %roles.Properties.MaxSessionDuration == 3600
+    %roles.Properties.PermissionsBoundary exists
+    %roles.Properties.ManagedPolicyArns !exists
 }

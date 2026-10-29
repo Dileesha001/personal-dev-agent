@@ -24,7 +24,7 @@ class HostingTests(unittest.TestCase):
         self.assertFalse(resources["Distribution"]["Properties"]["DistributionConfig"]["Enabled"])
         kinds = {item["Type"] for item in resources.values()}
         self.assertFalse(kinds & {"AWS::Lambda::Function", "AWS::Lambda::EventSourceMapping",
-            "AWS::ECS::Service", "AWS::IAM::Role"})
+            "AWS::ECS::Service"})
         pool = resources["OwnerPool"]["Properties"]
         self.assertTrue(pool["AdminCreateUserConfig"]["AllowAdminCreateUserOnly"])
         self.assertEqual(pool["MfaConfiguration"], "ON")

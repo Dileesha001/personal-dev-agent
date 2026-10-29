@@ -1,0 +1,46 @@
+{
+  "task": "T29",
+  "date": "2026-10-29",
+  "status": "complete_for_local_and_iac_scope",
+  "aws_mutations": false,
+  "cloud_roles_provisioned": false,
+  "live_inference": false,
+  "live_revocation_executed": false,
+  "verification": {
+    "initial_targeted_offline_run": {
+      "modules": ["test_hosting", "test_runtime_permissions", "test_worker", "test_development", "test_durable_development"],
+      "passed": 40, "failed": 0, "skipped": 0
+    },
+    "final_focused_offline_run": {
+      "modules": ["test_runtime_permissions", "test_hosting", "test_worker"],
+      "passed": 21, "failed": 0, "skipped": 0,
+      "note": "Overlaps initial run; includes two subsequently added credential-boundary regressions. Counts must not be summed."
+    },
+    "docker": {
+      "image": "sha256:cf0a63ebcf8d7dca84ad556ceeb77d05701998812c3ce6c503c7c3224caa702c",
+      "passed": 3, "failed": 0, "skipped": 0,
+      "cases": ["generated_edit_and_tests", "host_credentials_files_and_socket_denial", "fixed_development_checks_credential_denial"],
+      "cleanup_confirmed": true
+    },
+    "cfn_lint": {"region": "ap-southeast-2", "exit_code": 0, "findings": 0},
+    "guard": {
+      "version": "3.1.2", "rules_passed": 7, "violations": 0,
+      "unsafe_bucket": "rejected", "missing_worker_boundary": "rejected"
+    },
+    "public_service_authorization_reference": {
+      "services": ["dynamodb", "sqs", "logs"],
+      "all_eight_granted_action_names_verified": true
+    },
+    "initial_broader_run_limitations": [
+      "Windows symlink creation in test_development_journal requires privileges; no full baseline pass claimed",
+      "Durable development test import requires tests on PYTHONPATH; corrected invocation passed"
+    ]
+  },
+  "remaining_hosted_gates": [
+    "T28 cloud adapters and exact role attachment",
+    "Separate cloud task execution role after image repository and transport are defined",
+    "Cloud IAM policy evaluation and role assumption verification",
+    "Cloud secret broker and exact secret ARN grants if needed",
+    "Live rotation/revocation and hosted recovery drills"
+  ]
+}

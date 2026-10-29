@@ -367,6 +367,354 @@
       },
       "DeletionPolicy": "Retain",
       "UpdateReplacePolicy": "Retain"
+    },
+    "ApiLogs": {
+      "Type": "AWS::Logs::LogGroup",
+      "Condition": "AgentEnvironment",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Only sanitized controller events; no prompts, code, authorization headers or secrets.",
+          "must": "Only agent account 145305170734 in ap-southeast-2; no live execution."
+        }
+      },
+      "Properties": {
+        "LogGroupName": {
+          "Fn::Sub": "/personal-dev-agent/${AWS::StackName}/api"
+        },
+        "RetentionInDays": 7
+      },
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain"
+    },
+    "RuntimeBoundary": {
+      "Type": "AWS::IAM::ManagedPolicy",
+      "Condition": "AgentEnvironment",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Exact API capability ceiling; explicitly deny escalation and out-of-scope resources.",
+          "must": "Only agent account 145305170734 in ap-southeast-2; no live execution."
+        }
+      },
+      "Properties": {
+        "PolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Sid": "ConversationState",
+              "Effect": "Allow",
+              "Action": [
+                "dynamodb:GetItem",
+                "dynamodb:PutItem",
+                "dynamodb:UpdateItem",
+                "dynamodb:DeleteItem",
+                "dynamodb:Query"
+              ],
+              "Resource": {
+                "Fn::GetAtt": [
+                  "Conversations",
+                  "Arn"
+                ]
+              }
+            },
+            {
+              "Sid": "ConversationStateOutsideScope",
+              "Effect": "Deny",
+              "Action": [
+                "dynamodb:GetItem",
+                "dynamodb:PutItem",
+                "dynamodb:UpdateItem",
+                "dynamodb:DeleteItem",
+                "dynamodb:Query"
+              ],
+              "NotResource": {
+                "Fn::GetAtt": [
+                  "Conversations",
+                  "Arn"
+                ]
+              }
+            },
+            {
+              "Sid": "EnqueueReference",
+              "Effect": "Allow",
+              "Action": [
+                "sqs:SendMessage"
+              ],
+              "Resource": {
+                "Fn::GetAtt": [
+                  "Jobs",
+                  "Arn"
+                ]
+              }
+            },
+            {
+              "Sid": "EnqueueReferenceOutsideScope",
+              "Effect": "Deny",
+              "Action": [
+                "sqs:SendMessage"
+              ],
+              "NotResource": {
+                "Fn::GetAtt": [
+                  "Jobs",
+                  "Arn"
+                ]
+              }
+            },
+            {
+              "Sid": "ApiLogs",
+              "Effect": "Allow",
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
+              "Resource": {
+                "Fn::Sub": "${ApiLogs.Arn}"
+              }
+            },
+            {
+              "Sid": "ApiLogsOutsideScope",
+              "Effect": "Deny",
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
+              "NotResource": {
+                "Fn::Sub": "${ApiLogs.Arn}"
+              }
+            },
+            {
+              "Sid": "NoOtherCapabilities",
+              "Effect": "Deny",
+              "NotAction": [
+                "dynamodb:GetItem",
+                "dynamodb:PutItem",
+                "dynamodb:UpdateItem",
+                "dynamodb:DeleteItem",
+                "dynamodb:Query",
+                "sqs:SendMessage",
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
+              "Resource": "*"
+            }
+          ]
+        }
+      }
+    },
+    "WorkerBoundary": {
+      "Type": "AWS::IAM::ManagedPolicy",
+      "Condition": "AgentEnvironment",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Worker code must have no AWS API capabilities, including secrets, model or STS.",
+          "must": "Only agent account 145305170734 in ap-southeast-2; no live execution."
+        }
+      },
+      "Properties": {
+        "PolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Sid": "NoAwsCapabilities",
+              "Effect": "Deny",
+              "Action": "*",
+              "Resource": "*"
+            }
+          ]
+        }
+      }
+    },
+    "RuntimeRole": {
+      "Type": "AWS::IAM::Role",
+      "Condition": "AgentEnvironment",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Future API execution only; human setup credentials and PassRole are never available.",
+          "must": "Only agent account 145305170734 in ap-southeast-2; no live execution."
+        }
+      },
+      "Properties": {
+        "Path": "/personal-dev-agent/",
+        "MaxSessionDuration": 3600,
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "PermissionsBoundary": {
+          "Ref": "RuntimeBoundary"
+        },
+        "Policies": [
+          {
+            "PolicyName": "Capabilities",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Sid": "ConversationState",
+                  "Effect": "Allow",
+                  "Action": [
+                    "dynamodb:GetItem",
+                    "dynamodb:PutItem",
+                    "dynamodb:UpdateItem",
+                    "dynamodb:DeleteItem",
+                    "dynamodb:Query"
+                  ],
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "Conversations",
+                      "Arn"
+                    ]
+                  }
+                },
+                {
+                  "Sid": "ConversationStateOutsideScope",
+                  "Effect": "Deny",
+                  "Action": [
+                    "dynamodb:GetItem",
+                    "dynamodb:PutItem",
+                    "dynamodb:UpdateItem",
+                    "dynamodb:DeleteItem",
+                    "dynamodb:Query"
+                  ],
+                  "NotResource": {
+                    "Fn::GetAtt": [
+                      "Conversations",
+                      "Arn"
+                    ]
+                  }
+                },
+                {
+                  "Sid": "EnqueueReference",
+                  "Effect": "Allow",
+                  "Action": [
+                    "sqs:SendMessage"
+                  ],
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "Jobs",
+                      "Arn"
+                    ]
+                  }
+                },
+                {
+                  "Sid": "EnqueueReferenceOutsideScope",
+                  "Effect": "Deny",
+                  "Action": [
+                    "sqs:SendMessage"
+                  ],
+                  "NotResource": {
+                    "Fn::GetAtt": [
+                      "Jobs",
+                      "Arn"
+                    ]
+                  }
+                },
+                {
+                  "Sid": "ApiLogs",
+                  "Effect": "Allow",
+                  "Action": [
+                    "logs:CreateLogStream",
+                    "logs:PutLogEvents"
+                  ],
+                  "Resource": {
+                    "Fn::Sub": "${ApiLogs.Arn}"
+                  }
+                },
+                {
+                  "Sid": "ApiLogsOutsideScope",
+                  "Effect": "Deny",
+                  "Action": [
+                    "logs:CreateLogStream",
+                    "logs:PutLogEvents"
+                  ],
+                  "NotResource": {
+                    "Fn::Sub": "${ApiLogs.Arn}"
+                  }
+                },
+                {
+                  "Sid": "NoOtherCapabilities",
+                  "Effect": "Deny",
+                  "NotAction": [
+                    "dynamodb:GetItem",
+                    "dynamodb:PutItem",
+                    "dynamodb:UpdateItem",
+                    "dynamodb:DeleteItem",
+                    "dynamodb:Query",
+                    "sqs:SendMessage",
+                    "logs:CreateLogStream",
+                    "logs:PutLogEvents"
+                  ],
+                  "Resource": "*"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "WorkerRole": {
+      "Type": "AWS::IAM::Role",
+      "Condition": "AgentEnvironment",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Quarantined worker identity. Future generated-code tasks should omit taskRoleArn entirely.",
+          "must": "Only agent account 145305170734 in ap-southeast-2; no live execution."
+        }
+      },
+      "Properties": {
+        "Path": "/personal-dev-agent/",
+        "MaxSessionDuration": 3600,
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "ecs-tasks.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole",
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": {
+                    "Ref": "AWS::AccountId"
+                  }
+                },
+                "ArnLike": {
+                  "aws:SourceArn": {
+                    "Fn::Sub": "arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:*"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "PermissionsBoundary": {
+          "Ref": "WorkerBoundary"
+        },
+        "Policies": [
+          {
+            "PolicyName": "Capabilities",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Sid": "NoAwsCapabilities",
+                  "Effect": "Deny",
+                  "Action": "*",
+                  "Resource": "*"
+                }
+              ]
+            }
+          }
+        ]
+      }
     }
   },
   "Outputs": {
@@ -416,6 +764,26 @@
       "Condition": "AgentEnvironment",
       "Value": {
         "Ref": "FailedJobs"
+      },
+      "Description": "Foundation identifier only; hosted acceptance remains pending."
+    },
+    "RuntimeRoleArn": {
+      "Condition": "AgentEnvironment",
+      "Value": {
+        "Fn::GetAtt": [
+          "RuntimeRole",
+          "Arn"
+        ]
+      },
+      "Description": "Foundation identifier only; hosted acceptance remains pending."
+    },
+    "WorkerRoleArn": {
+      "Condition": "AgentEnvironment",
+      "Value": {
+        "Fn::GetAtt": [
+          "WorkerRole",
+          "Arn"
+        ]
       },
       "Description": "Foundation identifier only; hosted acceptance remains pending."
     }

@@ -17,6 +17,7 @@ import uuid
 from personal_dev_agent.policy.workspace import _DENIED_DIRS, _DENIED_NAMES
 from personal_dev_agent.state.redaction import SecretRedactor
 from .host_process import run_command, start_command, HostCommandError, HostCommandStopped
+from .environment import control_environment
 
 
 LABEL = "personal-dev-agent.worker"
@@ -30,6 +31,29 @@ _docker_cancel = ContextVar("docker_control_cancel", default=None)
 
 class WorkerError(ValueError):
     """Fixed safe code. No raw Docker errors or API environment values."""
+
+
+def _image_environment(entries):
+    # Only inert metadata from the pinned Python base image may reach code.
+    patterns = {
+        "PATH": r"/usr/local/bin:(?:/usr/local/sbin:/usr/local/bin:)?/usr/sbin:/usr/bin:/sbin:/bin|/usr/local/bin:/usr/bin:/bin",
+        "LANG": r"C(?:\.UTF-8)?",
+        "GPG_KEY": r"[A-F0-9]{40}",
+        "PYTHON_VERSION": r"3\.14\.7",
+        "PYTHON_SHA256": r"[a-f0-9]{64}",
+        "PYTHONUNBUFFERED": r"1",
+    }
+    if not isinstance(entries, list) or len(entries) > len(patterns):
+        raise WorkerError("worker_image_environment_denied")
+    result = {}
+    for item in entries:
+        if not isinstance(item, str) or "=" not in item:
+            raise WorkerError("worker_image_environment_denied")
+        key, value = item.split("=", 1)
+        if key in result or key not in patterns or not re.fullmatch(patterns[key], value):
+            raise WorkerError("worker_image_environment_denied")
+        result[key] = value
+    return result
 
 
 @dataclass(frozen=True)
@@ -118,7 +142,7 @@ class DockerWorker:
     def _command(self, *args, timeout=15, input_data=None, ignore_cancel=False):
         try:
             result = run_command(["docker", "--context", self.context, *args], input_data=input_data,
-                                 cwd=os.getcwd(), env=dict(os.environ), timeout=timeout,
+                                 cwd=os.getcwd(), env=control_environment(), timeout=timeout,
                                  cancel=None if ignore_cancel else _docker_cancel.get())
             if result.returncode or len(result.stdout) > 1_048_576:
                 raise WorkerError("docker_control_failed")
@@ -153,6 +177,7 @@ class DockerWorker:
             raise WorkerError("isolation_unavailable")
         image = self._json("image", "inspect", self.image_id)[0]
         config = image["Config"]
+        _image_environment(config.get("Env", []))
         if (image["Id"] != self.image_id or image["Os"] != "linux" or config.get("Volumes")
                 or config.get("Entrypoint") != ENTRYPOINT or config.get("Cmd")
                 or config.get("User") != "10001:10001" or config.get("WorkingDir") != "/work"
@@ -179,7 +204,7 @@ class DockerWorker:
     def _verify(self, container, name, image_config, *, idle=False):
         config, host = container["Config"], container["HostConfig"]
         memory = self.limits.memory_mb * 1024 * 1024
-        expected_env = dict(item.split("=", 1) for item in image_config.get("Env", []))
+        expected_env = _image_environment(image_config.get("Env", []))
         expected_env.update({key: "" for key in PROXIES})
         actual_env = dict(item.split("=", 1) for item in config.get("Env", []))
         if (container["Image"] != self.image_id or config.get("Labels", {}).get(LABEL) != name
@@ -209,7 +234,7 @@ class DockerWorker:
         """Consume bounded tar DATA from the trusted image collector; never extract it."""
         process = start_command(["docker", "--context", self.context, "exec", name,
                                     "/usr/local/bin/python", "-I", "-B", "/opt/worker/collect.py"],
-                                   cwd=os.getcwd(), env=dict(os.environ))
+                                   cwd=os.getcwd(), env=control_environment())
         process.stdin.close()
         raw = bytearray()
         overflow = threading.Event()
@@ -294,7 +319,7 @@ class DockerWorker:
             else:
                 interpreter_version = None
                 command = ["start", "--attach", "--interactive", name]
-            process = start_command(["docker", "--context", self.context, *command], cwd=os.getcwd(), env=dict(os.environ))
+            process = start_command(["docker", "--context", self.context, *command], cwd=os.getcwd(), env=control_environment())
             buffers = [bytearray(), bytearray()]
             lock = threading.Lock()
             overflow = threading.Event()

@@ -1,5 +1,9 @@
 # Credential handling
 
+T29 defines [setup/runtime/worker separation and rotation/revocation procedures](runtime-permissions.md),
+with local process credential filtering and reviewed IaC roles. No cloud roles
+or secrets were provisioned by that work.
+
 Development secrets belong in the owner's password manager, in separate entries for GitHub and any approved model provider. These are intended locations, not a claim that values have already been stored. Keep GitHub recovery codes and AWS recovery information there too. No real token is needed for the offline mock.
 
 Retrieve secrets privately for the process when an integration is implemented. Do not put them in command arguments, shell history, screenshots, logs, this worksheet or Git. `.env.example` contains names only; actual `.env` files are ignored. The scaffold does not automatically load dotenv files.

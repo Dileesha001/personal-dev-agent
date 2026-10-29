@@ -6,6 +6,11 @@ T28 has an **incomplete local hosting foundation** at
 It does not deploy the application API or a cloud worker. No provisioning has
 been performed or authorized.
 
+T29 adds [service-role boundaries and credential-isolation controls](../docs/runtime-permissions.md).
+The role definitions grant only the planned API state/queue/log operations;
+the quarantined worker role has an explicit deny-all policy. These definitions
+do not enable hosted execution.
+
 The Dockerfile runs the offline mock only. From the repository root:
 
 ```powershell

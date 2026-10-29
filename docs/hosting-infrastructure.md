@@ -13,8 +13,10 @@ a private encrypted versioned static bucket, signed CloudFront origin access,
 disabled HTTPS distribution, admin-created Cognito identities with mandatory
 TOTP MFA, encrypted on-demand DynamoDB conversation storage, and encrypted job
 and failure queues. Outputs identify every data resource and the candidate
-HTTPS origin. There are no runtime roles, subscriptions, domains, NAT gateways,
-model permissions, API functions or worker consumers.
+HTTPS origin. T29 adds bounded API and quarantined worker roles, permissions
+boundaries and a seven-day API log group; see [role separation](runtime-permissions.md).
+There are no subscriptions, domains, NAT gateways, model permissions, API
+functions or worker consumers.
 
 Every resource and output has an account/region condition. Outside account
 `145305170734` and `ap-southeast-2`, CloudFormation creates no resources; this is
@@ -104,6 +106,11 @@ after owner recovery/export decisions. Remove any subsequently added artifacts,
 logs, images and worker resources separately. Verify absence with resource reads
 and billing follow-up; do not treat stack DELETE_COMPLETE as full cleanup.
 No teardown has been executed or proven here.
+
+T29's API log group is also retained: export permitted audit evidence and remove
+that exact log group separately when teardown is authorized. The stack owns the
+service roles and boundaries; stop their consumers and revoke active sessions
+before deletion. Do not delete the human setup role/profile as part of this stack.
 
 ## Verification limits
 

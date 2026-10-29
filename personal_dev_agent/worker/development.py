@@ -18,6 +18,7 @@ from personal_dev_agent.config import Settings
 from personal_dev_agent.state.redaction import SecretRedactor
 from .docker import CHECK_COMMAND, DockerWorker, WorkerError, _payload
 from .host_process import run_command, HostCommandError, HostCommandStopped
+from .environment import control_environment
 
 
 class DevelopmentError(ValueError):
@@ -54,7 +55,7 @@ class DevelopmentResult:
 
 
 def _git(directory, hooks, *args, data=None):
-    environment = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+    environment = control_environment()
     environment.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_SYSTEM=os.devnull, GIT_CONFIG_GLOBAL=os.devnull,
                        GIT_TERMINAL_PROMPT="0", GIT_OPTIONAL_LOCKS="0", GIT_NO_REPLACE_OBJECTS="1",
                        GIT_NO_LAZY_FETCH="1", GIT_ALLOW_PROTOCOL="file",

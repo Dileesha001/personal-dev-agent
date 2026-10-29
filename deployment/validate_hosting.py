@@ -17,15 +17,19 @@ def main():
     command = [guard, "validate", "--rules", str(root / "hosting.guard"),
                "--output-format", "json", "--data"]
     subprocess.run(command + [str(root / "hosting.foundation.json")], check=True)
-    unsafe = copy.deepcopy(template())
-    unsafe["Resources"]["Frontend"]["Properties"]["PublicAccessBlockConfiguration"]["BlockPublicPolicy"] = False
+    unsafe_bucket = copy.deepcopy(template())
+    unsafe_bucket["Resources"]["Frontend"]["Properties"]["PublicAccessBlockConfiguration"]["BlockPublicPolicy"] = False
+    unsafe_role = copy.deepcopy(template())
+    del unsafe_role["Resources"]["WorkerRole"]["Properties"]["PermissionsBoundary"]
     with tempfile.TemporaryDirectory(prefix="agent-guard-check-") as directory:
         path = Path(directory) / "unsafe.json"
-        path.write_text(json.dumps(unsafe), encoding="utf-8")
-        result = subprocess.run(command + [str(path)], capture_output=True, text=True)
-        if result.returncode != 19 or "private_encrypted_buckets" not in result.stdout:
-            raise SystemExit("Guard negative control failed; do not trust the validation result.")
-    print("Guard foundation checks and unsafe-bucket negative control passed.")
+        for unsafe, expected_rule in ((unsafe_bucket, "private_encrypted_buckets"),
+                                      (unsafe_role, "bounded_service_roles")):
+            path.write_text(json.dumps(unsafe), encoding="utf-8")
+            result = subprocess.run(command + [str(path)], capture_output=True, text=True)
+            if result.returncode != 19 or expected_rule not in result.stdout:
+                raise SystemExit("Guard negative control failed; do not trust the validation result.")
+    print("Guard checks and unsafe-bucket/missing-worker-boundary negative controls passed.")
 
 
 if __name__ == "__main__":

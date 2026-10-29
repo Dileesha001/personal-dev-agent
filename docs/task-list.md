@@ -1,6 +1,6 @@
 # Agent completion checklist
 
-**Current status (28 October 2026): T01 through T27 COMPLETE for their documented scope; T26/T27 cover the local offline browser. Authenticated browser chat restores conversations and follows bounded persisted offline jobs, with evidence, cancellation and safe reconnects. T28 is next; hosted HTTPS and physical-phone release acceptance remain pending.**
+**Current status (29 October 2026): T01 through T27 COMPLETE for their documented scope. T28 has a local infrastructure foundation but remains incomplete. T29 implements local credential isolation, scoped service-role IaC and rotation/revocation procedures; attaching/verifying those roles in a hosted service remains gated by T28. Hosted HTTPS and physical-phone release acceptance remain pending.**
 
 Reviewed against the repository on 21 October 2026. Check items only after their acceptance criteria are met. This is a work plan; it does not authorize paid services or deployment.
 
@@ -83,7 +83,7 @@ Acceptance: only the owner can access or approve jobs, and the full sandbox work
 ## 7. Add scoped AWS capabilities and hosting
 
 - [ ] **T28 — Create infrastructure as code after T04 passes.** Implement the roadmap's frontend, on-demand API, authentication, conversation storage, and worker integration using verified account terms. Include deployment outputs and resource teardown. [Local hosting foundation](hosting-infrastructure.md) added on 29 October 2026; API/state/authentication migration, cloud worker integration, current funding/pricing verification and executable deployment/teardown remain incomplete. No resources provisioned.
-- [ ] **T29 — Separate setup, runtime, and worker permissions.** Use a scoped runtime role rather than the setup administrator. Keep secrets out of source, frontend assets, model context, and worker environments; define rotation and revocation procedures.
+- [x] **T29 — Separate setup, runtime, and worker permissions.** Added [scoped runtime and quarantined worker role definitions](runtime-permissions.md), exact-resource permissions boundaries, service-only trust, filtered Git/Docker control-process environments, fail-closed worker-image environment validation and secret rotation/revocation procedures. Verified locally with offline tests, three real Docker checks, schema lint and seven Guard rules with negative controls. No cloud roles/secrets were provisioned; hosted role attachment, cloud secret retrieval and live revocation drills remain T28/release gates. See [verification evidence](evidence/t29-runtime-permissions.json).
 - [ ] **T30 — Add read-only AWS tools.** Start with explicitly scoped identity, inventory, and cost reads in the separate agent account. Verify account/region before dispatch and reject the existing Greenfield account.
 - [ ] **T31 — Add infrastructure plan review.** Produce a concrete resource diff, permission changes, cost implications, and rollback steps. Enable only individually implemented mutations with an approved current plan and account recheck; provide no unrestricted AWS or shell tool.
 - [ ] **T32 — Add operational controls.** Record redacted job/audit logs, failures, model usage, and resource usage. Verify notifications, expiry shutdown, emergency disable, and cleanup. Document costs the application cannot itself cap.
