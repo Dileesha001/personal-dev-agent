@@ -1,0 +1,49 @@
+{
+  "task": "T31",
+  "date": "2026-10-29",
+  "status": "complete_for_local_review_and_implemented_adapter_scope",
+  "aws_account_reads_performed": false,
+  "aws_mutations_performed": false,
+  "roles_provisioned": false,
+  "live_inference": false,
+  "implemented_mutation": {
+    "action": "logs:PutRetentionPolicy",
+    "scope": "Stack-owned ApiLogs group in account 145305170734, ap-southeast-2",
+    "controller_constraint": "Finite retention increases only, maximum 90 days",
+    "enabled_by_default": false,
+    "live_acceptance_performed": false
+  },
+  "plan_review": {
+    "local_template_example": "docs/evidence/t31-template-review.json",
+    "costs": "Unverified for template reviews; fresh owner-attested estimate and Logs eligibility required for retention apply",
+    "rollback": "No automatic rollback; decreases and data restoration are unsupported",
+    "general_stack_apply": "not implemented"
+  },
+  "verification": {
+    "targeted_offline_and_sdk_tests": {"passed": 62, "failed": 0, "skipped": 0},
+    "command": "python -m unittest tests.test_infrastructure_review tests.aws.test_infrastructure_sdk tests.test_aws_reads tests.aws.test_sdk_reads tests.test_hosting tests.test_runtime_permissions -q",
+    "sdk_transport": "Real boto3/botocore with fake credentials and Stubber responses, no account API network calls",
+    "cfn_lint": {"region": "ap-southeast-2", "exit_code": 0, "findings": 0},
+    "guard": {"version": "3.1.2", "rules_passed": 7, "violations": 0, "negative_controls_passed": 2},
+    "authorization_reference": "Verified PutRetentionPolicy, DescribeLogGroups and DescribeStackResource against AWS public service references",
+    "cli": "Help/argument surface exercised locally; no live command executed"
+  },
+  "enforced_cases": [
+    "Owner, plan ID, request ID, version, policy and complete payload digest binding",
+    "Approval expiry, rejection, revocation and persistent drift invalidation",
+    "Controller and exact-plan OS locks",
+    "Frozen temporary credentials and final account/role recheck",
+    "CloudFormation ownership, creation-time and retention preconditions",
+    "Fresh owner cost/eligibility review and actual FREE/ACTIVE funding gate",
+    "Shutdown deadline and bounded process/SDK transport",
+    "Committed dispatch intent, retained acknowledgement and verified post-state",
+    "No automatic replay of uncertain or completed attempts",
+    "Unknown/template-wide operations blocked before AWS dispatch"
+  ],
+  "remaining_release_gates": [
+    "T28 hosting/runtime completion and authorized role provisioning",
+    "Live funding/eligibility, role, ownership and mutation acceptance",
+    "Cloud recovery/revocation drills and operational controls",
+    "Separate implementation and review for deployment, rollback decreases or deletion"
+  ]
+}

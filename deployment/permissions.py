@@ -83,8 +83,27 @@ def add_permissions(add, ref, sub, attr):
     role("AwsReadRole", "lambda.amazonaws.com", aws_read, "AwsReadBoundary",
          "Separate AWS read controller; owner setup may assume only this scoped identity for the explicit CLI.",
          role_name=sub("${AWS::StackName}-aws-read"), owner_setup=True)
+    infra = scoped_policy([
+        ("OwnedResourceIdentity", ["cloudformation:DescribeStackResource"],
+         sub("arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/${AWS::StackName}/*")),
+        ("ApiLogRetention", ["logs:PutRetentionPolicy"], attr("ApiLogs", "Arn")),
+        ("LogGroupMetadata", ["logs:DescribeLogGroups"], "*"),
+        ("VerifyIdentity", ["sts:GetCallerIdentity"], "*"),
+        ("FundingState", ["freetier:GetAccountPlanState"], "*"),
+    ])
+    infra["Statement"].extend([
+        {"Sid": "InfrastructureRegion", "Effect": "Deny", "Action": ["logs:*", "cloudformation:*"],
+         "Resource": "*", "Condition": {"StringNotEquals": {"aws:RequestedRegion": "ap-southeast-2"}}},
+        {"Sid": "FundingEndpoint", "Effect": "Deny", "Action": "freetier:*", "Resource": "*",
+         "Condition": {"StringNotEquals": {"aws:RequestedRegion": "us-east-1"}}},
+    ])
+    add("InfrastructureBoundary", "AWS::IAM::ManagedPolicy", {"PolicyDocument": infra},
+        "Only this stack API log retention is mutable; no deployment, deletion, log content, IAM or shell grants.")
+    role("InfrastructureRole", "lambda.amazonaws.com", infra, "InfrastructureBoundary",
+         "Dedicated approved-retention controller. Application enforces increases only and exact-plan admission.",
+         role_name=sub("${AWS::StackName}-infra-review"), owner_setup=True)
     # Predictable role name allows exact STS binding without granting IAM role reads.
-    # A future deployment stack name must be at most 55 characters.
+    # Infrastructure role suffix further limits future stack names to 51 characters.
     # Caller retains responsibility for binding this role only to the reviewed controller.
     return {"RuntimeRoleArn": attr("RuntimeRole", "Arn"), "WorkerRoleArn": attr("WorkerRole", "Arn"),
-            "AwsReadRoleArn": attr("AwsReadRole", "Arn")}
+            "AwsReadRoleArn": attr("AwsReadRole", "Arn"), "InfrastructureRoleArn": attr("InfrastructureRole", "Arn")}

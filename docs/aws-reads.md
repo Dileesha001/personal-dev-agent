@@ -74,8 +74,9 @@ Trust permits Lambda and the exact owner setup role previously verified in T22,
 the bounded read role for the owner CLI; it is never the dispatched identity.
 Reverify that setup principal before any future deployment. Only this read role
 has that human assumption path; API and worker service trusts are unchanged.
-The deployment stack name must be at most 55 characters so its generated
-`<stack>-aws-read` role name fits IAM's limit.
+The read-role suffix alone allows stack names up to 55 characters. T31's
+additional infrastructure-role suffix limits the current deployment template
+to **51 characters**.
 
 Nothing is deployed or enabled by default. After a separately authorized
 deployment and role verification, a temporary scoped profile outside the repo

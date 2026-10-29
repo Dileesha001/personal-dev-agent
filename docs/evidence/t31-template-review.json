@@ -1,0 +1,797 @@
+{
+  "baseline_source": "Previous committed foundation; not observed cloud state",
+  "proposed_source": "T31 local generated foundation",
+  "review": {
+    "kind": "template_review",
+    "policy": "aws-infrastructure-v1",
+    "scope": {
+      "account": "145305170734",
+      "region": "ap-southeast-2",
+      "stack": "pilot",
+      "role_arn": "arn:aws:iam::145305170734:role/personal-dev-agent/pilot-infra-review",
+      "log_group": "/personal-dev-agent/pilot/api"
+    },
+    "before_digest": "9264d6c60937efb6beb1e5989d62fcd174d8e6519217519d75228bffcc2d6f00",
+    "after_digest": "f01b39bf8fe6164cb37a0dd6e3103ad3dbfc56c5e3130e3dc1faf63174132740",
+    "resource_diff": [
+      {
+        "logical_id": "InfrastructureBoundary",
+        "change": "add",
+        "before": null,
+        "after": {
+          "Type": "AWS::IAM::ManagedPolicy",
+          "Condition": "AgentEnvironment",
+          "Metadata": {
+            "com.aws.cloudformation.Context": {
+              "why": "Only this stack API log retention is mutable; no deployment, deletion, log content, IAM or shell grants.",
+              "must": "Only agent account 145305170734 in ap-southeast-2; no live execution."
+            }
+          },
+          "Properties": {
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Sid": "OwnedResourceIdentity",
+                  "Effect": "Allow",
+                  "Action": [
+                    "cloudformation:DescribeStackResource"
+                  ],
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/${AWS::StackName}/*"
+                  }
+                },
+                {
+                  "Sid": "OwnedResourceIdentityOutsideScope",
+                  "Effect": "Deny",
+                  "Action": [
+                    "cloudformation:DescribeStackResource"
+                  ],
+                  "NotResource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/${AWS::StackName}/*"
+                  }
+                },
+                {
+                  "Sid": "ApiLogRetention",
+                  "Effect": "Allow",
+                  "Action": [
+                    "logs:PutRetentionPolicy"
+                  ],
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "ApiLogs",
+                      "Arn"
+                    ]
+                  }
+                },
+                {
+                  "Sid": "ApiLogRetentionOutsideScope",
+                  "Effect": "Deny",
+                  "Action": [
+                    "logs:PutRetentionPolicy"
+                  ],
+                  "NotResource": {
+                    "Fn::GetAtt": [
+                      "ApiLogs",
+                      "Arn"
+                    ]
+                  }
+                },
+                {
+                  "Sid": "LogGroupMetadata",
+                  "Effect": "Allow",
+                  "Action": [
+                    "logs:DescribeLogGroups"
+                  ],
+                  "Resource": "*"
+                },
+                {
+                  "Sid": "VerifyIdentity",
+                  "Effect": "Allow",
+                  "Action": [
+                    "sts:GetCallerIdentity"
+                  ],
+                  "Resource": "*"
+                },
+                {
+                  "Sid": "FundingState",
+                  "Effect": "Allow",
+                  "Action": [
+                    "freetier:GetAccountPlanState"
+                  ],
+                  "Resource": "*"
+                },
+                {
+                  "Sid": "NoOtherCapabilities",
+                  "Effect": "Deny",
+                  "NotAction": [
+                    "cloudformation:DescribeStackResource",
+                    "logs:PutRetentionPolicy",
+                    "logs:DescribeLogGroups",
+                    "sts:GetCallerIdentity",
+                    "freetier:GetAccountPlanState"
+                  ],
+                  "Resource": "*"
+                },
+                {
+                  "Sid": "InfrastructureRegion",
+                  "Effect": "Deny",
+                  "Action": [
+                    "logs:*",
+                    "cloudformation:*"
+                  ],
+                  "Resource": "*",
+                  "Condition": {
+                    "StringNotEquals": {
+                      "aws:RequestedRegion": "ap-southeast-2"
+                    }
+                  }
+                },
+                {
+                  "Sid": "FundingEndpoint",
+                  "Effect": "Deny",
+                  "Action": "freetier:*",
+                  "Resource": "*",
+                  "Condition": {
+                    "StringNotEquals": {
+                      "aws:RequestedRegion": "us-east-1"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "replacement": "unverified; requires AWS change-set review"
+      },
+      {
+        "logical_id": "InfrastructureRole",
+        "change": "add",
+        "before": null,
+        "after": {
+          "Type": "AWS::IAM::Role",
+          "Condition": "AgentEnvironment",
+          "Metadata": {
+            "com.aws.cloudformation.Context": {
+              "why": "Dedicated approved-retention controller. Application enforces increases only and exact-plan admission.",
+              "must": "Only agent account 145305170734 in ap-southeast-2; no live execution."
+            }
+          },
+          "Properties": {
+            "Path": "/personal-dev-agent/",
+            "MaxSessionDuration": 3600,
+            "AssumeRolePolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Principal": {
+                    "Service": "lambda.amazonaws.com"
+                  },
+                  "Action": "sts:AssumeRole"
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "sts:AssumeRole",
+                  "Principal": {
+                    "AWS": "arn:aws:iam::145305170734:role/managed/AccountFullAccessRole"
+                  }
+                }
+              ]
+            },
+            "PermissionsBoundary": {
+              "Ref": "InfrastructureBoundary"
+            },
+            "Policies": [
+              {
+                "PolicyName": "Capabilities",
+                "PolicyDocument": {
+                  "Version": "2012-10-17",
+                  "Statement": [
+                    {
+                      "Sid": "OwnedResourceIdentity",
+                      "Effect": "Allow",
+                      "Action": [
+                        "cloudformation:DescribeStackResource"
+                      ],
+                      "Resource": {
+                        "Fn::Sub": "arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/${AWS::StackName}/*"
+                      }
+                    },
+                    {
+                      "Sid": "OwnedResourceIdentityOutsideScope",
+                      "Effect": "Deny",
+                      "Action": [
+                        "cloudformation:DescribeStackResource"
+                      ],
+                      "NotResource": {
+                        "Fn::Sub": "arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/${AWS::StackName}/*"
+                      }
+                    },
+                    {
+                      "Sid": "ApiLogRetention",
+                      "Effect": "Allow",
+                      "Action": [
+                        "logs:PutRetentionPolicy"
+                      ],
+                      "Resource": {
+                        "Fn::GetAtt": [
+                          "ApiLogs",
+                          "Arn"
+                        ]
+                      }
+                    },
+                    {
+                      "Sid": "ApiLogRetentionOutsideScope",
+                      "Effect": "Deny",
+                      "Action": [
+                        "logs:PutRetentionPolicy"
+                      ],
+                      "NotResource": {
+                        "Fn::GetAtt": [
+                          "ApiLogs",
+                          "Arn"
+                        ]
+                      }
+                    },
+                    {
+                      "Sid": "LogGroupMetadata",
+                      "Effect": "Allow",
+                      "Action": [
+                        "logs:DescribeLogGroups"
+                      ],
+                      "Resource": "*"
+                    },
+                    {
+                      "Sid": "VerifyIdentity",
+                      "Effect": "Allow",
+                      "Action": [
+                        "sts:GetCallerIdentity"
+                      ],
+                      "Resource": "*"
+                    },
+                    {
+                      "Sid": "FundingState",
+                      "Effect": "Allow",
+                      "Action": [
+                        "freetier:GetAccountPlanState"
+                      ],
+                      "Resource": "*"
+                    },
+                    {
+                      "Sid": "NoOtherCapabilities",
+                      "Effect": "Deny",
+                      "NotAction": [
+                        "cloudformation:DescribeStackResource",
+                        "logs:PutRetentionPolicy",
+                        "logs:DescribeLogGroups",
+                        "sts:GetCallerIdentity",
+                        "freetier:GetAccountPlanState"
+                      ],
+                      "Resource": "*"
+                    },
+                    {
+                      "Sid": "InfrastructureRegion",
+                      "Effect": "Deny",
+                      "Action": [
+                        "logs:*",
+                        "cloudformation:*"
+                      ],
+                      "Resource": "*",
+                      "Condition": {
+                        "StringNotEquals": {
+                          "aws:RequestedRegion": "ap-southeast-2"
+                        }
+                      }
+                    },
+                    {
+                      "Sid": "FundingEndpoint",
+                      "Effect": "Deny",
+                      "Action": "freetier:*",
+                      "Resource": "*",
+                      "Condition": {
+                        "StringNotEquals": {
+                          "aws:RequestedRegion": "us-east-1"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            ],
+            "RoleName": {
+              "Fn::Sub": "${AWS::StackName}-infra-review"
+            }
+          }
+        },
+        "replacement": "unverified; requires AWS change-set review"
+      }
+    ],
+    "permission_changes": [
+      {
+        "logical_id": "InfrastructureBoundary",
+        "change": "add",
+        "before": null,
+        "after": {
+          "Type": "AWS::IAM::ManagedPolicy",
+          "Condition": "AgentEnvironment",
+          "Metadata": {
+            "com.aws.cloudformation.Context": {
+              "why": "Only this stack API log retention is mutable; no deployment, deletion, log content, IAM or shell grants.",
+              "must": "Only agent account 145305170734 in ap-southeast-2; no live execution."
+            }
+          },
+          "Properties": {
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Sid": "OwnedResourceIdentity",
+                  "Effect": "Allow",
+                  "Action": [
+                    "cloudformation:DescribeStackResource"
+                  ],
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/${AWS::StackName}/*"
+                  }
+                },
+                {
+                  "Sid": "OwnedResourceIdentityOutsideScope",
+                  "Effect": "Deny",
+                  "Action": [
+                    "cloudformation:DescribeStackResource"
+                  ],
+                  "NotResource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/${AWS::StackName}/*"
+                  }
+                },
+                {
+                  "Sid": "ApiLogRetention",
+                  "Effect": "Allow",
+                  "Action": [
+                    "logs:PutRetentionPolicy"
+                  ],
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "ApiLogs",
+                      "Arn"
+                    ]
+                  }
+                },
+                {
+                  "Sid": "ApiLogRetentionOutsideScope",
+                  "Effect": "Deny",
+                  "Action": [
+                    "logs:PutRetentionPolicy"
+                  ],
+                  "NotResource": {
+                    "Fn::GetAtt": [
+                      "ApiLogs",
+                      "Arn"
+                    ]
+                  }
+                },
+                {
+                  "Sid": "LogGroupMetadata",
+                  "Effect": "Allow",
+                  "Action": [
+                    "logs:DescribeLogGroups"
+                  ],
+                  "Resource": "*"
+                },
+                {
+                  "Sid": "VerifyIdentity",
+                  "Effect": "Allow",
+                  "Action": [
+                    "sts:GetCallerIdentity"
+                  ],
+                  "Resource": "*"
+                },
+                {
+                  "Sid": "FundingState",
+                  "Effect": "Allow",
+                  "Action": [
+                    "freetier:GetAccountPlanState"
+                  ],
+                  "Resource": "*"
+                },
+                {
+                  "Sid": "NoOtherCapabilities",
+                  "Effect": "Deny",
+                  "NotAction": [
+                    "cloudformation:DescribeStackResource",
+                    "logs:PutRetentionPolicy",
+                    "logs:DescribeLogGroups",
+                    "sts:GetCallerIdentity",
+                    "freetier:GetAccountPlanState"
+                  ],
+                  "Resource": "*"
+                },
+                {
+                  "Sid": "InfrastructureRegion",
+                  "Effect": "Deny",
+                  "Action": [
+                    "logs:*",
+                    "cloudformation:*"
+                  ],
+                  "Resource": "*",
+                  "Condition": {
+                    "StringNotEquals": {
+                      "aws:RequestedRegion": "ap-southeast-2"
+                    }
+                  }
+                },
+                {
+                  "Sid": "FundingEndpoint",
+                  "Effect": "Deny",
+                  "Action": "freetier:*",
+                  "Resource": "*",
+                  "Condition": {
+                    "StringNotEquals": {
+                      "aws:RequestedRegion": "us-east-1"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "replacement": "unverified; requires AWS change-set review"
+      },
+      {
+        "logical_id": "InfrastructureRole",
+        "change": "add",
+        "before": null,
+        "after": {
+          "Type": "AWS::IAM::Role",
+          "Condition": "AgentEnvironment",
+          "Metadata": {
+            "com.aws.cloudformation.Context": {
+              "why": "Dedicated approved-retention controller. Application enforces increases only and exact-plan admission.",
+              "must": "Only agent account 145305170734 in ap-southeast-2; no live execution."
+            }
+          },
+          "Properties": {
+            "Path": "/personal-dev-agent/",
+            "MaxSessionDuration": 3600,
+            "AssumeRolePolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Principal": {
+                    "Service": "lambda.amazonaws.com"
+                  },
+                  "Action": "sts:AssumeRole"
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "sts:AssumeRole",
+                  "Principal": {
+                    "AWS": "arn:aws:iam::145305170734:role/managed/AccountFullAccessRole"
+                  }
+                }
+              ]
+            },
+            "PermissionsBoundary": {
+              "Ref": "InfrastructureBoundary"
+            },
+            "Policies": [
+              {
+                "PolicyName": "Capabilities",
+                "PolicyDocument": {
+                  "Version": "2012-10-17",
+                  "Statement": [
+                    {
+                      "Sid": "OwnedResourceIdentity",
+                      "Effect": "Allow",
+                      "Action": [
+                        "cloudformation:DescribeStackResource"
+                      ],
+                      "Resource": {
+                        "Fn::Sub": "arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/${AWS::StackName}/*"
+                      }
+                    },
+                    {
+                      "Sid": "OwnedResourceIdentityOutsideScope",
+                      "Effect": "Deny",
+                      "Action": [
+                        "cloudformation:DescribeStackResource"
+                      ],
+                      "NotResource": {
+                        "Fn::Sub": "arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/${AWS::StackName}/*"
+                      }
+                    },
+                    {
+                      "Sid": "ApiLogRetention",
+                      "Effect": "Allow",
+                      "Action": [
+                        "logs:PutRetentionPolicy"
+                      ],
+                      "Resource": {
+                        "Fn::GetAtt": [
+                          "ApiLogs",
+                          "Arn"
+                        ]
+                      }
+                    },
+                    {
+                      "Sid": "ApiLogRetentionOutsideScope",
+                      "Effect": "Deny",
+                      "Action": [
+                        "logs:PutRetentionPolicy"
+                      ],
+                      "NotResource": {
+                        "Fn::GetAtt": [
+                          "ApiLogs",
+                          "Arn"
+                        ]
+                      }
+                    },
+                    {
+                      "Sid": "LogGroupMetadata",
+                      "Effect": "Allow",
+                      "Action": [
+                        "logs:DescribeLogGroups"
+                      ],
+                      "Resource": "*"
+                    },
+                    {
+                      "Sid": "VerifyIdentity",
+                      "Effect": "Allow",
+                      "Action": [
+                        "sts:GetCallerIdentity"
+                      ],
+                      "Resource": "*"
+                    },
+                    {
+                      "Sid": "FundingState",
+                      "Effect": "Allow",
+                      "Action": [
+                        "freetier:GetAccountPlanState"
+                      ],
+                      "Resource": "*"
+                    },
+                    {
+                      "Sid": "NoOtherCapabilities",
+                      "Effect": "Deny",
+                      "NotAction": [
+                        "cloudformation:DescribeStackResource",
+                        "logs:PutRetentionPolicy",
+                        "logs:DescribeLogGroups",
+                        "sts:GetCallerIdentity",
+                        "freetier:GetAccountPlanState"
+                      ],
+                      "Resource": "*"
+                    },
+                    {
+                      "Sid": "InfrastructureRegion",
+                      "Effect": "Deny",
+                      "Action": [
+                        "logs:*",
+                        "cloudformation:*"
+                      ],
+                      "Resource": "*",
+                      "Condition": {
+                        "StringNotEquals": {
+                          "aws:RequestedRegion": "ap-southeast-2"
+                        }
+                      }
+                    },
+                    {
+                      "Sid": "FundingEndpoint",
+                      "Effect": "Deny",
+                      "Action": "freetier:*",
+                      "Resource": "*",
+                      "Condition": {
+                        "StringNotEquals": {
+                          "aws:RequestedRegion": "us-east-1"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            ],
+            "RoleName": {
+              "Fn::Sub": "${AWS::StackName}-infra-review"
+            }
+          }
+        },
+        "replacement": "unverified; requires AWS change-set review"
+      }
+    ],
+    "section_changes": [
+      {
+        "section": "Outputs",
+        "before": {
+          "FrontendBucket": {
+            "Condition": "AgentEnvironment",
+            "Value": {
+              "Ref": "Frontend"
+            },
+            "Description": "Foundation identifier only; hosted acceptance remains pending."
+          },
+          "DistributionId": {
+            "Condition": "AgentEnvironment",
+            "Value": {
+              "Ref": "Distribution"
+            },
+            "Description": "Foundation identifier only; hosted acceptance remains pending."
+          },
+          "CandidateOrigin": {
+            "Condition": "AgentEnvironment",
+            "Value": {
+              "Fn::Sub": "https://${Distribution.DomainName}"
+            },
+            "Description": "Foundation identifier only; hosted acceptance remains pending."
+          },
+          "OwnerPoolId": {
+            "Condition": "AgentEnvironment",
+            "Value": {
+              "Ref": "OwnerPool"
+            },
+            "Description": "Foundation identifier only; hosted acceptance remains pending."
+          },
+          "ConversationTable": {
+            "Condition": "AgentEnvironment",
+            "Value": {
+              "Ref": "Conversations"
+            },
+            "Description": "Foundation identifier only; hosted acceptance remains pending."
+          },
+          "JobQueueUrl": {
+            "Condition": "AgentEnvironment",
+            "Value": {
+              "Ref": "Jobs"
+            },
+            "Description": "Foundation identifier only; hosted acceptance remains pending."
+          },
+          "FailedJobQueueUrl": {
+            "Condition": "AgentEnvironment",
+            "Value": {
+              "Ref": "FailedJobs"
+            },
+            "Description": "Foundation identifier only; hosted acceptance remains pending."
+          },
+          "RuntimeRoleArn": {
+            "Condition": "AgentEnvironment",
+            "Value": {
+              "Fn::GetAtt": [
+                "RuntimeRole",
+                "Arn"
+              ]
+            },
+            "Description": "Foundation identifier only; hosted acceptance remains pending."
+          },
+          "WorkerRoleArn": {
+            "Condition": "AgentEnvironment",
+            "Value": {
+              "Fn::GetAtt": [
+                "WorkerRole",
+                "Arn"
+              ]
+            },
+            "Description": "Foundation identifier only; hosted acceptance remains pending."
+          },
+          "AwsReadRoleArn": {
+            "Condition": "AgentEnvironment",
+            "Value": {
+              "Fn::GetAtt": [
+                "AwsReadRole",
+                "Arn"
+              ]
+            },
+            "Description": "Foundation identifier only; hosted acceptance remains pending."
+          }
+        },
+        "after": {
+          "FrontendBucket": {
+            "Condition": "AgentEnvironment",
+            "Value": {
+              "Ref": "Frontend"
+            },
+            "Description": "Foundation identifier only; hosted acceptance remains pending."
+          },
+          "DistributionId": {
+            "Condition": "AgentEnvironment",
+            "Value": {
+              "Ref": "Distribution"
+            },
+            "Description": "Foundation identifier only; hosted acceptance remains pending."
+          },
+          "CandidateOrigin": {
+            "Condition": "AgentEnvironment",
+            "Value": {
+              "Fn::Sub": "https://${Distribution.DomainName}"
+            },
+            "Description": "Foundation identifier only; hosted acceptance remains pending."
+          },
+          "OwnerPoolId": {
+            "Condition": "AgentEnvironment",
+            "Value": {
+              "Ref": "OwnerPool"
+            },
+            "Description": "Foundation identifier only; hosted acceptance remains pending."
+          },
+          "ConversationTable": {
+            "Condition": "AgentEnvironment",
+            "Value": {
+              "Ref": "Conversations"
+            },
+            "Description": "Foundation identifier only; hosted acceptance remains pending."
+          },
+          "JobQueueUrl": {
+            "Condition": "AgentEnvironment",
+            "Value": {
+              "Ref": "Jobs"
+            },
+            "Description": "Foundation identifier only; hosted acceptance remains pending."
+          },
+          "FailedJobQueueUrl": {
+            "Condition": "AgentEnvironment",
+            "Value": {
+              "Ref": "FailedJobs"
+            },
+            "Description": "Foundation identifier only; hosted acceptance remains pending."
+          },
+          "RuntimeRoleArn": {
+            "Condition": "AgentEnvironment",
+            "Value": {
+              "Fn::GetAtt": [
+                "RuntimeRole",
+                "Arn"
+              ]
+            },
+            "Description": "Foundation identifier only; hosted acceptance remains pending."
+          },
+          "WorkerRoleArn": {
+            "Condition": "AgentEnvironment",
+            "Value": {
+              "Fn::GetAtt": [
+                "WorkerRole",
+                "Arn"
+              ]
+            },
+            "Description": "Foundation identifier only; hosted acceptance remains pending."
+          },
+          "AwsReadRoleArn": {
+            "Condition": "AgentEnvironment",
+            "Value": {
+              "Fn::GetAtt": [
+                "AwsReadRole",
+                "Arn"
+              ]
+            },
+            "Description": "Foundation identifier only; hosted acceptance remains pending."
+          },
+          "InfrastructureRoleArn": {
+            "Condition": "AgentEnvironment",
+            "Value": {
+              "Fn::GetAtt": [
+                "InfrastructureRole",
+                "Arn"
+              ]
+            },
+            "Description": "Foundation identifier only; hosted acceptance remains pending."
+          }
+        }
+      }
+    ],
+    "cost": {
+      "status": "unverified",
+      "monthly_usd": null,
+      "implications": "Requote every changed service, data retention, transfer and teardown retention before deployment."
+    },
+    "rollback": [
+      "Preserve the exact baseline artifact bound by before_digest.",
+      "AWS replacement/deletion effects are unverified; data restoration is not guaranteed.",
+      "Review rollback, retained data and backups per resource before creating an AWS change set."
+    ],
+    "limitations": [
+      "Local structural diff only; intrinsic functions, conditions and replacement rules are not evaluated.",
+      "This is not a live AWS change set and cannot be executed by this controller."
+    ]
+  },
+  "baseline_commit": "2da135e4c77fcbcf564f07e03cc38bc00efa1d67"
+}

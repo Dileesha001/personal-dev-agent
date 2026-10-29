@@ -12,9 +12,14 @@ the quarantined worker role has an explicit deny-all policy. These definitions
 do not enable hosted execution.
 
 T30 adds a separate [read-only AWS controller role and tools](../docs/aws-reads.md).
-Its named role requires a stack name no longer than 55 characters. It grants
+The template's named roles now require a stack name no longer than 51 characters. The read role grants
 only this stack's resource inventory and agent-account identity/funding reads;
 no Cost Explorer API or mutation permissions are enabled.
+
+T31 adds a separate [infrastructure-review controller role](../docs/infrastructure-review.md).
+Only retention updates on the stack-owned API log group are granted; the
+controller permits approved increases only. All other deployment/mutation
+operations remain unimplemented. No roles have been provisioned.
 
 The Dockerfile runs the offline mock only. From the repository root:
 

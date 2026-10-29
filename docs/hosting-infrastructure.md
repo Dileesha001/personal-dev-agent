@@ -18,6 +18,11 @@ boundaries and a seven-day API log group; see [role separation](runtime-permissi
 There are no subscriptions, domains, NAT gateways, model permissions, API
 functions or worker consumers.
 
+T31 adds a separate infrastructure-review role with scoped API log retention
+permission and a local exact-plan controller. See [review and dispatch boundaries](infrastructure-review.md).
+This does not enable stack deployment; the template's named roles now require
+a stack name of at most 51 characters.
+
 Every resource and output has an account/region condition. Outside account
 `145305170734` and `ap-southeast-2`, CloudFormation creates no resources; this is
 a defense in depth condition, not an identity verification command. A deployment
