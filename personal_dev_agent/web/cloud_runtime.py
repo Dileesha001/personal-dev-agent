@@ -1,6 +1,7 @@
 """Lambda runtime factories; importing this module makes no AWS calls."""
 import os
 import copy
+import time
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -9,6 +10,8 @@ from personal_dev_agent.config import Settings
 from personal_dev_agent.state.cloud import CloudStateStore, runtime_table
 from personal_dev_agent.web.cloud_jobs import CloudBrowserJobs, consume_job
 from personal_dev_agent.web.lambda_api import handle
+from personal_dev_agent.live.cloud_admission import admitted
+from personal_dev_agent.live.audit import emit_event
 
 
 def components(env):
@@ -20,14 +23,17 @@ def components(env):
         raise ValueError("invalid_runtime_queue")
     session = boto3.Session(region_name="ap-southeast-2")
     table = runtime_table(session, env["AGENT_STATE_TABLE"])
+    if not admitted(table):
+        raise ValueError("hosted_admission_disabled")
     service = AgentService(Settings(workspace=Path("/tmp")),
                            CloudStateStore(table, owner_id=owner))
+    service.admission = lambda: admitted(table)
     queue = session.client("sqs", region_name="ap-southeast-2", config=Config(
         connect_timeout=3, read_timeout=5, retries={"total_max_attempts": 1}))
     return service, CloudBrowserJobs(service, queue, queue_url)
 
 
-def api_handler(event, context):
+def _api_handler(event, context):
     # Reject absent gateway authorizer before creating clients or state.
     from .lambda_api import owner_claims
     config = dict(subject=os.environ["AGENT_OWNER_SUBJECT"],
@@ -72,7 +78,7 @@ def api_handler(event, context):
                   origin=os.environ["AGENT_PUBLIC_ORIGIN"], **config)
 
 
-def queue_handler(event, context):
+def _queue_handler(event, context):
     records = event.get("Records", [])
     expected = os.environ["AGENT_QUEUE_ARN"]
     if not expected.startswith("arn:aws:sqs:ap-southeast-2:145305170734:"):
@@ -81,5 +87,40 @@ def queue_handler(event, context):
             or record.get("eventSourceARN") != expected for record in records):
         raise ValueError("invalid_queue_delivery")
     service, _ = components(os.environ)
-    consume_job(service, records[0]["body"])
+    job = consume_job(service, records[0]["body"])
+    emit_event("hosted_job_result", {"job_id": job["id"], "status": job["status"],
+        "model_mode": "offline_mock", "live_model_calls": 0})
     return {"batchItemFailures": []}
+
+
+def api_handler(event, context):
+    started = time.monotonic()
+    try:
+        response = _api_handler(event, context)
+    except ValueError as failure:
+        from .api import error
+        status = 503 if str(failure) == "hosted_admission_disabled" else 400
+        result = error(status, "request_unavailable", "Request unavailable; check saved state before retrying")
+        response = {"statusCode": status, "headers": dict(result.wire_headers(secure=True)),
+                    "body": result.body.decode(), "isBase64Encoded": False}
+    except Exception as failure:
+        from .api import error
+        result = error(503, "runtime_unavailable", "Service unavailable; check saved state before retrying")
+        emit_event("hosted_api_failure", {"failure_type": type(failure).__name__})
+        response = {"statusCode": 503, "headers": dict(result.wire_headers(secure=True)),
+                    "body": result.body.decode(), "isBase64Encoded": False}
+    emit_event("hosted_api_request", {"status": response["statusCode"],
+        "wall_seconds": round(time.monotonic() - started, 6), "live_model_calls": 0})
+    return response
+
+
+def queue_handler(event, context):
+    started = time.monotonic()
+    try:
+        return _queue_handler(event, context)
+    except Exception as failure:
+        emit_event("hosted_job_failure", {"failure_type": type(failure).__name__})
+        raise RuntimeError("hosted_job_unavailable") from None
+    finally:
+        emit_event("hosted_job_resource_usage", {"wall_seconds": round(time.monotonic() - started, 6),
+            "model_mode": "offline_mock", "live_model_calls": 0})

@@ -9,10 +9,16 @@ class CloudBrowserJobs:
         self.service, self.queue, self.queue_url = service, queue, queue_url
 
     def submit(self, message, *, conversation_id=None, request_id):
+        admission = getattr(self.service, "admission", None)
+        if admission is not None and admission() is not True:
+            raise StateConflict("Hosted execution is disabled")
         job, _ = self.service.queue_browser_job(message,
             conversation_id=conversation_id, request_id=request_id)
         saved = self.service.store.get_job(job["id"])
         if saved["status"] == "queued":
+            if admission is not None and admission() is not True:
+                self.service.store.interrupt_queued(job["id"])
+                return self.service.store.get_job(job["id"])
             # A lost send response can produce duplicate messages. claim() is
             # the durable one-time execution boundary, not SQS delivery.
             self.queue.send_message(QueueUrl=self.queue_url,
@@ -40,6 +46,9 @@ def consume_job(service, body):
 
     class Cancellation:
         def is_set(self):
+            admission = getattr(service, "admission", None)
+            if admission is not None and admission() is not True:
+                return True
             current = service.store.get_job(job["id"])
             return (current["status"] not in {"queued", "running"}
                     or current["snapshot"].get("cancellation_requested", False))

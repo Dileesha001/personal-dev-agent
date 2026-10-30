@@ -1,0 +1,21 @@
+rule scoped_resources {
+    Resources.*.Condition == 'AgentEnvironment'
+}
+rule bounded_operations {
+    Resources.Role.Properties.PermissionsBoundary exists
+    Resources.Guard.Properties.Timeout == 120
+    Resources.Guard.Properties.MemorySize == 256
+    Resources.Guard.Properties.ReservedConcurrentExecutions == 1
+    Resources.GuardInvocation.Properties.MaximumRetryAttempts == 0
+    Resources.Logs.Properties.RetentionInDays == 7
+    Resources.Periodic.Properties.ScheduleExpression == 'rate(1 minute)'
+    Resources.Expiry.Properties.ScheduleExpression == 'cron(43 20 13 4 ? 2027)'
+    Resources.PeriodicPermission.Properties.SourceAccount exists
+    Resources.ExpiryPermission.Properties.SourceAccount exists
+}
+rule alarms_idle_safely {
+    Resources.ApiFailures.Properties.TreatMissingData == 'notBreaching'
+    Resources.ConsumerFailures.Properties.TreatMissingData == 'notBreaching'
+    Resources.GuardFailures.Properties.TreatMissingData == 'notBreaching'
+    Resources.DeadLetters.Properties.TreatMissingData == 'notBreaching'
+}

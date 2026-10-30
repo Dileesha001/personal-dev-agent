@@ -13,6 +13,7 @@ from personal_dev_agent.state.cloud import runtime_table
 from personal_dev_agent.worker.cloud import Ec2Lifecycle
 from personal_dev_agent.worker.cloud_journal import DynamoWorkerJournal
 from personal_dev_agent.worker.docker import _payload
+from personal_dev_agent.live.cloud_admission import admitted as runtime_admitted
 
 
 PROGRAM = '''import os, socket
@@ -37,7 +38,10 @@ def main():
     parser.add_argument("--evidence", type=Path, default=Path(".setup-temp/cloud-worker-acceptance.json"))
     parser.add_argument("--input", type=Path, help="Reviewed JSON manifest: files, operation and entrypoint")
     parser.add_argument("--cancel-after-running", action="store_true", help="Verify cancellation of an active disposable host")
+    parser.add_argument("--external-guard", action="store_true", help="Use the deployed operational guard for the cancellation drill")
     args = parser.parse_args()
+    if args.external_guard and not args.cancel_after_running:
+        raise SystemExit("External guard verification requires the cancellation drill")
     manifest = {"operation": "python", "entrypoint": "main.py", "files": {"main.py": PROGRAM}}
     if args.input is not None:
         source = args.input.read_bytes()
@@ -71,6 +75,7 @@ def main():
     s3 = session.client("s3", config=config)
     s3_reader = session.client("s3", config=read_config)
     funding = session.client("freetier", region_name="us-east-1", config=config)
+    table = runtime_table(session, "personal-dev-agent-login-State-14ZPURNP9EXQW")
 
     def admitted():
         plan = funding.get_account_plan_state()
@@ -79,11 +84,10 @@ def main():
         return (plan["accountId"] == "145305170734" and plan["accountPlanType"] == "FREE"
             and plan["accountPlanStatus"] == "ACTIVE"
             and float(plan["accountPlanRemainingCredits"]["amount"]) >= 1
-            and now + 900 < min(expiry, SHUTDOWN))
+            and now + 900 < min(expiry, SHUTDOWN) and runtime_admitted(table))
 
     if not admitted():
         raise SystemExit("Worker funding admission denied")
-    table = runtime_table(session, "personal-dev-agent-login-State-14ZPURNP9EXQW")
     journal = DynamoWorkerJournal(table, owner="b98e04b8-d061-7094-dbf3-54fd889ecf53")
     lifecycle = Ec2Lifecycle(ec2, sts, journal, template_id=outputs["TemplateId"],
         version=outputs["TemplateVersion"], stack_id=stack["StackId"], admission=admitted, reader=ec2_reader)
@@ -111,6 +115,31 @@ def main():
                 time.sleep(3)
             else:
                 raise RuntimeError("Worker did not become running before cancellation check")
+            if args.external_guard:
+                guard = session.client("lambda", config=Config(connect_timeout=3, read_timeout=125,
+                    retries={"total_max_attempts": 1}))
+                invoke_deadline = time.monotonic() + 130
+                while True:
+                    try:
+                        response = guard.invoke(FunctionName="personal-dev-agent-operations-guard",
+                            InvocationType="RequestResponse", Payload=b'{"operation":"disable"}')
+                        break
+                    except guard.exceptions.TooManyRequestsException:
+                        if time.monotonic() >= invoke_deadline:
+                            raise RuntimeError("Operational guard unavailable") from None
+                        time.sleep(3)
+                try:
+                    raw = response["Payload"].read(65537)
+                finally:
+                    response["Payload"].close()
+                if len(raw) > 65536 or response.get("FunctionError"):
+                    raise RuntimeError("Operational guard invocation failed")
+                receipt = json.loads(raw)
+                evidence["operational_guard_receipt"] = receipt
+                if (receipt.get("status") != "disabled" or receipt.get("errors")
+                        or instance_id not in receipt.get("worker_termination_requested", [])):
+                    raise RuntimeError("Operational guard did not stop the owned worker")
+                evidence["external_guard_termination_requested"] = True
             return
         deadline = time.monotonic() + 720
         next_progress = 0
@@ -160,7 +189,8 @@ def main():
             if instance_id is None:
                 instance_id = lifecycle.reconcile(job_id)
             observed = lifecycle.inspect(job_id)
-            lifecycle.cancel(job_id)
+            if not evidence.get("external_guard_termination_requested"):
+                lifecycle.cancel(job_id)
             cleanup_deadline = time.monotonic() + 90
             while time.monotonic() < cleanup_deadline:
                 if lifecycle.inspect(job_id)["State"]["Name"] == "terminated":
@@ -177,6 +207,8 @@ def main():
             if evidence.get("active_host_cancellation_requested") and evidence["cleanup_confirmed"]:
                 evidence["active_host_cancellation_verified"] = True
                 evidence["generated_code_execution_prevented"] = "not claimed; cancellation may race completion"
+                if evidence.get("external_guard_termination_requested"):
+                    evidence["external_guard_cancellation_verified"] = True
             args.evidence.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
             print(json.dumps({"job_id": job_id, "execution_verified": evidence.get("execution_verified", False),
                               "cleanup_confirmed": evidence["cleanup_confirmed"]}), flush=True)

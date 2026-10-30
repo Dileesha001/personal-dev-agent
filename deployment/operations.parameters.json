@@ -1,0 +1,14 @@
+[
+  {"ParameterKey":"ApplicationStackId","ParameterValue":"arn:aws:cloudformation:ap-southeast-2:145305170734:stack/personal-dev-agent-login/1f62f980-d423-11f1-9d9f-06ffc613c9c5"},
+  {"ParameterKey":"WorkerStackId","ParameterValue":"arn:aws:cloudformation:ap-southeast-2:145305170734:stack/personal-dev-agent-worker/f88a88d0-d465-11f1-93fd-02ffff5e6ba5"},
+  {"ParameterKey":"WorkerTemplateId","ParameterValue":"lt-0ec55857d2df01081"},
+  {"ParameterKey":"StateTable","ParameterValue":"personal-dev-agent-login-State-14ZPURNP9EXQW"},
+  {"ParameterKey":"ApiId","ParameterValue":"0s9zl8w57e"},
+  {"ParameterKey":"ApiFunctionArn","ParameterValue":"arn:aws:lambda:ap-southeast-2:145305170734:function:personal-dev-agent-login-session"},
+  {"ParameterKey":"ConsumerFunctionArn","ParameterValue":"arn:aws:lambda:ap-southeast-2:145305170734:function:personal-dev-agent-login-jobs"},
+  {"ParameterKey":"DeadLetterQueueName","ParameterValue":"personal-dev-agent-login-FailedJobs-t0t57SLz4470"},
+  {"ParameterKey":"AlertTopicArn","ParameterValue":"arn:aws:sns:ap-southeast-2:145305170734:personal-dev-agent-alerts-OperationalAlerts-ZgST5Elwiv1F"},
+  {"ParameterKey":"CodeBucket","ParameterValue":"personal-dev-agent-artifacts-runtimepackages-nckfokdcbyvv"},
+  {"ParameterKey":"CodeKey","ParameterValue":"runtime/d6d401da5d8f749efd4729b469e895c44e75b3b187b5fbab08bd0c495f9d2133.zip"},
+  {"ParameterKey":"CodeVersion","ParameterValue":"fa3rYYOtATHpZlxo6TlmKi_6Wfe3RSwe"}
+]

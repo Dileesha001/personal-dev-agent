@@ -10,6 +10,7 @@ from personal_dev_agent.agent.service import AgentService
 from personal_dev_agent.config import Settings
 from personal_dev_agent.state.cloud import CloudStateStore, runtime_table
 from personal_dev_agent.web.cloud_jobs import CloudBrowserJobs
+from personal_dev_agent.live.cloud_admission import admitted
 
 
 def main():
@@ -36,6 +37,8 @@ def main():
         aws_secret_access_key=credentials["SecretAccessKey"],
         aws_session_token=credentials["SessionToken"])
     table = runtime_table(session, args.table)
+    if not admitted(table):
+        raise SystemExit("Hosted execution admission denied")
     store = CloudStateStore(table, owner_id=args.owner_subject)
     service = AgentService(Settings(workspace=Path.cwd()), store)
     queue = session.client("sqs", config=Config(connect_timeout=3, read_timeout=5,

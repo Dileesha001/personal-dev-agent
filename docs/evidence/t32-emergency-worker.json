@@ -1,0 +1,41 @@
+{
+  "job_id": "cf3644ee81324f56b234f34067071e8a",
+  "payload_sha256": "0742df4da243ebd7a1c60d0c9bdce12cad1de9d73761cd4d91faab63ec32af6a",
+  "mode": "isolated_cloud",
+  "stack_id": "arn:aws:cloudformation:ap-southeast-2:145305170734:stack/personal-dev-agent-worker/f88a88d0-d465-11f1-93fd-02ffff5e6ba5",
+  "template_id": "lt-0ec55857d2df01081",
+  "template_version": "2",
+  "rehearsal_allowance_usd": 1,
+  "cleanup_confirmed": true,
+  "instance_id": "i-081241d6760d42468",
+  "active_host_cancellation_requested": true,
+  "operational_guard_receipt": {
+    "status": "disabled",
+    "reason": "owner_emergency",
+    "function_receipt": {
+      "status": "admission_disabled",
+      "receipts": [
+        {
+          "function": "arn:aws:lambda:ap-southeast-2:145305170734:function:personal-dev-agent-login-session",
+          "reserved_concurrency": 0
+        },
+        {
+          "function": "arn:aws:lambda:ap-southeast-2:145305170734:function:personal-dev-agent-login-jobs",
+          "reserved_concurrency": 0
+        }
+      ],
+      "active_executions_terminated": false,
+      "resources_deleted": false
+    },
+    "worker_termination_requested": [
+      "i-081241d6760d42468"
+    ],
+    "worker_cleanup_confirmed": false,
+    "errors": [],
+    "retained_data_deleted": false
+  },
+  "external_guard_termination_requested": true,
+  "active_host_cancellation_verified": true,
+  "generated_code_execution_prevented": "not claimed; cancellation may race completion",
+  "external_guard_cancellation_verified": true
+}

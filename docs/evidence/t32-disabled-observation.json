@@ -1,0 +1,9 @@
+{
+  "admission_enabled": false,
+  "generation": 2,
+  "reserved_concurrency": {
+    "personal-dev-agent-login-session": 0,
+    "personal-dev-agent-login-jobs": 0
+  },
+  "direct_owner_invocation_blocked": true
+}

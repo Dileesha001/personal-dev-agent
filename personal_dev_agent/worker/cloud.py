@@ -68,6 +68,9 @@ class Ec2Lifecycle:
             raise CloudWorkerError("worker_launch_uncertain")
         instance_id = instances[0]["InstanceId"]
         self.journal.launched(job_id, instance_id)
+        if self.admission() is not True:
+            self.cancel(job_id)
+            raise CloudWorkerError("worker_admission_revoked_after_launch")
         return instance_id
 
     def reconcile(self, job_id):

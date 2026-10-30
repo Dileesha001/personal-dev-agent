@@ -34,7 +34,10 @@ def template():
         "Reference-only delivery; durable claim prevents replay.", True)
     add("ConsumerLogs", "AWS::Logs::LogGroup", {"LogGroupName": sub("/aws/lambda/${AWS::StackName}-jobs"),
         "RetentionInDays": 7}, "Bounded consumer runtime logs.", True)
-    common = [{"Effect": "Allow", "Action": ["dynamodb:GetItem", "dynamodb:PutItem"], "Resource": attr("State", "Arn")},
+    common = [{"Sid": "ReadOwnerStateAndAdmission", "Effect": "Allow", "Action": "dynamodb:GetItem", "Resource": attr("State", "Arn"),
+        "Condition": {"ForAllValues:StringEquals": {"dynamodb:LeadingKeys": [sub("owner#${OwnerSubject}"), "control#runtime"]}, "Null": {"dynamodb:LeadingKeys": "false"}}},
+        {"Sid": "WriteOwnerState", "Effect": "Allow", "Action": "dynamodb:PutItem", "Resource": attr("State", "Arn"),
+         "Condition": {"ForAllValues:StringEquals": {"dynamodb:LeadingKeys": [sub("owner#${OwnerSubject}")]}, "Null": {"dynamodb:LeadingKeys": "false"}}},
         {"Effect": "Allow", "Action": "sts:GetCallerIdentity", "Resource": "*"}]
     api_statements = copy.deepcopy(resources["Boundary"]["Properties"]["PolicyDocument"]["Statement"])
     api_statements.extend(common + [{"Effect": "Allow", "Action": "sqs:SendMessage", "Resource": attr("Jobs", "Arn")}])
@@ -55,10 +58,12 @@ def template():
     code = {"S3Bucket": ref("CodeBucket"), "S3Key": ref("CodeKey"), "S3ObjectVersion": ref("CodeVersion")}
     session = resources["Session"]["Properties"]
     session.update(Runtime="python3.14", Handler="personal_dev_agent.web.cloud_runtime.api_handler", Code=code,
-                   Environment={"Variables": environment}, Timeout=25, MemorySize=256)
+                   Environment={"Variables": environment}, Timeout=25, MemorySize=256,
+                   Tags=[{"Key": "AgentStackId", "Value": ref("AWS::StackId")}])
     add("Consumer", "AWS::Lambda::Function", {"FunctionName": sub("${AWS::StackName}-jobs"), "Runtime": "python3.14",
         "Handler": "personal_dev_agent.web.cloud_runtime.queue_handler", "Role": attr("ConsumerRole", "Arn"),
-        "Code": code, "Environment": {"Variables": environment}, "Timeout": 300, "MemorySize": 256},
+        "Code": code, "Environment": {"Variables": environment}, "Timeout": 300, "MemorySize": 256,
+        "Tags": [{"Key": "AgentStackId", "Value": ref("AWS::StackId")}]},
         "Run accepted offline jobs during the SQS invocation, never after the API response.")
     add("Delivery", "AWS::Lambda::EventSourceMapping", {"FunctionName": ref("Consumer"), "EventSourceArn": attr("Jobs", "Arn"),
         "BatchSize": 1, "FunctionResponseTypes": ["ReportBatchItemFailures"], "ScalingConfig": {"MaximumConcurrency": 2}},
@@ -72,6 +77,10 @@ def template():
     resources["Distribution"]["Properties"]["DistributionConfig"]["CacheBehaviors"][0]["AllowedMethods"] = ["GET", "HEAD", "OPTIONS", "PUT", "PATCH", "POST", "DELETE"]
     for name, value in {"StateTable": ref("State"), "QueueUrl": ref("Jobs"), "QueueArn": attr("Jobs", "Arn")}.items():
         doc["Outputs"][name] = {"Condition": "AgentEnvironment", "Value": value}
+    add("ApiAccessLogs", "AWS::Logs::LogGroup", {"RetentionInDays": 7},
+        "Redacted gateway request ID/route/status telemetry; no tokens, bodies or source IPs.", True)
+    resources["Stage"]["Properties"]["AccessLogSettings"] = {"DestinationArn": attr("ApiAccessLogs", "Arn"),
+        "Format": '{"request_id":"$context.requestId","route":"$context.routeKey","status":"$context.status"}'}
     doc["Description"] = "Owner-only saved offline browser jobs with durable state and bounded queue execution."
     return doc
 

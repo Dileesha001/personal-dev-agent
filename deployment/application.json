@@ -511,16 +511,50 @@
               }
             },
             {
+              "Sid": "ReadOwnerStateAndAdmission",
               "Effect": "Allow",
-              "Action": [
-                "dynamodb:GetItem",
-                "dynamodb:PutItem"
-              ],
+              "Action": "dynamodb:GetItem",
               "Resource": {
                 "Fn::GetAtt": [
                   "State",
                   "Arn"
                 ]
+              },
+              "Condition": {
+                "ForAllValues:StringEquals": {
+                  "dynamodb:LeadingKeys": [
+                    {
+                      "Fn::Sub": "owner#${OwnerSubject}"
+                    },
+                    "control#runtime"
+                  ]
+                },
+                "Null": {
+                  "dynamodb:LeadingKeys": "false"
+                }
+              }
+            },
+            {
+              "Sid": "WriteOwnerState",
+              "Effect": "Allow",
+              "Action": "dynamodb:PutItem",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "State",
+                  "Arn"
+                ]
+              },
+              "Condition": {
+                "ForAllValues:StringEquals": {
+                  "dynamodb:LeadingKeys": [
+                    {
+                      "Fn::Sub": "owner#${OwnerSubject}"
+                    }
+                  ]
+                },
+                "Null": {
+                  "dynamodb:LeadingKeys": "false"
+                }
               }
             },
             {
@@ -590,16 +624,50 @@
                   }
                 },
                 {
+                  "Sid": "ReadOwnerStateAndAdmission",
                   "Effect": "Allow",
-                  "Action": [
-                    "dynamodb:GetItem",
-                    "dynamodb:PutItem"
-                  ],
+                  "Action": "dynamodb:GetItem",
                   "Resource": {
                     "Fn::GetAtt": [
                       "State",
                       "Arn"
                     ]
+                  },
+                  "Condition": {
+                    "ForAllValues:StringEquals": {
+                      "dynamodb:LeadingKeys": [
+                        {
+                          "Fn::Sub": "owner#${OwnerSubject}"
+                        },
+                        "control#runtime"
+                      ]
+                    },
+                    "Null": {
+                      "dynamodb:LeadingKeys": "false"
+                    }
+                  }
+                },
+                {
+                  "Sid": "WriteOwnerState",
+                  "Effect": "Allow",
+                  "Action": "dynamodb:PutItem",
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "State",
+                      "Arn"
+                    ]
+                  },
+                  "Condition": {
+                    "ForAllValues:StringEquals": {
+                      "dynamodb:LeadingKeys": [
+                        {
+                          "Fn::Sub": "owner#${OwnerSubject}"
+                        }
+                      ]
+                    },
+                    "Null": {
+                      "dynamodb:LeadingKeys": "false"
+                    }
                   }
                 },
                 {
@@ -690,7 +758,15 @@
           "S3ObjectVersion": {
             "Ref": "CodeVersion"
           }
-        }
+        },
+        "Tags": [
+          {
+            "Key": "AgentStackId",
+            "Value": {
+              "Ref": "AWS::StackId"
+            }
+          }
+        ]
       },
       "Metadata": {
         "com.aws.cloudformation.Context": {
@@ -803,6 +879,15 @@
         "DefaultRouteSettings": {
           "ThrottlingBurstLimit": 5,
           "ThrottlingRateLimit": 1
+        },
+        "AccessLogSettings": {
+          "DestinationArn": {
+            "Fn::GetAtt": [
+              "ApiAccessLogs",
+              "Arn"
+            ]
+          },
+          "Format": "{\"request_id\":\"$context.requestId\",\"route\":\"$context.routeKey\",\"status\":\"$context.status\"}"
         }
       },
       "Metadata": {
@@ -959,16 +1044,50 @@
           "Version": "2012-10-17",
           "Statement": [
             {
+              "Sid": "ReadOwnerStateAndAdmission",
               "Effect": "Allow",
-              "Action": [
-                "dynamodb:GetItem",
-                "dynamodb:PutItem"
-              ],
+              "Action": "dynamodb:GetItem",
               "Resource": {
                 "Fn::GetAtt": [
                   "State",
                   "Arn"
                 ]
+              },
+              "Condition": {
+                "ForAllValues:StringEquals": {
+                  "dynamodb:LeadingKeys": [
+                    {
+                      "Fn::Sub": "owner#${OwnerSubject}"
+                    },
+                    "control#runtime"
+                  ]
+                },
+                "Null": {
+                  "dynamodb:LeadingKeys": "false"
+                }
+              }
+            },
+            {
+              "Sid": "WriteOwnerState",
+              "Effect": "Allow",
+              "Action": "dynamodb:PutItem",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "State",
+                  "Arn"
+                ]
+              },
+              "Condition": {
+                "ForAllValues:StringEquals": {
+                  "dynamodb:LeadingKeys": [
+                    {
+                      "Fn::Sub": "owner#${OwnerSubject}"
+                    }
+                  ]
+                },
+                "Null": {
+                  "dynamodb:LeadingKeys": "false"
+                }
               }
             },
             {
@@ -1043,16 +1162,50 @@
               "Version": "2012-10-17",
               "Statement": [
                 {
+                  "Sid": "ReadOwnerStateAndAdmission",
                   "Effect": "Allow",
-                  "Action": [
-                    "dynamodb:GetItem",
-                    "dynamodb:PutItem"
-                  ],
+                  "Action": "dynamodb:GetItem",
                   "Resource": {
                     "Fn::GetAtt": [
                       "State",
                       "Arn"
                     ]
+                  },
+                  "Condition": {
+                    "ForAllValues:StringEquals": {
+                      "dynamodb:LeadingKeys": [
+                        {
+                          "Fn::Sub": "owner#${OwnerSubject}"
+                        },
+                        "control#runtime"
+                      ]
+                    },
+                    "Null": {
+                      "dynamodb:LeadingKeys": "false"
+                    }
+                  }
+                },
+                {
+                  "Sid": "WriteOwnerState",
+                  "Effect": "Allow",
+                  "Action": "dynamodb:PutItem",
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "State",
+                      "Arn"
+                    ]
+                  },
+                  "Condition": {
+                    "ForAllValues:StringEquals": {
+                      "dynamodb:LeadingKeys": [
+                        {
+                          "Fn::Sub": "owner#${OwnerSubject}"
+                        }
+                      ]
+                    },
+                    "Null": {
+                      "dynamodb:LeadingKeys": "false"
+                    }
                   }
                 },
                 {
@@ -1161,7 +1314,15 @@
           }
         },
         "Timeout": 300,
-        "MemorySize": 256
+        "MemorySize": 256,
+        "Tags": [
+          {
+            "Key": "AgentStackId",
+            "Value": {
+              "Ref": "AWS::StackId"
+            }
+          }
+        ]
       },
       "Metadata": {
         "com.aws.cloudformation.Context": {
@@ -1258,6 +1419,24 @@
           "mutable": "review-required"
         }
       }
+    },
+    "ApiAccessLogs": {
+      "Type": "AWS::Logs::LogGroup",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "RetentionInDays": 7
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Redacted gateway request ID/route/status telemetry; no tokens, bodies or source IPs.",
+          "must": [
+            "Agent account only; offline browser jobs only"
+          ],
+          "mutable": "review-required"
+        }
+      },
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain"
     }
   },
   "Outputs": {

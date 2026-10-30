@@ -21,7 +21,7 @@ class CloudRuntimeTests(unittest.TestCase):
     def test_foreign_queue_never_constructs_cloud_clients(self):
         with patch.dict(os.environ, CONFIG), patch(
                 "personal_dev_agent.web.cloud_runtime.components") as factory:
-            with self.assertRaises(ValueError):
+            with self.assertRaises(RuntimeError):
                 queue_handler({"Records": [{"eventSource": "aws:sqs",
                     "eventSourceARN": "arn:aws:sqs:ap-southeast-2:000000000000:jobs"}]}, None)
             factory.assert_not_called()
@@ -29,6 +29,6 @@ class CloudRuntimeTests(unittest.TestCase):
     def test_batch_size_is_one_to_bound_execution_and_recovery(self):
         with patch.dict(os.environ, CONFIG), patch(
                 "personal_dev_agent.web.cloud_runtime.components") as factory:
-            with self.assertRaises(ValueError):
+            with self.assertRaises(RuntimeError):
                 queue_handler({"Records": []}, None)
             factory.assert_not_called()

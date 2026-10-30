@@ -1,0 +1,862 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "Scoped funding/expiry/emergency controls and operational failure alerts.",
+  "Metadata": {
+    "AWSToolsMetrics": {
+      "AWSAgentToolkit": "aws-cloudformation@3"
+    }
+  },
+  "Parameters": {
+    "ApplicationStackId": {
+      "Type": "String",
+      "AllowedPattern": "arn:aws:cloudformation:ap-southeast-2:145305170734:stack/[A-Za-z0-9-]+/[A-Za-z0-9-]+"
+    },
+    "WorkerStackId": {
+      "Type": "String",
+      "AllowedPattern": "arn:aws:cloudformation:ap-southeast-2:145305170734:stack/[A-Za-z0-9-]+/[A-Za-z0-9-]+"
+    },
+    "WorkerTemplateId": {
+      "Type": "String",
+      "AllowedPattern": "lt-[a-f0-9]{8,32}"
+    },
+    "StateTable": {
+      "Type": "String",
+      "AllowedPattern": "[A-Za-z0-9_.-]{3,255}"
+    },
+    "ApiId": {
+      "Type": "String",
+      "AllowedPattern": "[a-z0-9]{1,32}"
+    },
+    "ApiFunctionArn": {
+      "Type": "String",
+      "AllowedPattern": "arn:aws:lambda:ap-southeast-2:145305170734:function:[A-Za-z0-9_-]+"
+    },
+    "ConsumerFunctionArn": {
+      "Type": "String",
+      "AllowedPattern": "arn:aws:lambda:ap-southeast-2:145305170734:function:[A-Za-z0-9_-]+"
+    },
+    "DeadLetterQueueName": {
+      "Type": "String",
+      "AllowedPattern": "[A-Za-z0-9_-]{1,80}"
+    },
+    "AlertTopicArn": {
+      "Type": "String",
+      "AllowedPattern": "arn:aws:sns:ap-southeast-2:145305170734:[A-Za-z0-9_-]+"
+    },
+    "CodeBucket": {
+      "Type": "String",
+      "AllowedPattern": "[a-z0-9.-]{3,63}"
+    },
+    "CodeKey": {
+      "Type": "String",
+      "AllowedPattern": "runtime/[a-f0-9]{64}\\.zip"
+    },
+    "CodeVersion": {
+      "Type": "String",
+      "AllowedPattern": "[A-Za-z0-9_./+=-]{1,1024}"
+    }
+  },
+  "Conditions": {
+    "AgentEnvironment": {
+      "Fn::And": [
+        {
+          "Fn::Equals": [
+            {
+              "Ref": "AWS::AccountId"
+            },
+            "145305170734"
+          ]
+        },
+        {
+          "Fn::Equals": [
+            {
+              "Ref": "AWS::Region"
+            },
+            "ap-southeast-2"
+          ]
+        }
+      ]
+    }
+  },
+  "Resources": {
+    "Logs": {
+      "Type": "AWS::Logs::LogGroup",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "LogGroupName": {
+          "Fn::Sub": "/aws/lambda/${AWS::StackName}-guard"
+        },
+        "RetentionInDays": 7
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Redacted control decisions and resource/action receipts.",
+          "mutable": "review-required",
+          "must": [
+            "Only reviewed agent resources; never enable execution or delete owner data"
+          ]
+        }
+      },
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain"
+    },
+    "Boundary": {
+      "Type": "AWS::IAM::ManagedPolicy",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "PolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
+              "Resource": {
+                "Fn::GetAtt": [
+                  "Logs",
+                  "Arn"
+                ]
+              }
+            },
+            {
+              "Effect": "Allow",
+              "Action": "sts:GetCallerIdentity",
+              "Resource": "*"
+            },
+            {
+              "Effect": "Allow",
+              "Action": "freetier:GetAccountPlanState",
+              "Resource": "*",
+              "Condition": {
+                "StringEquals": {
+                  "aws:RequestedRegion": "us-east-1"
+                }
+              }
+            },
+            {
+              "Effect": "Allow",
+              "Action": [
+                "dynamodb:GetItem",
+                "dynamodb:PutItem",
+                "dynamodb:UpdateItem"
+              ],
+              "Resource": {
+                "Fn::Sub": "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${StateTable}"
+              },
+              "Condition": {
+                "ForAllValues:StringEquals": {
+                  "dynamodb:LeadingKeys": [
+                    "control#runtime"
+                  ]
+                },
+                "Null": {
+                  "dynamodb:LeadingKeys": "false"
+                }
+              }
+            },
+            {
+              "Effect": "Allow",
+              "Action": [
+                "lambda:ListTags",
+                "lambda:PutFunctionConcurrency",
+                "lambda:GetFunctionConcurrency"
+              ],
+              "Resource": [
+                {
+                  "Ref": "ApiFunctionArn"
+                },
+                {
+                  "Ref": "ConsumerFunctionArn"
+                }
+              ]
+            },
+            {
+              "Effect": "Allow",
+              "Action": "ec2:DescribeInstances",
+              "Resource": "*",
+              "Condition": {
+                "StringEquals": {
+                  "aws:RequestedRegion": "ap-southeast-2"
+                }
+              }
+            },
+            {
+              "Effect": "Allow",
+              "Action": "ec2:TerminateInstances",
+              "Resource": {
+                "Fn::Sub": "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:instance/*"
+              },
+              "Condition": {
+                "StringEquals": {
+                  "ec2:ResourceTag/AgentStackId": {
+                    "Ref": "WorkerStackId"
+                  },
+                  "aws:RequestedRegion": "ap-southeast-2"
+                },
+                "Null": {
+                  "ec2:ResourceTag/AgentJobId": "false"
+                }
+              }
+            },
+            {
+              "Effect": "Allow",
+              "Action": "sns:Publish",
+              "Resource": {
+                "Ref": "AlertTopicArn"
+              }
+            }
+          ]
+        }
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "No launch, IAM, model, artifact-data or general account mutation permissions.",
+          "mutable": "review-required",
+          "must": [
+            "Only reviewed agent resources; never enable execution or delete owner data"
+          ]
+        }
+      }
+    },
+    "Role": {
+      "Type": "AWS::IAM::Role",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Action": "sts:AssumeRole",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              }
+            }
+          ]
+        },
+        "PermissionsBoundary": {
+          "Ref": "Boundary"
+        },
+        "Policies": [
+          {
+            "PolicyName": "OperationalControls",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "logs:CreateLogStream",
+                    "logs:PutLogEvents"
+                  ],
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "Logs",
+                      "Arn"
+                    ]
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "sts:GetCallerIdentity",
+                  "Resource": "*"
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "freetier:GetAccountPlanState",
+                  "Resource": "*",
+                  "Condition": {
+                    "StringEquals": {
+                      "aws:RequestedRegion": "us-east-1"
+                    }
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "dynamodb:GetItem",
+                    "dynamodb:PutItem",
+                    "dynamodb:UpdateItem"
+                  ],
+                  "Resource": {
+                    "Fn::Sub": "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${StateTable}"
+                  },
+                  "Condition": {
+                    "ForAllValues:StringEquals": {
+                      "dynamodb:LeadingKeys": [
+                        "control#runtime"
+                      ]
+                    },
+                    "Null": {
+                      "dynamodb:LeadingKeys": "false"
+                    }
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "lambda:ListTags",
+                    "lambda:PutFunctionConcurrency",
+                    "lambda:GetFunctionConcurrency"
+                  ],
+                  "Resource": [
+                    {
+                      "Ref": "ApiFunctionArn"
+                    },
+                    {
+                      "Ref": "ConsumerFunctionArn"
+                    }
+                  ]
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "ec2:DescribeInstances",
+                  "Resource": "*",
+                  "Condition": {
+                    "StringEquals": {
+                      "aws:RequestedRegion": "ap-southeast-2"
+                    }
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "ec2:TerminateInstances",
+                  "Resource": {
+                    "Fn::Sub": "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:instance/*"
+                  },
+                  "Condition": {
+                    "StringEquals": {
+                      "ec2:ResourceTag/AgentStackId": {
+                        "Ref": "WorkerStackId"
+                      },
+                      "aws:RequestedRegion": "ap-southeast-2"
+                    },
+                    "Null": {
+                      "ec2:ResourceTag/AgentJobId": "false"
+                    }
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "sns:Publish",
+                  "Resource": {
+                    "Ref": "AlertTopicArn"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Dedicated guard identity; cannot write conversation/job partitions or enable model access.",
+          "mutable": "review-required",
+          "must": [
+            "Only reviewed agent resources; never enable execution or delete owner data"
+          ]
+        }
+      }
+    },
+    "Guard": {
+      "Type": "AWS::Lambda::Function",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "FunctionName": {
+          "Fn::Sub": "${AWS::StackName}-guard"
+        },
+        "Runtime": "python3.14",
+        "Handler": "personal_dev_agent.live.operations.handler",
+        "Role": {
+          "Fn::GetAtt": [
+            "Role",
+            "Arn"
+          ]
+        },
+        "Timeout": 120,
+        "MemorySize": 256,
+        "ReservedConcurrentExecutions": 1,
+        "Code": {
+          "S3Bucket": {
+            "Ref": "CodeBucket"
+          },
+          "S3Key": {
+            "Ref": "CodeKey"
+          },
+          "S3ObjectVersion": {
+            "Ref": "CodeVersion"
+          }
+        },
+        "Environment": {
+          "Variables": {
+            "STATE_TABLE": {
+              "Ref": "StateTable"
+            },
+            "APPLICATION_STACK_ID": {
+              "Ref": "ApplicationStackId"
+            },
+            "WORKER_STACK_ID": {
+              "Ref": "WorkerStackId"
+            },
+            "WORKER_TEMPLATE_ID": {
+              "Ref": "WorkerTemplateId"
+            },
+            "ALERT_TOPIC_ARN": {
+              "Ref": "AlertTopicArn"
+            },
+            "FUNCTION_ARNS_JSON": {
+              "Fn::Sub": "[\"${ApiFunctionArn}\",\"${ConsumerFunctionArn}\"]"
+            }
+          }
+        }
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Check current funding, refresh existing admission, or disable exact owned controllers and workers.",
+          "mutable": "review-required",
+          "must": [
+            "Only reviewed agent resources; never enable execution or delete owner data"
+          ]
+        }
+      }
+    },
+    "GuardInvocation": {
+      "Type": "AWS::Lambda::EventInvokeConfig",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "FunctionName": {
+          "Ref": "Guard"
+        },
+        "Qualifier": "$LATEST",
+        "MaximumRetryAttempts": 0,
+        "MaximumEventAgeInSeconds": 60
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Bound queued control events; the next periodic check is the recovery path.",
+          "mutable": "review-required",
+          "must": [
+            "Only reviewed agent resources; never enable execution or delete owner data"
+          ]
+        }
+      }
+    },
+    "Periodic": {
+      "Type": "AWS::Events::Rule",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "ScheduleExpression": "rate(1 minute)",
+        "State": "ENABLED",
+        "Targets": [
+          {
+            "Id": "Guard",
+            "Arn": {
+              "Fn::GetAtt": [
+                "Guard",
+                "Arn"
+              ]
+            },
+            "Input": "{\"operation\": \"check\"}",
+            "RetryPolicy": {
+              "MaximumRetryAttempts": 0,
+              "MaximumEventAgeInSeconds": 60
+            }
+          }
+        ]
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Minute funding checks and a fixed expiry stop thirty seconds before the hard deadline.",
+          "mutable": "review-required",
+          "must": [
+            "Only reviewed agent resources; never enable execution or delete owner data"
+          ]
+        }
+      }
+    },
+    "PeriodicPermission": {
+      "Type": "AWS::Lambda::Permission",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "FunctionName": {
+          "Ref": "Guard"
+        },
+        "Action": "lambda:InvokeFunction",
+        "Principal": "events.amazonaws.com",
+        "SourceAccount": {
+          "Ref": "AWS::AccountId"
+        },
+        "SourceArn": {
+          "Fn::GetAtt": [
+            "Periodic",
+            "Arn"
+          ]
+        }
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Only this account's exact scheduled rule may invoke the guard through EventBridge.",
+          "mutable": "review-required",
+          "must": [
+            "Only reviewed agent resources; never enable execution or delete owner data"
+          ]
+        }
+      }
+    },
+    "Expiry": {
+      "Type": "AWS::Events::Rule",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "ScheduleExpression": "cron(43 20 13 4 ? 2027)",
+        "State": "ENABLED",
+        "Targets": [
+          {
+            "Id": "Guard",
+            "Arn": {
+              "Fn::GetAtt": [
+                "Guard",
+                "Arn"
+              ]
+            },
+            "Input": "{\"operation\": \"expiry\"}",
+            "RetryPolicy": {
+              "MaximumRetryAttempts": 0,
+              "MaximumEventAgeInSeconds": 60
+            }
+          }
+        ]
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Minute funding checks and a fixed expiry stop thirty seconds before the hard deadline.",
+          "mutable": "review-required",
+          "must": [
+            "Only reviewed agent resources; never enable execution or delete owner data"
+          ]
+        }
+      }
+    },
+    "ExpiryPermission": {
+      "Type": "AWS::Lambda::Permission",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "FunctionName": {
+          "Ref": "Guard"
+        },
+        "Action": "lambda:InvokeFunction",
+        "Principal": "events.amazonaws.com",
+        "SourceAccount": {
+          "Ref": "AWS::AccountId"
+        },
+        "SourceArn": {
+          "Fn::GetAtt": [
+            "Expiry",
+            "Arn"
+          ]
+        }
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Only this account's exact scheduled rule may invoke the guard through EventBridge.",
+          "mutable": "review-required",
+          "must": [
+            "Only reviewed agent resources; never enable execution or delete owner data"
+          ]
+        }
+      }
+    },
+    "ApiFailures": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "Namespace": "AWS/ApiGateway",
+        "MetricName": "5xx",
+        "Statistic": "Sum",
+        "Period": 60,
+        "EvaluationPeriods": 1,
+        "Threshold": 1,
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "TreatMissingData": "notBreaching",
+        "Dimensions": [
+          {
+            "Name": "ApiId",
+            "Value": {
+              "Ref": "ApiId"
+            }
+          }
+        ],
+        "AlarmActions": [
+          {
+            "Ref": "AlertTopicArn"
+          }
+        ]
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Owner notification for observed failures; missing idle metrics do not alarm.",
+          "mutable": "review-required",
+          "must": [
+            "Only reviewed agent resources; never enable execution or delete owner data"
+          ]
+        }
+      }
+    },
+    "ConsumerFailures": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "Namespace": "AWS/Lambda",
+        "MetricName": "Errors",
+        "Statistic": "Sum",
+        "Period": 60,
+        "EvaluationPeriods": 1,
+        "Threshold": 1,
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "TreatMissingData": "notBreaching",
+        "Dimensions": [
+          {
+            "Name": "FunctionName",
+            "Value": {
+              "Fn::Select": [
+                6,
+                {
+                  "Fn::Split": [
+                    ":",
+                    {
+                      "Ref": "ConsumerFunctionArn"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "AlarmActions": [
+          {
+            "Ref": "AlertTopicArn"
+          }
+        ]
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Owner notification for observed failures; missing idle metrics do not alarm.",
+          "mutable": "review-required",
+          "must": [
+            "Only reviewed agent resources; never enable execution or delete owner data"
+          ]
+        }
+      }
+    },
+    "GuardFailures": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "Namespace": "AWS/Lambda",
+        "MetricName": "Errors",
+        "Statistic": "Sum",
+        "Period": 60,
+        "EvaluationPeriods": 1,
+        "Threshold": 1,
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "TreatMissingData": "notBreaching",
+        "Dimensions": [
+          {
+            "Name": "FunctionName",
+            "Value": {
+              "Ref": "Guard"
+            }
+          }
+        ],
+        "AlarmActions": [
+          {
+            "Ref": "AlertTopicArn"
+          }
+        ]
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Owner notification for observed failures; missing idle metrics do not alarm.",
+          "mutable": "review-required",
+          "must": [
+            "Only reviewed agent resources; never enable execution or delete owner data"
+          ]
+        }
+      }
+    },
+    "DeadLetters": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "Namespace": "AWS/SQS",
+        "MetricName": "ApproximateNumberOfMessagesVisible",
+        "Statistic": "Maximum",
+        "Period": 60,
+        "EvaluationPeriods": 1,
+        "Threshold": 1,
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "TreatMissingData": "notBreaching",
+        "Dimensions": [
+          {
+            "Name": "QueueName",
+            "Value": {
+              "Ref": "DeadLetterQueueName"
+            }
+          }
+        ],
+        "AlarmActions": [
+          {
+            "Ref": "AlertTopicArn"
+          }
+        ]
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Owner notification for observed failures; missing idle metrics do not alarm.",
+          "mutable": "review-required",
+          "must": [
+            "Only reviewed agent resources; never enable execution or delete owner data"
+          ]
+        }
+      }
+    },
+    "AlarmTopicPolicy": {
+      "Type": "AWS::SNS::TopicPolicy",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "Topics": [
+          {
+            "Ref": "AlertTopicArn"
+          }
+        ],
+        "PolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Sid": "OwnerTopicAdministration",
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": {
+                  "Fn::Sub": "arn:aws:iam::${AWS::AccountId}:root"
+                }
+              },
+              "Action": [
+                "SNS:GetTopicAttributes",
+                "SNS:SetTopicAttributes",
+                "SNS:AddPermission",
+                "SNS:RemovePermission",
+                "SNS:DeleteTopic",
+                "SNS:Subscribe",
+                "SNS:ListSubscriptionsByTopic",
+                "SNS:Publish"
+              ],
+              "Resource": {
+                "Ref": "AlertTopicArn"
+              }
+            },
+            {
+              "Sid": "OwnedCloudWatchAlarms",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "cloudwatch.amazonaws.com"
+              },
+              "Action": "SNS:Publish",
+              "Resource": {
+                "Ref": "AlertTopicArn"
+              },
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": {
+                    "Ref": "AWS::AccountId"
+                  }
+                },
+                "ArnEquals": {
+                  "aws:SourceArn": [
+                    {
+                      "Fn::GetAtt": [
+                        "ApiFailures",
+                        "Arn"
+                      ]
+                    },
+                    {
+                      "Fn::GetAtt": [
+                        "ConsumerFailures",
+                        "Arn"
+                      ]
+                    },
+                    {
+                      "Fn::GetAtt": [
+                        "GuardFailures",
+                        "Arn"
+                      ]
+                    },
+                    {
+                      "Fn::GetAtt": [
+                        "DeadLetters",
+                        "Arn"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Only the four owned alarms may publish as CloudWatch; existing owner IAM delegation remains.",
+          "mutable": "review-required",
+          "must": [
+            "Only reviewed agent resources; never enable execution or delete owner data"
+          ]
+        }
+      }
+    }
+  },
+  "Outputs": {
+    "GuardFunction": {
+      "Condition": "AgentEnvironment",
+      "Value": {
+        "Ref": "Guard"
+      }
+    },
+    "PeriodicRule": {
+      "Condition": "AgentEnvironment",
+      "Value": {
+        "Ref": "Periodic"
+      }
+    },
+    "ExpiryRule": {
+      "Condition": "AgentEnvironment",
+      "Value": {
+        "Ref": "Expiry"
+      }
+    },
+    "ApiAlarm": {
+      "Condition": "AgentEnvironment",
+      "Value": {
+        "Ref": "ApiFailures"
+      }
+    },
+    "ConsumerAlarm": {
+      "Condition": "AgentEnvironment",
+      "Value": {
+        "Ref": "ConsumerFailures"
+      }
+    },
+    "GuardAlarm": {
+      "Condition": "AgentEnvironment",
+      "Value": {
+        "Ref": "GuardFailures"
+      }
+    },
+    "DeadLetterAlarm": {
+      "Condition": "AgentEnvironment",
+      "Value": {
+        "Ref": "DeadLetters"
+      }
+    }
+  }
+}

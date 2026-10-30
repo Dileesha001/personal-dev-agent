@@ -24,3 +24,12 @@ class ApplicationDeploymentTests(unittest.TestCase):
                 actions = [actions] if isinstance(actions, str) else actions
                 for action in actions:
                     self.assertNotIn(action.split(":")[0], {"bedrock", "iam", "ec2", "ecs", "secretsmanager"})
+
+    def test_runtime_cannot_write_shared_admission(self):
+        resources = template()["Resources"]
+        for name in ("Boundary", "ConsumerBoundary"):
+            statements = resources[name]["Properties"]["PolicyDocument"]["Statement"]
+            writes = next(statement for statement in statements if statement.get("Sid") == "WriteOwnerState")
+            self.assertEqual(writes["Condition"]["ForAllValues:StringEquals"]["dynamodb:LeadingKeys"],
+                             [{"Fn::Sub": "owner#${OwnerSubject}"}])
+            self.assertEqual(writes["Condition"]["Null"], {"dynamodb:LeadingKeys": "false"})
