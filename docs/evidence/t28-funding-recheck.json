@@ -1,0 +1,12 @@
+{
+  "date": "2026-10-30",
+  "account": "145305170734",
+  "profile": "personal-dev-agent-setup",
+  "plan": "FREE",
+  "status": "ACTIVE",
+  "remaining_credit_usd": 199.99,
+  "plan_expiration": "2027-04-20T20:43:30.642000+00:00",
+  "source": "Authenticated STS get-caller-identity and Free Tier get-account-plan-state",
+  "individual_service_eligibility_verified": false,
+  "resources_provisioned": false
+}

@@ -1,0 +1,32 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "Private versioned runtime packages for the agent account; no CDN access.",
+  "Metadata": {"AWSToolsMetrics": {"AWSAgentToolkit": "aws-cloudformation@3"}},
+  "Conditions": {"AgentEnvironment": {"Fn::And": [
+    {"Fn::Equals": [{"Ref": "AWS::AccountId"}, "145305170734"]},
+    {"Fn::Equals": [{"Ref": "AWS::Region"}, "ap-southeast-2"]}
+  ]}},
+  "Resources": {
+    "RuntimePackages": {
+      "Type": "AWS::S3::Bucket", "Condition": "AgentEnvironment",
+      "DeletionPolicy": "Retain", "UpdateReplacePolicy": "Retain",
+      "Metadata": {"com.aws.cloudformation.Context": {"why": "Private immutable versioned Lambda packages; never served by CloudFront.", "mutable": "review-required"}},
+      "Properties": {
+        "BucketEncryption": {"ServerSideEncryptionConfiguration": [{"ServerSideEncryptionByDefault": {"SSEAlgorithm": "AES256"}}]},
+        "PublicAccessBlockConfiguration": {"BlockPublicAcls": true, "BlockPublicPolicy": true, "IgnorePublicAcls": true, "RestrictPublicBuckets": true},
+        "VersioningConfiguration": {"Status": "Enabled"},
+        "OwnershipControls": {"Rules": [{"ObjectOwnership": "BucketOwnerEnforced"}]}
+      }
+    },
+    "TlsOnly": {
+      "Type": "AWS::S3::BucketPolicy", "Condition": "AgentEnvironment",
+      "Metadata": {"com.aws.cloudformation.Context": {"why": "Deny non-TLS package access.", "mutable": "review-required"}},
+      "Properties": {"Bucket": {"Ref": "RuntimePackages"}, "PolicyDocument": {"Version": "2012-10-17", "Statement": [
+        {"Effect": "Deny", "Principal": "*", "Action": "s3:*", "Resource": [
+          {"Fn::GetAtt": ["RuntimePackages", "Arn"]}, {"Fn::Sub": "${RuntimePackages.Arn}/*"}
+        ], "Condition": {"Bool": {"aws:SecureTransport": "false"}}}
+      ]}}
+    }
+  },
+  "Outputs": {"Bucket": {"Condition": "AgentEnvironment", "Value": {"Ref": "RuntimePackages"}}}
+}

@@ -1,0 +1,15 @@
+{
+  "job_id": "5583e9245c30444781c97901701e6bf0",
+  "request_id": "hosted-acceptance-2e3ca77080ee4b3e81152691a410d0f0",
+  "mode": "offline",
+  "source": "real DynamoDB and SQS with Lambda consumer",
+  "initial_status": "queued",
+  "final_status": "completed",
+  "reconnect_same_job": true,
+  "retry_same_job": true,
+  "retry_same_snapshot": true,
+  "duplicate_delivery_unchanged": true,
+  "cancel_before_delivery_status": "cancelled",
+  "browser_persistence_verified": "owner-reported",
+  "browser_evidence": "Owner confirmed hosted reply appears and the conversation remains saved after reload and login"
+}

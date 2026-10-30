@@ -261,6 +261,26 @@ class UsageLedger:
                     "jobs": [dict(r) for r in db.execute("SELECT * FROM jobs ORDER BY started")],
                     "calls": [dict(r) for r in db.execute("SELECT * FROM calls ORDER BY rowid")]}
 
+    def health(self):
+        """Bounded operational counters; never export request keys or funding data."""
+        with self._db() as db:
+            control = db.execute("SELECT * FROM control WHERE id=1").fetchone()
+            reason = "ready"
+            try:
+                self._policy(db)
+            except LimitError as error:
+                reason = str(error)
+            jobs = {row["state"]: row["n"] for row in db.execute(
+                "SELECT state,COUNT(*) AS n FROM jobs GROUP BY state")}
+            usage = db.execute("SELECT COUNT(*) AS calls,"
+                "COALESCE(SUM(charged_tokens),0) AS reserved_or_measured_tokens,"
+                "COALESCE(SUM(charged_microusd),0) AS reserved_or_measured_microusd,"
+                "COUNT(error_code) AS failures FROM calls").fetchone()
+            return {"ready": reason == "ready", "reason": reason,
+                    "enabled": bool(control["enabled"]), "jobs_by_state": jobs,
+                    "usage": dict(usage), "shutdown_at": SHUTDOWN,
+                    "aws_spending_cap": False}
+
 
 class JobStop:
     def __init__(self, ledger, job_id, cancel=None):

@@ -1,0 +1,577 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "Disposable isolated cloud worker foundation; no instances are launched.",
+  "Metadata": {
+    "AWSToolsMetrics": {
+      "AWSAgentToolkit": "aws-cloudformation@3"
+    }
+  },
+  "Parameters": {
+    "CodeBucket": {
+      "Type": "String",
+      "AllowedPattern": "[a-z0-9.-]{3,63}"
+    },
+    "CodeKey": {
+      "Type": "String",
+      "AllowedPattern": "runtime/[a-f0-9]{64}\\.zip"
+    },
+    "CodeVersion": {
+      "Type": "String",
+      "AllowedPattern": "[A-Za-z0-9_./+=-]{1,1024}"
+    },
+    "CodeSha256": {
+      "Type": "String",
+      "AllowedPattern": "[a-f0-9]{64}"
+    },
+    "ImageId": {
+      "Type": "AWS::EC2::Image::Id"
+    }
+  },
+  "Conditions": {
+    "AgentEnvironment": {
+      "Fn::And": [
+        {
+          "Fn::Equals": [
+            {
+              "Ref": "AWS::AccountId"
+            },
+            "145305170734"
+          ]
+        },
+        {
+          "Fn::Equals": [
+            {
+              "Ref": "AWS::Region"
+            },
+            "ap-southeast-2"
+          ]
+        }
+      ]
+    }
+  },
+  "Resources": {
+    "Vpc": {
+      "Type": "AWS::EC2::VPC",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "CidrBlock": "10.90.0.0/24",
+        "EnableDnsSupport": true,
+        "EnableDnsHostnames": true
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Dedicated nonpeered worker network.",
+          "mutable": "review-required",
+          "must": [
+            "No inbound access; generated code only in networkless Docker",
+            "No instance launched by this template"
+          ]
+        }
+      }
+    },
+    "Gateway": {
+      "Type": "AWS::EC2::InternetGateway",
+      "Condition": "AgentEnvironment",
+      "Properties": {},
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Bootstrap package downloads only; no NAT hourly charge.",
+          "mutable": "review-required",
+          "must": [
+            "No inbound access; generated code only in networkless Docker",
+            "No instance launched by this template"
+          ]
+        }
+      }
+    },
+    "Attachment": {
+      "Type": "AWS::EC2::VPCGatewayAttachment",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "InternetGatewayId": {
+          "Ref": "Gateway"
+        }
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Dedicated gateway attachment.",
+          "mutable": "review-required",
+          "must": [
+            "No inbound access; generated code only in networkless Docker",
+            "No instance launched by this template"
+          ]
+        }
+      }
+    },
+    "Subnet": {
+      "Type": "AWS::EC2::Subnet",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "CidrBlock": "10.90.0.0/26",
+        "MapPublicIpOnLaunch": false
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Only explicitly launched worker interfaces receive temporary public IPv4.",
+          "mutable": "review-required",
+          "must": [
+            "No inbound access; generated code only in networkless Docker",
+            "No instance launched by this template"
+          ]
+        }
+      }
+    },
+    "Routes": {
+      "Type": "AWS::EC2::RouteTable",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        }
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Dedicated worker routing.",
+          "mutable": "review-required",
+          "must": [
+            "No inbound access; generated code only in networkless Docker",
+            "No instance launched by this template"
+          ]
+        }
+      }
+    },
+    "InternetRoute": {
+      "Type": "AWS::EC2::Route",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "RouteTableId": {
+          "Ref": "Routes"
+        },
+        "DestinationCidrBlock": "0.0.0.0/0",
+        "GatewayId": {
+          "Ref": "Gateway"
+        }
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Host HTTPS bootstrap traffic; generated containers have no network.",
+          "mutable": "review-required",
+          "must": [
+            "No inbound access; generated code only in networkless Docker",
+            "No instance launched by this template"
+          ]
+        }
+      },
+      "DependsOn": "Attachment"
+    },
+    "RouteAssociation": {
+      "Type": "AWS::EC2::SubnetRouteTableAssociation",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "SubnetId": {
+          "Ref": "Subnet"
+        },
+        "RouteTableId": {
+          "Ref": "Routes"
+        }
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Route only this disposable subnet.",
+          "mutable": "review-required",
+          "must": [
+            "No inbound access; generated code only in networkless Docker",
+            "No instance launched by this template"
+          ]
+        }
+      }
+    },
+    "Firewall": {
+      "Type": "AWS::EC2::SecurityGroup",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "GroupDescription": "No inbound; HTTPS bootstrap only",
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "SecurityGroupIngress": [],
+        "SecurityGroupEgress": [
+          {
+            "IpProtocol": "tcp",
+            "FromPort": 443,
+            "ToPort": 443,
+            "CidrIp": "0.0.0.0/0"
+          }
+        ]
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "No SSH or management ingress. Docker's networkless policy isolates generated code from host egress.",
+          "mutable": "review-required",
+          "must": [
+            "No inbound access; generated code only in networkless Docker",
+            "No instance launched by this template"
+          ]
+        }
+      }
+    },
+    "Data": {
+      "Type": "AWS::S3::Bucket",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "BucketEncryption": {
+          "ServerSideEncryptionConfiguration": [
+            {
+              "ServerSideEncryptionByDefault": {
+                "SSEAlgorithm": "AES256"
+              }
+            }
+          ]
+        },
+        "PublicAccessBlockConfiguration": {
+          "BlockPublicAcls": true,
+          "BlockPublicPolicy": true,
+          "IgnorePublicAcls": true,
+          "RestrictPublicBuckets": true
+        },
+        "VersioningConfiguration": {
+          "Status": "Enabled"
+        },
+        "OwnershipControls": {
+          "Rules": [
+            {
+              "ObjectOwnership": "BucketOwnerEnforced"
+            }
+          ]
+        }
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Private job inputs and bounded result receipts; no CDN access.",
+          "mutable": "review-required",
+          "must": [
+            "No inbound access; generated code only in networkless Docker",
+            "No instance launched by this template"
+          ]
+        }
+      },
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain"
+    },
+    "DataTls": {
+      "Type": "AWS::S3::BucketPolicy",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "Bucket": {
+          "Ref": "Data"
+        },
+        "PolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Deny",
+              "Principal": "*",
+              "Action": "s3:*",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "Data",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Sub": "${Data.Arn}/*"
+                }
+              ],
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Deny non-TLS artifact access.",
+          "mutable": "review-required",
+          "must": [
+            "No inbound access; generated code only in networkless Docker",
+            "No instance launched by this template"
+          ]
+        }
+      }
+    },
+    "Boundary": {
+      "Type": "AWS::IAM::ManagedPolicy",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "PolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Action": "s3:GetObjectVersion",
+              "Resource": {
+                "Fn::Sub": "arn:aws:s3:::${CodeBucket}/${CodeKey}"
+              },
+              "Condition": {
+                "StringEquals": {
+                  "s3:VersionId": {
+                    "Ref": "CodeVersion"
+                  }
+                }
+              }
+            },
+            {
+              "Effect": "Allow",
+              "Action": "s3:GetObject",
+              "Resource": {
+                "Fn::Sub": "${Data.Arn}/jobs/*/input.json"
+              }
+            },
+            {
+              "Effect": "Allow",
+              "Action": "s3:PutObject",
+              "Resource": {
+                "Fn::Sub": "${Data.Arn}/jobs/*/receipt.json"
+              },
+              "Condition": {
+                "StringEquals": {
+                  "s3:x-amz-server-side-encryption": "AES256"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Host can read its sealed controller package and job inputs, and write receipts; no model, GitHub or setup credentials.",
+          "mutable": "review-required",
+          "must": [
+            "No inbound access; generated code only in networkless Docker",
+            "No instance launched by this template"
+          ]
+        }
+      }
+    },
+    "HostRole": {
+      "Type": "AWS::IAM::Role",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Action": "sts:AssumeRole",
+              "Principal": {
+                "Service": "ec2.amazonaws.com"
+              }
+            }
+          ]
+        },
+        "PermissionsBoundary": {
+          "Ref": "Boundary"
+        },
+        "Policies": [
+          {
+            "PolicyName": "HostArtifacts",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": "s3:GetObjectVersion",
+                  "Resource": {
+                    "Fn::Sub": "arn:aws:s3:::${CodeBucket}/${CodeKey}"
+                  },
+                  "Condition": {
+                    "StringEquals": {
+                      "s3:VersionId": {
+                        "Ref": "CodeVersion"
+                      }
+                    }
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "s3:GetObject",
+                  "Resource": {
+                    "Fn::Sub": "${Data.Arn}/jobs/*/input.json"
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "s3:PutObject",
+                  "Resource": {
+                    "Fn::Sub": "${Data.Arn}/jobs/*/receipt.json"
+                  },
+                  "Condition": {
+                    "StringEquals": {
+                      "s3:x-amz-server-side-encryption": "AES256"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Only trusted host controller can use the instance profile; it is never mounted into generated containers.",
+          "mutable": "review-required",
+          "must": [
+            "No inbound access; generated code only in networkless Docker",
+            "No instance launched by this template"
+          ]
+        }
+      }
+    },
+    "Profile": {
+      "Type": "AWS::IAM::InstanceProfile",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "Roles": [
+          {
+            "Ref": "HostRole"
+          }
+        ]
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Host-only temporary artifact credentials.",
+          "mutable": "review-required",
+          "must": [
+            "No inbound access; generated code only in networkless Docker",
+            "No instance launched by this template"
+          ]
+        }
+      }
+    },
+    "LaunchTemplate": {
+      "Type": "AWS::EC2::LaunchTemplate",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "LaunchTemplateData": {
+          "ImageId": {
+            "Ref": "ImageId"
+          },
+          "InstanceType": "t3.small",
+          "CreditSpecification": {
+            "CpuCredits": "standard"
+          },
+          "IamInstanceProfile": {
+            "Arn": {
+              "Fn::GetAtt": [
+                "Profile",
+                "Arn"
+              ]
+            }
+          },
+          "InstanceInitiatedShutdownBehavior": "terminate",
+          "MetadataOptions": {
+            "HttpTokens": "required",
+            "HttpPutResponseHopLimit": 1,
+            "InstanceMetadataTags": "enabled"
+          },
+          "BlockDeviceMappings": [
+            {
+              "DeviceName": "/dev/xvda",
+              "Ebs": {
+                "VolumeSize": 8,
+                "VolumeType": "gp3",
+                "Encrypted": true,
+                "DeleteOnTermination": true
+              }
+            }
+          ],
+          "NetworkInterfaces": [
+            {
+              "DeviceIndex": 0,
+              "AssociatePublicIpAddress": true,
+              "DeleteOnTermination": true,
+              "SubnetId": {
+                "Ref": "Subnet"
+              },
+              "Groups": [
+                {
+                  "Ref": "Firewall"
+                }
+              ]
+            }
+          ],
+          "UserData": {
+            "Fn::Base64": {
+              "Fn::Sub": "#!/bin/bash\nset -euo pipefail\ntrap 'poweroff' EXIT\nsystemd-run --unit=agent-lifetime --on-active=15m /usr/sbin/poweroff\ndnf install -y docker python3.14 awscli-2\nsystemctl start docker\nmkdir -p /opt/agent\naws s3api get-object --bucket '${CodeBucket}' --key '${CodeKey}' --version-id '${CodeVersion}' --region ap-southeast-2 /opt/package.zip >/dev/null\necho '${CodeSha256}  /opt/package.zip' | sha256sum --check --status\npython3.14 -m zipfile -e /opt/package.zip /opt/agent\nprintf '%s' '{\"data_bucket\":\"${Data}\"}' > /opt/agent/host-config.json\ncd /opt/agent\nPYTHONPATH=/opt/agent python3.14 deployment/cloud_worker_host.py\n"
+            }
+          },
+          "TagSpecifications": [
+            {
+              "ResourceType": "volume",
+              "Tags": [
+                {
+                  "Key": "AgentStackId",
+                  "Value": {
+                    "Ref": "AWS::StackId"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Pinned numeric launch version for one disposable host per job; encrypted root disk deletes on termination and host watchdog stops at fifteen minutes.",
+          "mutable": "review-required",
+          "must": [
+            "No inbound access; generated code only in networkless Docker",
+            "No instance launched by this template"
+          ]
+        }
+      }
+    }
+  },
+  "Outputs": {
+    "TemplateId": {
+      "Condition": "AgentEnvironment",
+      "Value": {
+        "Ref": "LaunchTemplate"
+      }
+    },
+    "TemplateVersion": {
+      "Condition": "AgentEnvironment",
+      "Value": {
+        "Fn::GetAtt": [
+          "LaunchTemplate",
+          "LatestVersionNumber"
+        ]
+      }
+    },
+    "DataBucket": {
+      "Condition": "AgentEnvironment",
+      "Value": {
+        "Ref": "Data"
+      }
+    },
+    "HostRoleArn": {
+      "Condition": "AgentEnvironment",
+      "Value": {
+        "Fn::GetAtt": [
+          "HostRole",
+          "Arn"
+        ]
+      }
+    }
+  }
+}

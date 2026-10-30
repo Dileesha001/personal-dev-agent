@@ -1,11 +1,21 @@
 # T28 hosting implementation — incomplete
 
-29 October 2026: local infrastructure foundation implemented. **T28 remains
-unchecked.** Nothing has been provisioned and no account funding recheck or
-inference was performed. Existing untracked GitHub publication modules were
-left untouched.
+29 October 2026 baseline: local infrastructure foundation implemented. Subsequent
+live hosting progress is linked below. T28 remains unchecked until cloud worker,
+operational and teardown gates pass. The original foundation template and its
+historical verification notes below are distinct from the deployed login/job stack.
 
 ## Reviewable assets
+
+Live follow-up: [hosted owner login](hosted-login.md) passed owner browser
+acceptance with logout and MFA reauthentication. The [saved offline browser job
+service](hosted-browser-jobs.md) is also deployed; real state/queue/consumer
+acceptance passed, with browser reconnect acceptance tracked separately.
+The original foundation below has not been deployed as a separate stack.
+
+The [cloud state and dispatch components](cloud-state-and-dispatch.md) now provide
+a bounded versioned DynamoDB snapshot adapter and reference-only queue
+controller and are wired into the deployed job stack linked above.
 
 `deployment/hosting.py` deterministically generates
 `deployment/hosting.foundation.json`, a plain CloudFormation template. It defines

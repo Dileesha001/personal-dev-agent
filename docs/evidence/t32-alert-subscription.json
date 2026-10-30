@@ -1,0 +1,20 @@
+{
+  "date": "2026-10-30",
+  "account_id": "145305170734",
+  "region": "ap-southeast-2",
+  "stack_name": "personal-dev-agent-alerts",
+  "stack_id": "arn:aws:cloudformation:ap-southeast-2:145305170734:stack/personal-dev-agent-alerts/a4f5af90-d421-11f1-a5e6-02ffd11ccf51",
+  "stack_status": "CREATE_COMPLETE",
+  "topic_arn": "arn:aws:sns:ap-southeast-2:145305170734:personal-dev-agent-alerts-OperationalAlerts-ZgST5Elwiv1F",
+  "template": "deployment/alerts.json",
+  "cloudformation_validate_template": "passed",
+  "local_schema_lint": "unavailable",
+  "guard_validation": "not performed for this alert template",
+  "email_delivery_verified": true,
+  "email_delivery_evidence": "Owner confirmed receipt of the requested SNS test alert in conversation.",
+  "subscription_status": "confirmed",
+  "subscription_arn": "arn:aws:sns:ap-southeast-2:145305170734:personal-dev-agent-alerts-OperationalAlerts-ZgST5Elwiv1F:aad5b49c-54bf-4e84-bf6d-baab8085e978",
+  "test_publish_status": "accepted_by_sns",
+  "test_message_id": "0f330517-772a-53c2-ba36-66495ce2b851",
+  "alarm_integration_verified": false
+}

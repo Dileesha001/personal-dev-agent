@@ -37,9 +37,9 @@ function authState(value) {
   epoch += 1;
   refreshVersion += 1;
   clearTimeout(timer);
-  el('owner-secret').hidden = value;
-  el('owner-secret').required = !value;
-  document.querySelector('label[for="owner-secret"]').hidden = value;
+  el('owner-secret').hidden = value || !!window.hostedAuth;
+  el('owner-secret').required = !value && !window.hostedAuth;
+  document.querySelector('label[for="owner-secret"]').hidden = value || !!window.hostedAuth;
   el('login').hidden = value;
   el('logout').hidden = !value;
   el('workspace').hidden = !value;
@@ -56,7 +56,8 @@ function authState(value) {
   controls();
 }
 async function api(path, options = {}, version = epoch) {
-  const response = await fetch(path, {...options, signal: AbortSignal.timeout(8000)});
+  const request = window.hostedAuth ? window.hostedAuth.request : fetch;
+  const response = await request(path, {...options, signal: AbortSignal.timeout(8000)});
   const data = await response.json();
   if (version !== epoch) throw stale;
   if (response.status === 401) {
@@ -305,6 +306,11 @@ el('cancel-job').addEventListener('click', async () => {
 });
 el('login-form').addEventListener('submit', async event => {
   event.preventDefault();
+  if (window.hostedAuth) {
+    try { await window.hostedAuth.login(); }
+    catch (failure) { el('auth-status').textContent = failure.message; }
+    return;
+  }
   const secret = el('owner-secret').value;
   el('owner-secret').value = '';
   el('login').disabled = true;
@@ -321,6 +327,7 @@ el('login-form').addEventListener('submit', async event => {
 });
 el('logout').addEventListener('click', async () => {
   try {
+    if (window.hostedAuth) { await window.hostedAuth.logout(); return; }
     await api('/api/logout', {method: 'POST'});
     pending = selected = null;
     el('message').value = '';
@@ -438,7 +445,7 @@ authState(false);
 
 const initialEpoch = epoch;
 
-fetch('/api/session', {signal: AbortSignal.timeout(8000)}).then(response => {
+(window.hostedAuth ? window.hostedAuth.request : fetch)('/api/session', {signal: AbortSignal.timeout(8000)}).then(response => {
 
   if (epoch !== initialEpoch) return;
 

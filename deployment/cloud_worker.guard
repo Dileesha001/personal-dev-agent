@@ -1,0 +1,27 @@
+rule scoped_resources {
+    Resources.*.Condition == 'AgentEnvironment'
+}
+rule no_inbound_worker_access {
+    Resources.Firewall.Properties.SecurityGroupIngress empty
+    Resources.Firewall.Properties.SecurityGroupEgress[*].FromPort == 443
+    Resources.Firewall.Properties.SecurityGroupEgress[*].ToPort == 443
+}
+rule disposable_host {
+    Resources.LaunchTemplate.Properties.LaunchTemplateData.InstanceInitiatedShutdownBehavior == 'terminate'
+    Resources.LaunchTemplate.Properties.LaunchTemplateData.MetadataOptions.HttpTokens == 'required'
+    Resources.LaunchTemplate.Properties.LaunchTemplateData.MetadataOptions.HttpPutResponseHopLimit == 1
+    Resources.LaunchTemplate.Properties.LaunchTemplateData.CreditSpecification.CpuCredits == 'standard'
+    Resources.LaunchTemplate.Properties.LaunchTemplateData.BlockDeviceMappings[*].Ebs.Encrypted == true
+    Resources.LaunchTemplate.Properties.LaunchTemplateData.BlockDeviceMappings[*].Ebs.DeleteOnTermination == true
+    Resources.HostRole.Properties.PermissionsBoundary exists
+}
+rule private_worker_artifacts {
+    Resources.Data.Properties.PublicAccessBlockConfiguration {
+        BlockPublicAcls == true
+        BlockPublicPolicy == true
+        IgnorePublicAcls == true
+        RestrictPublicBuckets == true
+    }
+    Resources.Data.DeletionPolicy == 'Retain'
+    Resources.Data.Properties.VersioningConfiguration.Status == 'Enabled'
+}

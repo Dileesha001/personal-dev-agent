@@ -84,13 +84,14 @@ class Request:
 
 
 class Router:
-    def __init__(self, *, origin, auth, service=None, settings=None, secure=True):
+    def __init__(self, *, origin, auth, service=None, settings=None, secure=True, browser_jobs=None):
         self.host = validate_origin(origin, secure=secure)
         self.origin, self.auth, self.service = origin, auth, service
         self.settings, self.secure = settings, secure
         concurrency = service.settings.max_concurrent_jobs if service is not None else 1
         self._jobs = threading.BoundedSemaphore(concurrency)
-        self.browser_jobs = BrowserJobs(service, self._jobs) if service is not None else None
+        self.browser_jobs = (browser_jobs if browser_jobs is not None else
+                             BrowserJobs(service, self._jobs) if service is not None else None)
 
     def close(self):
         if self.browser_jobs is not None:

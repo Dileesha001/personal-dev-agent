@@ -1,0 +1,13 @@
+{
+  "date": "2026-10-30",
+  "scope": "offline automated coverage, not hosted release acceptance",
+  "main_suite": {"run": 308, "passed": 306, "errors": 1, "skipped": 1},
+  "main_suite_limitations": "Two real symlink checks required Windows administrator privileges",
+  "filesystem_uac_recheck": {"suite_tests": 29, "python_exit_code": 0},
+  "github_suite": {"run": 64, "passed": 64},
+  "aws_sdk_suite": {"run": 24, "passed": 24},
+  "bedrock_sdk_suite": {"run": 7, "passed": 7},
+  "operational_suites": {"run": 21, "passed": 21},
+  "docker_rerun": false,
+  "live_deployment_verified": false
+}

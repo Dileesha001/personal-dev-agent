@@ -1,0 +1,14 @@
+{
+  "job_id": "3572106e4faf47a5ac71558d1a0ba6d4",
+  "payload_sha256": "0742df4da243ebd7a1c60d0c9bdce12cad1de9d73761cd4d91faab63ec32af6a",
+  "mode": "isolated_cloud",
+  "stack_id": "arn:aws:cloudformation:ap-southeast-2:145305170734:stack/personal-dev-agent-worker/f88a88d0-d465-11f1-93fd-02ffff5e6ba5",
+  "template_id": "lt-0ec55857d2df01081",
+  "template_version": "1",
+  "rehearsal_allowance_usd": 1,
+  "cleanup_confirmed": true,
+  "instance_id": "i-097ce8dc887725c9c",
+  "active_host_cancellation_requested": true,
+  "active_host_cancellation_verified": true,
+  "generated_code_execution_prevented": "not claimed; cancellation may race completion"
+}

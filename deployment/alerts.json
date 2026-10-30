@@ -1,0 +1,44 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "Owner operational alert topic and confirmed email subscription for the agent account.",
+  "Metadata": {"AWSToolsMetrics": {"AWSAgentToolkit": "aws-cloudformation@3"}},
+  "Parameters": {
+    "OwnerEmail": {"Type": "String", "NoEcho": true, "AllowedPattern": "[^@\\s]+@[^@\\s]+\\.[^@\\s]+"}
+  },
+  "Conditions": {
+    "AgentEnvironment": {"Fn::And": [
+      {"Fn::Equals": [{"Ref": "AWS::AccountId"}, "145305170734"]},
+      {"Fn::Equals": [{"Ref": "AWS::Region"}, "ap-southeast-2"]}
+    ]}
+  },
+  "Resources": {
+    "OperationalAlerts": {
+      "Type": "AWS::SNS::Topic",
+      "Condition": "AgentEnvironment",
+      "Metadata": {"com.aws.cloudformation.Context": {
+        "why": "Owner status alerts only; never include code, credentials or conversation content.",
+        "must": ["Agent account in Sydney only", "Owner confirms email opt-in"],
+        "mutable": "change-with-constraints"
+      }},
+      "Properties": {
+        "DisplayName": "Personal agent operational alerts",
+        "Tags": [{"Key": "Project", "Value": "personal-dev-agent"}]
+      }
+    },
+    "OwnerSubscription": {
+      "Type": "AWS::SNS::Subscription",
+      "Condition": "AgentEnvironment",
+      "Metadata": {"com.aws.cloudformation.Context": {
+        "why": "Email is explicitly owner-selected; SNS requires owner confirmation.",
+        "mutable": "review-required"
+      }},
+      "Properties": {
+        "TopicArn": {"Ref": "OperationalAlerts"},
+        "Protocol": "email", "Endpoint": {"Ref": "OwnerEmail"}
+      }
+    }
+  },
+  "Outputs": {
+    "TopicArn": {"Condition": "AgentEnvironment", "Value": {"Ref": "OperationalAlerts"}}
+  }
+}

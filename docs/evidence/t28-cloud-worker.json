@@ -1,0 +1,31 @@
+{
+  "job_id": "b8b0c4b0fb4d4b2286aa3b59ec1b378a",
+  "payload_sha256": "0742df4da243ebd7a1c60d0c9bdce12cad1de9d73761cd4d91faab63ec32af6a",
+  "mode": "isolated_cloud",
+  "stack_id": "arn:aws:cloudformation:ap-southeast-2:145305170734:stack/personal-dev-agent-worker/f88a88d0-d465-11f1-93fd-02ffff5e6ba5",
+  "template_id": "lt-0ec55857d2df01081",
+  "template_version": "1",
+  "rehearsal_allowance_usd": 1,
+  "cleanup_confirmed": true,
+  "instance_id": "i-0392c23d18fd921a7",
+  "receipt": {
+    "transport": "disposable_ec2",
+    "job_id": "b8b0c4b0fb4d4b2286aa3b59ec1b378a",
+    "instance_id": "i-0392c23d18fd921a7",
+    "payload_sha256": "0742df4da243ebd7a1c60d0c9bdce12cad1de9d73761cd4d91faab63ec32af6a",
+    "worker": {
+      "status": "completed",
+      "exit_code": 0,
+      "stdout": "cloud-worker-isolation-ok\n",
+      "stderr": "",
+      "container_name": "pda-worker-388e6f1389ac42b28a5a3e022b8249a7",
+      "image_id": "sha256:e9e5aac46dfdd255030fe4262d99a32d29471bb5739525928cbc8decb86c4622",
+      "cleanup_confirmed": true,
+      "mode": "isolated_local",
+      "files_json": null,
+      "artifact_error": null,
+      "interpreter_version": null
+    }
+  },
+  "execution_verified": true
+}

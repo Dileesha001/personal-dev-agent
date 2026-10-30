@@ -1,0 +1,773 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "Owner login milestone; no job or worker execution.",
+  "Metadata": {
+    "AWSToolsMetrics": {
+      "AWSAgentToolkit": "aws-cloudformation@3"
+    }
+  },
+  "Parameters": {
+    "OwnerSubject": {
+      "Type": "String",
+      "Default": "DENY_UNTIL_ENROLLED",
+      "MaxLength": 128
+    }
+  },
+  "Conditions": {
+    "AgentEnvironment": {
+      "Fn::And": [
+        {
+          "Fn::Equals": [
+            {
+              "Ref": "AWS::AccountId"
+            },
+            "145305170734"
+          ]
+        },
+        {
+          "Fn::Equals": [
+            {
+              "Ref": "AWS::Region"
+            },
+            "ap-southeast-2"
+          ]
+        }
+      ]
+    }
+  },
+  "Resources": {
+    "Assets": {
+      "Type": "AWS::S3::Bucket",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "BucketEncryption": {
+          "ServerSideEncryptionConfiguration": [
+            {
+              "ServerSideEncryptionByDefault": {
+                "SSEAlgorithm": "AES256"
+              }
+            }
+          ]
+        },
+        "PublicAccessBlockConfiguration": {
+          "BlockPublicAcls": true,
+          "BlockPublicPolicy": true,
+          "IgnorePublicAcls": true,
+          "RestrictPublicBuckets": true
+        },
+        "VersioningConfiguration": {
+          "Status": "Enabled"
+        },
+        "OwnershipControls": {
+          "Rules": [
+            {
+              "ObjectOwnership": "BucketOwnerEnforced"
+            }
+          ]
+        }
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Private login assets only.",
+          "must": [
+            "Only agent account 145305170734 in Sydney"
+          ],
+          "mutable": "review-required"
+        }
+      },
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain"
+    },
+    "OriginAccess": {
+      "Type": "AWS::CloudFront::OriginAccessControl",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "OriginAccessControlConfig": {
+          "Name": {
+            "Fn::Sub": "${AWS::StackName}-assets"
+          },
+          "OriginAccessControlOriginType": "s3",
+          "SigningBehavior": "always",
+          "SigningProtocol": "sigv4"
+        }
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Sign private S3 asset reads.",
+          "must": [
+            "Only agent account 145305170734 in Sydney"
+          ],
+          "mutable": "review-required"
+        }
+      }
+    },
+    "Api": {
+      "Type": "AWS::ApiGatewayV2::Api",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "ProtocolType": "HTTP",
+        "Name": {
+          "Fn::Sub": "${AWS::StackName}-session"
+        }
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Session proof only; no job submission routes.",
+          "must": [
+            "Only agent account 145305170734 in Sydney"
+          ],
+          "mutable": "review-required"
+        }
+      }
+    },
+    "Headers": {
+      "Type": "AWS::CloudFront::ResponseHeadersPolicy",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "ResponseHeadersPolicyConfig": {
+          "Name": {
+            "Fn::Sub": "${AWS::StackName}-security"
+          },
+          "SecurityHeadersConfig": {
+            "ContentSecurityPolicy": {
+              "ContentSecurityPolicy": {
+                "Fn::Sub": "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https://${AWS::StackName}-${AWS::AccountId}.auth.ap-southeast-2.amazoncognito.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+              },
+              "Override": true
+            },
+            "ContentTypeOptions": {
+              "Override": true
+            },
+            "FrameOptions": {
+              "FrameOption": "DENY",
+              "Override": true
+            },
+            "ReferrerPolicy": {
+              "ReferrerPolicy": "no-referrer",
+              "Override": true
+            },
+            "StrictTransportSecurity": {
+              "AccessControlMaxAgeSec": 31536000,
+              "Override": true
+            }
+          }
+        }
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Restrict scripts to reviewed local assets and token exchange to the owner pool domain.",
+          "must": [
+            "Only agent account 145305170734 in Sydney"
+          ],
+          "mutable": "review-required"
+        }
+      }
+    },
+    "Distribution": {
+      "Type": "AWS::CloudFront::Distribution",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "DistributionConfig": {
+          "Enabled": true,
+          "DefaultRootObject": "index.html",
+          "PriceClass": "PriceClass_100",
+          "ViewerCertificate": {
+            "CloudFrontDefaultCertificate": true
+          },
+          "Origins": [
+            {
+              "Id": "assets",
+              "DomainName": {
+                "Fn::GetAtt": [
+                  "Assets",
+                  "RegionalDomainName"
+                ]
+              },
+              "OriginAccessControlId": {
+                "Ref": "OriginAccess"
+              },
+              "S3OriginConfig": {
+                "OriginAccessIdentity": ""
+              }
+            },
+            {
+              "Id": "api",
+              "DomainName": {
+                "Fn::Sub": "${Api}.execute-api.${AWS::Region}.amazonaws.com"
+              },
+              "CustomOriginConfig": {
+                "OriginProtocolPolicy": "https-only",
+                "OriginSSLProtocols": [
+                  "TLSv1.2"
+                ]
+              }
+            }
+          ],
+          "DefaultCacheBehavior": {
+            "ViewerProtocolPolicy": "redirect-to-https",
+            "AllowedMethods": [
+              "GET",
+              "HEAD",
+              "OPTIONS"
+            ],
+            "CachedMethods": [
+              "GET",
+              "HEAD"
+            ],
+            "MinTTL": 0,
+            "DefaultTTL": 0,
+            "MaxTTL": 0,
+            "ResponseHeadersPolicyId": {
+              "Ref": "Headers"
+            },
+            "ForwardedValues": {
+              "QueryString": true,
+              "Cookies": {
+                "Forward": "none"
+              }
+            },
+            "TargetOriginId": "assets"
+          },
+          "CacheBehaviors": [
+            {
+              "ViewerProtocolPolicy": "redirect-to-https",
+              "AllowedMethods": [
+                "GET",
+                "HEAD",
+                "OPTIONS"
+              ],
+              "CachedMethods": [
+                "GET",
+                "HEAD"
+              ],
+              "MinTTL": 0,
+              "DefaultTTL": 0,
+              "MaxTTL": 0,
+              "ResponseHeadersPolicyId": {
+                "Ref": "Headers"
+              },
+              "ForwardedValues": {
+                "QueryString": false,
+                "Cookies": {
+                  "Forward": "none"
+                },
+                "Headers": [
+                  "Authorization",
+                  "Origin"
+                ]
+              },
+              "PathPattern": "/api/*",
+              "TargetOriginId": "api"
+            }
+          ]
+        }
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Same-origin HTTPS login and uncached session proof.",
+          "must": [
+            "Only agent account 145305170734 in Sydney"
+          ],
+          "mutable": "review-required"
+        }
+      }
+    },
+    "AssetPolicy": {
+      "Type": "AWS::S3::BucketPolicy",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "Bucket": {
+          "Ref": "Assets"
+        },
+        "PolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Deny",
+              "Principal": "*",
+              "Action": "s3:*",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "Assets",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Sub": "${Assets.Arn}/*"
+                }
+              ],
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false"
+                }
+              }
+            },
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "cloudfront.amazonaws.com"
+              },
+              "Action": "s3:GetObject",
+              "Resource": {
+                "Fn::Sub": "${Assets.Arn}/*"
+              },
+              "Condition": {
+                "StringEquals": {
+                  "AWS:SourceArn": {
+                    "Fn::Sub": "arn:aws:cloudfront::${AWS::AccountId}:distribution/${Distribution}"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Only this distribution can read assets.",
+          "must": [
+            "Only agent account 145305170734 in Sydney"
+          ],
+          "mutable": "review-required"
+        }
+      }
+    },
+    "OwnerPool": {
+      "Type": "AWS::Cognito::UserPool",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "UserPoolTier": "LITE",
+        "AdminCreateUserConfig": {
+          "AllowAdminCreateUserOnly": true
+        },
+        "UsernameAttributes": [
+          "email"
+        ],
+        "MfaConfiguration": "ON",
+        "EnabledMfas": [
+          "SOFTWARE_TOKEN_MFA"
+        ],
+        "Policies": {
+          "PasswordPolicy": {
+            "MinimumLength": 14,
+            "RequireLowercase": true,
+            "RequireUppercase": true,
+            "RequireNumbers": true,
+            "RequireSymbols": true,
+            "TemporaryPasswordValidityDays": 1
+          }
+        },
+        "AccountRecoverySetting": {
+          "RecoveryMechanisms": [
+            {
+              "Name": "admin_only",
+              "Priority": 1
+            }
+          ]
+        },
+        "DeletionProtection": "ACTIVE"
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Admin-created owner identity with mandatory TOTP; no self registration.",
+          "must": [
+            "Only agent account 145305170734 in Sydney"
+          ],
+          "mutable": "review-required"
+        }
+      },
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain"
+    },
+    "Domain": {
+      "Type": "AWS::Cognito::UserPoolDomain",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "UserPoolId": {
+          "Ref": "OwnerPool"
+        },
+        "Domain": {
+          "Fn::Sub": "${AWS::StackName}-${AWS::AccountId}"
+        },
+        "ManagedLoginVersion": 1
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Classic hosted UI keeps the Lite feature tier; no paid feature upgrade.",
+          "must": [
+            "Only agent account 145305170734 in Sydney"
+          ],
+          "mutable": "review-required"
+        }
+      }
+    },
+    "Client": {
+      "Type": "AWS::Cognito::UserPoolClient",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "UserPoolId": {
+          "Ref": "OwnerPool"
+        },
+        "GenerateSecret": false,
+        "AllowedOAuthFlowsUserPoolClient": true,
+        "AllowedOAuthFlows": [
+          "code"
+        ],
+        "AllowedOAuthScopes": [
+          "openid",
+          "email",
+          "aws.cognito.signin.user.admin"
+        ],
+        "SupportedIdentityProviders": [
+          "COGNITO"
+        ],
+        "CallbackURLs": [
+          {
+            "Fn::Sub": "https://${Distribution.DomainName}/"
+          }
+        ],
+        "LogoutURLs": [
+          {
+            "Fn::Sub": "https://${Distribution.DomainName}/"
+          }
+        ],
+        "EnableTokenRevocation": true,
+        "AccessTokenValidity": 5,
+        "IdTokenValidity": 5,
+        "RefreshTokenValidity": 1,
+        "TokenValidityUnits": {
+          "AccessToken": "minutes",
+          "IdToken": "minutes",
+          "RefreshToken": "days"
+        },
+        "PreventUserExistenceErrors": "ENABLED"
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Public PKCE client with short-lived access tokens and revocation.",
+          "must": [
+            "Only agent account 145305170734 in Sydney"
+          ],
+          "mutable": "review-required"
+        }
+      }
+    },
+    "Logs": {
+      "Type": "AWS::Logs::LogGroup",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "LogGroupName": {
+          "Fn::Sub": "/aws/lambda/${AWS::StackName}-session"
+        },
+        "RetentionInDays": 7
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Bounded session endpoint runtime logs.",
+          "must": [
+            "Only agent account 145305170734 in Sydney"
+          ],
+          "mutable": "review-required"
+        }
+      },
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain"
+    },
+    "Boundary": {
+      "Type": "AWS::IAM::ManagedPolicy",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "PolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
+              "Resource": {
+                "Fn::GetAtt": [
+                  "Logs",
+                  "Arn"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Bound session runtime permissions to its own log group.",
+          "must": [
+            "Only agent account 145305170734 in Sydney"
+          ],
+          "mutable": "review-required"
+        }
+      }
+    },
+    "Role": {
+      "Type": "AWS::IAM::Role",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "PermissionsBoundary": {
+          "Ref": "Boundary"
+        },
+        "Policies": [
+          {
+            "PolicyName": "SessionLogs",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "logs:CreateLogStream",
+                    "logs:PutLogEvents"
+                  ],
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "Logs",
+                      "Arn"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "No storage, model, GitHub or worker permissions.",
+          "must": [
+            "Only agent account 145305170734 in Sydney"
+          ],
+          "mutable": "review-required"
+        }
+      }
+    },
+    "Session": {
+      "Type": "AWS::Lambda::Function",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "FunctionName": {
+          "Fn::Sub": "${AWS::StackName}-session"
+        },
+        "Runtime": "python3.13",
+        "Handler": "index.handler",
+        "Role": {
+          "Fn::GetAtt": [
+            "Role",
+            "Arn"
+          ]
+        },
+        "Timeout": 10,
+        "MemorySize": 128,
+        "Environment": {
+          "Variables": {
+            "OWNER_SUB": {
+              "Ref": "OwnerSubject"
+            }
+          }
+        },
+        "Code": {
+          "ZipFile": "import json, os, boto3\nfrom botocore.config import Config\ndef handler(event, context):\n    headers = {\"content-type\":\"application/json\", \"cache-control\":\"no-store\",\n               \"x-content-type-options\":\"nosniff\"}\n    def reply(status, data):\n        return {\"statusCode\":status, \"headers\":headers, \"body\":json.dumps(data)}\n    try:\n        claims = event[\"requestContext\"][\"authorizer\"][\"jwt\"][\"claims\"]\n        if claims.get(\"sub\") != os.environ[\"OWNER_SUB\"] or claims.get(\"token_use\") != \"access\":\n            return reply(403, {\"error\":\"Owner access required\"})\n        authorization = {k.lower():v for k,v in event.get(\"headers\",{}).items()}.get(\"authorization\", \"\")\n        if not authorization.startswith(\"Bearer \") or len(authorization)>16400:\n            return reply(401, {\"error\":\"Owner login required\"})\n        client = boto3.client(\"cognito-idp\", region_name=\"ap-southeast-2\", config=Config(\n            connect_timeout=3, read_timeout=5, retries={\"total_max_attempts\":1}))\n        try:\n            user = client.get_user(AccessToken=authorization[7:])\n        except client.exceptions.NotAuthorizedException:\n            return reply(401, {\"error\":\"Owner login required\"})\n        subject = next((a[\"Value\"] for a in user[\"UserAttributes\"] if a[\"Name\"]==\"sub\"), None)\n        if subject != os.environ[\"OWNER_SUB\"]:\n            return reply(403, {\"error\":\"Owner access required\"})\n        return reply(200, {\"authenticated\":True, \"milestone\":\"hosted-owner-login\"})\n    except (KeyError, TypeError, ValueError):\n        return reply(401, {\"error\":\"Owner login required\"})\n"
+        }
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Verify current Cognito token and exact owner subject.",
+          "must": [
+            "Only agent account 145305170734 in Sydney"
+          ],
+          "mutable": "review-required"
+        }
+      }
+    },
+    "Authorizer": {
+      "Type": "AWS::ApiGatewayV2::Authorizer",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "ApiId": {
+          "Ref": "Api"
+        },
+        "AuthorizerType": "JWT",
+        "Name": "Owner",
+        "IdentitySource": [
+          "$request.header.Authorization"
+        ],
+        "JwtConfiguration": {
+          "Audience": [
+            {
+              "Ref": "Client"
+            }
+          ],
+          "Issuer": {
+            "Fn::Sub": "https://cognito-idp.${AWS::Region}.amazonaws.com/${OwnerPool}"
+          }
+        }
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Gateway signature and issuer validation.",
+          "must": [
+            "Only agent account 145305170734 in Sydney"
+          ],
+          "mutable": "review-required"
+        }
+      }
+    },
+    "Integration": {
+      "Type": "AWS::ApiGatewayV2::Integration",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "ApiId": {
+          "Ref": "Api"
+        },
+        "IntegrationType": "AWS_PROXY",
+        "IntegrationUri": {
+          "Fn::GetAtt": [
+            "Session",
+            "Arn"
+          ]
+        },
+        "PayloadFormatVersion": "2.0",
+        "TimeoutInMillis": 12000
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Bounded synchronous session check.",
+          "must": [
+            "Only agent account 145305170734 in Sydney"
+          ],
+          "mutable": "review-required"
+        }
+      }
+    },
+    "Route": {
+      "Type": "AWS::ApiGatewayV2::Route",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "ApiId": {
+          "Ref": "Api"
+        },
+        "RouteKey": "GET /api/session",
+        "AuthorizationType": "JWT",
+        "AuthorizerId": {
+          "Ref": "Authorizer"
+        },
+        "AuthorizationScopes": [
+          "openid"
+        ],
+        "Target": {
+          "Fn::Sub": "integrations/${Integration}"
+        }
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Only authenticated session proof is exposed.",
+          "must": [
+            "Only agent account 145305170734 in Sydney"
+          ],
+          "mutable": "review-required"
+        }
+      }
+    },
+    "Stage": {
+      "Type": "AWS::ApiGatewayV2::Stage",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "ApiId": {
+          "Ref": "Api"
+        },
+        "StageName": "$default",
+        "AutoDeploy": true,
+        "DefaultRouteSettings": {
+          "ThrottlingBurstLimit": 5,
+          "ThrottlingRateLimit": 1
+        }
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Bound pilot request rate.",
+          "must": [
+            "Only agent account 145305170734 in Sydney"
+          ],
+          "mutable": "review-required"
+        }
+      }
+    },
+    "Invoke": {
+      "Type": "AWS::Lambda::Permission",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "FunctionName": {
+          "Ref": "Session"
+        },
+        "Action": "lambda:InvokeFunction",
+        "Principal": "apigateway.amazonaws.com",
+        "SourceAccount": {
+          "Ref": "AWS::AccountId"
+        },
+        "SourceArn": {
+          "Fn::Sub": "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${Api}/*/GET/api/session"
+        }
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Only this API session route can invoke the function.",
+          "must": [
+            "Only agent account 145305170734 in Sydney"
+          ],
+          "mutable": "review-required"
+        }
+      }
+    }
+  },
+  "Outputs": {
+    "Origin": {
+      "Condition": "AgentEnvironment",
+      "Value": {
+        "Fn::Sub": "https://${Distribution.DomainName}"
+      }
+    },
+    "Bucket": {
+      "Condition": "AgentEnvironment",
+      "Value": {
+        "Ref": "Assets"
+      }
+    },
+    "PoolId": {
+      "Condition": "AgentEnvironment",
+      "Value": {
+        "Ref": "OwnerPool"
+      }
+    },
+    "ClientId": {
+      "Condition": "AgentEnvironment",
+      "Value": {
+        "Ref": "Client"
+      }
+    },
+    "AuthDomain": {
+      "Condition": "AgentEnvironment",
+      "Value": {
+        "Fn::Sub": "https://${AWS::StackName}-${AWS::AccountId}.auth.ap-southeast-2.amazoncognito.com"
+      }
+    }
+  }
+}

@@ -1,0 +1,26 @@
+rule scoped_resources {
+    Resources.*.Condition == 'AgentEnvironment'
+}
+rule private_assets {
+    Resources.Assets.Properties.PublicAccessBlockConfiguration {
+        BlockPublicAcls == true
+        BlockPublicPolicy == true
+        IgnorePublicAcls == true
+        RestrictPublicBuckets == true
+    }
+    Resources.Assets.Properties.BucketEncryption.ServerSideEncryptionConfiguration[*].ServerSideEncryptionByDefault.SSEAlgorithm == 'AES256'
+    Resources.Assets.DeletionPolicy == 'Retain'
+}
+rule owner_authentication {
+    Resources.OwnerPool.Properties.MfaConfiguration == 'ON'
+    Resources.OwnerPool.Properties.AdminCreateUserConfig.AllowAdminCreateUserOnly == true
+    Resources.OwnerPool.Properties.UserPoolTier == 'LITE'
+    Resources.Client.Properties.GenerateSecret == false
+    Resources.Client.Properties.EnableTokenRevocation == true
+    Resources.Client.Properties.AllowedOAuthFlows[*] == 'code'
+    Resources.Role.Properties.PermissionsBoundary exists
+}
+rule session_not_cached {
+    Resources.Distribution.Properties.DistributionConfig.CacheBehaviors[*].MinTTL == 0
+    Resources.Distribution.Properties.DistributionConfig.CacheBehaviors[*].MaxTTL == 0
+}
