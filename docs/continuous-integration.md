@@ -66,4 +66,17 @@ Model activation and remote repository publication are also excluded.
 
 Workflow syntax and expressions were checked locally with actionlint 1.7.12,
 downloaded from the official release and verified against its published SHA-256
-checksum. GitHub execution evidence is recorded separately after the first run.
+checksum. The [verified GitHub run](https://github.com/Dileesha001/personal-dev-agent/actions/runs/41393661428)
+passed all 452 checks: 349 main, 64 GitHub, 32 AWS SDK and 7 Bedrock SDK tests,
+with zero errors, failures or skips. Setup, locked installation, artifact upload
+and cleanup steps all succeeded. This observed execution was a main push; the
+PR trigger uses the same job and is configured rather than independently
+observed on a PR. No merge-protection policy was changed.
+
+The first hosted run correctly failed on a preview test because the runner's
+ambient `AGENT_TOOLSDIRECTORY` collided with strict application configuration.
+The reproduced fix isolates test subprocess configuration without weakening
+application validation. The other three suites still ran and the failure
+artifact uploaded, verifying that a failed suite cannot produce a green job.
+Exact run/commit IDs, suite receipts, artifact metadata and the successful log
+digest are preserved in `evidence/t34-ci.json`.

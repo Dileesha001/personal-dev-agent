@@ -59,5 +59,10 @@ The GitHub publication suite uses fake transports despite its filename. AWS and
 Bedrock SDK suites use controlled SDK responses, not deployed services. No
 Docker or live account integration is rerun as part of this task. Existing T28
 and T32 live evidence remains separate. This behavioral coverage review does
-not claim a line-coverage percentage or complete release acceptance; T34 CI,
-T35 release scenarios and T36 backup/restore retain their own criteria.
+not claim a line-coverage percentage or complete release acceptance.
+
+T34 subsequently added four strict CI-reporter regression tests. The hosted
+Windows workflow passed all 452 tests with zero skips; see
+[continuous integration](continuous-integration.md) and
+[`evidence/t34-ci.json`](evidence/t34-ci.json). T35 release scenarios and T36
+backup/restore retain their own criteria.

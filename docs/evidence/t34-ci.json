@@ -1,0 +1,98 @@
+{
+  "date": "2026-11-02",
+  "scope": "T34 offline hosted CI; no deployment or live connector calls",
+  "run": {
+    "databaseId": 41393661428,
+    "url": "https://github.com/Dileesha001/personal-dev-agent/actions/runs/41393661428",
+    "headSha": "e005ee4b1e218551d94f4dcc7cac5d4c0a13c426",
+    "event": "push",
+    "status": "completed",
+    "conclusion": "success"
+  },
+  "workflow": ".github/workflows/offline.yml",
+  "configured_events": [
+    "pull_request",
+    "push:main",
+    "workflow_dispatch"
+  ],
+  "observed_pull_request_run": false,
+  "runner": "windows-2025",
+  "python": "3.14.7",
+  "uv": "0.13.4",
+  "dependency_install": "uv sync --locked --all-extras --python 3.14.7",
+  "suite_command": "python deployment/verify_offline.py --ci",
+  "suites": {
+    "main": {
+      "tests_run": 349,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "expected_failures": 0,
+      "unexpected_successes": 0,
+      "successful": true,
+      "duration_seconds": 141.579
+    },
+    "github": {
+      "tests_run": 64,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "expected_failures": 0,
+      "unexpected_successes": 0,
+      "successful": true,
+      "duration_seconds": 53.284
+    },
+    "aws_sdk": {
+      "tests_run": 32,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "expected_failures": 0,
+      "unexpected_successes": 0,
+      "successful": true,
+      "duration_seconds": 3.197
+    },
+    "bedrock_sdk": {
+      "tests_run": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "expected_failures": 0,
+      "unexpected_successes": 0,
+      "successful": true,
+      "duration_seconds": 0.639
+    }
+  },
+  "total_tests": 452,
+  "log_sha256": "bcb7709f184aed3490f60fdeff0ed9760ffb671e16d47685a9cf04f0bb7d9a71",
+  "artifact": [
+    {
+      "id": 13118243623,
+      "name": "offline-verification",
+      "digest": "sha256:a4e3774420f68a93db492ad0b6593f9538c4005f02ed636ce7570453a1e56bac",
+      "size_in_bytes": 14133,
+      "expires_at": "2026-11-09T05:27:16Z"
+    }
+  ],
+  "actionlint": {
+    "version": "1.7.12",
+    "exit_code": 0,
+    "release_checksum_verified": true
+  },
+  "permissions": {
+    "contents": "read"
+  },
+  "checkout_persist_credentials": false,
+  "repository_secrets_used": false,
+  "oidc_or_cloud_roles": false,
+  "automatic_deployment": false,
+  "negative_control": {
+    "run_id": 41393101162,
+    "conclusion": "failure",
+    "failed_test": "test_page_and_offline_chat",
+    "main_failures": 1,
+    "other_suites_passed": true,
+    "artifact_upload_succeeded": true,
+    "fix": "Remove inherited AGENT_* and model configuration from test subprocesses; production validation unchanged"
+  }
+}
