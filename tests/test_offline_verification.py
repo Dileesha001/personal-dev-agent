@@ -14,7 +14,9 @@ class OfflineVerificationTests(unittest.TestCase):
             suite = arguments[arguments.index("-s") + 1]
             observed.append(suite)
             self.assertFalse(check)
-            self.assertFalse(any(key.upper().startswith(("GH_", "GITHUB_", "OPENAI_", "ANTHROPIC_")) for key in env))
+            self.assertFalse(any(key.upper().startswith(("GH_", "GITHUB_", "OPENAI_", "ANTHROPIC_", "AGENT_")) for key in env))
+            self.assertNotIn("MODEL_PROVIDER", env)
+            self.assertNotIn("MODEL_NAME", env)
             self.assertNotIn("AWS_ACCESS_KEY_ID", env)
             self.assertNotIn("AWS_PROFILE", env)
             self.assertEqual(env["AWS_EC2_METADATA_DISABLED"], "true")
@@ -24,7 +26,9 @@ class OfflineVerificationTests(unittest.TestCase):
             return SimpleNamespace(returncode=1 if suite == "tests" else 0)
 
         with patch.dict(os.environ, {"AWS_ACCESS_KEY_ID": "fake-secret", "AWS_PROFILE": "live-profile",
-                "GITHUB_TOKEN": "fake-secret", "OPENAI_API_KEY": "fake-secret"}), patch(
+                "GITHUB_TOKEN": "fake-secret", "OPENAI_API_KEY": "fake-secret",
+                "AGENT_TOOLSDIRECTORY": "hosted-runner-tools", "AGENT_OWNER_SECRET": "fake-secret",
+                "MODEL_PROVIDER": "ambient-provider", "MODEL_NAME": "ambient-model"}), patch(
                 "deployment.verify_offline.subprocess.run", side_effect=child):
             self.assertEqual(main(), 1)
         self.assertEqual(observed, ["tests", "tests/github", "tests/aws", "tests/bedrock"])

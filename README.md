@@ -55,6 +55,8 @@ The existing verified virtual environment is local and not tracked. A fresh clon
 
 If uv is installed, use `uv sync --locked` to reproduce the offline environment. The offline path has no runtime or development package dependencies. Keep dependency declarations and uv.lock in sync when adding optional integrations.
 
+The [offline CI workflow](docs/continuous-integration.md) runs the baseline and connector suites on pull requests and `main` pushes using pinned Python/uv/actions and all locked extras. It uses no live account credentials and rejects skipped checks. Reproduce its strict test step with `python deployment/verify_offline.py --ci` on Windows with symlink privileges.
+
 The optional [GitHub App authentication setup](docs/github-authentication.md) uses `uv sync --locked --extra github` for locked RSA-signing dependencies. Its dedicated offline tests run with `python -m unittest discover -s tests/github -v`; the dependency-free offline suite remains separate. T15 verified sandbox-only metadata authentication; T16 subsequently verified the separately approved read-only profile. Reviewed remote publication is available through the separate T17–T18 owner CLI.
 
 T16 adds an explicit [read-only GitHub connector and CLI](docs/github-reads.md) for the pinned sandbox: metadata, branches, exact-commit text files, issues and PR context. The owner approved the exact Contents/Issues/Pull requests read-only App profile, all 39 security/read tests passed without skips, and the live sandbox read check passed on 22 October 2026. The offline chat loop retains its simulator; repository writes use the separate T17–T18 publication CLI.

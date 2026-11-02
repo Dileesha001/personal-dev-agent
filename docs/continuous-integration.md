@@ -21,6 +21,10 @@ AWS roles, OIDC or deployment commands. It uses `pull_request`, never
 variables, replace AWS profile files with empty temporary files and disable
 metadata credentials. Local loopback servers are allowed; connector tests use
 controlled transports. No private owner session is needed by CI.
+The test environment also omits `AGENT_*`, `MODEL_PROVIDER` and `MODEL_NAME`.
+This prevents inherited owner configuration and the hosted runner's own
+`AGENT_TOOLSDIRECTORY` from changing tests. Production configuration validation
+is unchanged and still rejects unknown application settings.
 
 The strict command is:
 
@@ -50,6 +54,15 @@ They are not triggered by PR content or a manual dispatch of this offline
 workflow. Their prerequisites and evidence are in `isolated-worker.md`,
 `cloud-worker.md`, `hosted-browser-jobs.md` and the T35/T36 acceptance criteria.
 No runner with owner credentials should execute untrusted PR code.
+
+For a separately approved local integration pass, install the locked extras,
+start the Linux Docker engine, and run
+`python -m unittest discover -s tests/integration -v`. That directory includes
+real Docker execution/recovery and local TLS tests; review its prerequisites
+before dispatch. Live hosting/worker probes under `deployment/verify_cloud_*.py`
+use the owner's account session and can create or change resources. They require
+their own exact account, funding and scope checks and never belong in this PR job.
+Model activation and remote repository publication are also excluded.
 
 Workflow syntax and expressions were checked locally with actionlint 1.7.12,
 downloaded from the official release and verified against its published SHA-256
