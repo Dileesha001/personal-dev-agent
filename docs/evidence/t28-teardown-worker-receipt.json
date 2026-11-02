@@ -1,0 +1,14 @@
+{
+  "stack_id": "arn:aws:cloudformation:ap-southeast-2:145305170734:stack/personal-dev-agent-teardown-worker/69f9bc70-d678-11f1-ad71-0affe62cf073",
+  "plan_sha256": "052faafda054e5374dae5d1bb75316fb4f5d95e8a0363b32778957a9b0d03f96",
+  "stack_deleted": true,
+  "retained_delete_requests": [
+    {
+      "logical_id": "Data",
+      "physical_id": "personal-dev-agent-teardown-worker-data-no8nf6f1agyx",
+      "type": "AWS::S3::Bucket",
+      "retained": true
+    }
+  ],
+  "absence_verified": true
+}

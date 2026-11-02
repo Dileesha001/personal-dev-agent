@@ -1,16 +1,33 @@
-# T28 hosting implementation — incomplete
+# T28 deployed hosting infrastructure
 
-29 October 2026 baseline: local infrastructure foundation implemented. Subsequent
-live hosting progress is linked below. T28 remains unchecked until cloud worker,
-operational and teardown gates pass. The original foundation template and its
-historical verification notes below are distinct from the deployed login/job stack.
+The deployed application provides owner-only HTTPS login with MFA, saved offline
+browser jobs, conditional durable state/dispatch and an explicit isolated cloud
+worker controller. All five production stacks are healthy in the verified agent
+account. See [hosted jobs](hosted-browser-jobs.md), [worker integration](cloud-worker.md),
+[operational controls](operational-controls.md) and [deployment/teardown](deployment-and-teardown.md).
+
+Owner browser login, logout/MFA sign-in and saved-reply reconnect passed. Real
+EC2/Docker isolation, unittest/artifact return, active cancellation and instance,
+disk/interface cleanup passed. Shared shutdown and recovery passed. Empty
+application/worker clones use the same templates for retained-resource teardown
+verification; their exact plans and receipts are recorded under `docs/evidence`.
+The production conversation store and owner pool remain intact. Full live-model
+and repository-to-draft-PR release acceptance remains T35, and owner-data
+backup/restore remains T36. The hosted consumer currently uses the offline mock;
+the cloud worker is an explicit owner interface rather than an automatic chat tool.
+
+## Historical foundation baseline: 29 October 2026
+
+The original foundation template and historical verification notes below are
+distinct from the subsequently deployed application and worker templates. Any
+local-only/pending statements in this baseline describe that original snapshot.
 
 ## Reviewable assets
 
 Live follow-up: [hosted owner login](hosted-login.md) passed owner browser
 acceptance with logout and MFA reauthentication. The [saved offline browser job
 service](hosted-browser-jobs.md) is also deployed; real state/queue/consumer
-acceptance passed, with browser reconnect acceptance tracked separately.
+acceptance and owner browser reconnect acceptance passed.
 The original foundation below has not been deployed as a separate stack.
 
 The [cloud state and dispatch components](cloud-state-and-dispatch.md) now provide

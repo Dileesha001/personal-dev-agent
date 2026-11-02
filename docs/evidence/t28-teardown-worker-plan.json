@@ -1,0 +1,90 @@
+{
+  "stack_id": "arn:aws:cloudformation:ap-southeast-2:145305170734:stack/personal-dev-agent-teardown-worker/69f9bc70-d678-11f1-ad71-0affe62cf073",
+  "template_sha256": "88179199a869da4443fd5b27a5ec3ce42e5161220636b09a920f61db38f365bc",
+  "resources": [
+    {
+      "logical_id": "Attachment",
+      "physical_id": "IGW|vpc-05b99edc57f690caf",
+      "type": "AWS::EC2::VPCGatewayAttachment",
+      "retained": false
+    },
+    {
+      "logical_id": "Boundary",
+      "physical_id": "arn:aws:iam::145305170734:policy/personal-dev-agent-teardown-worker-Boundary-7jBNVAYLCEA2",
+      "type": "AWS::IAM::ManagedPolicy",
+      "retained": false
+    },
+    {
+      "logical_id": "Data",
+      "physical_id": "personal-dev-agent-teardown-worker-data-no8nf6f1agyx",
+      "type": "AWS::S3::Bucket",
+      "retained": true
+    },
+    {
+      "logical_id": "DataTls",
+      "physical_id": "personal-dev-agent-teardown-worker-data-no8nf6f1agyx",
+      "type": "AWS::S3::BucketPolicy",
+      "retained": false
+    },
+    {
+      "logical_id": "Firewall",
+      "physical_id": "sg-0d81bd72583f4d236",
+      "type": "AWS::EC2::SecurityGroup",
+      "retained": false
+    },
+    {
+      "logical_id": "Gateway",
+      "physical_id": "igw-0220c30dca79da3ac",
+      "type": "AWS::EC2::InternetGateway",
+      "retained": false
+    },
+    {
+      "logical_id": "HostRole",
+      "physical_id": "personal-dev-agent-teardown-worker-HostRole-OBEZzZ6EcH38",
+      "type": "AWS::IAM::Role",
+      "retained": false
+    },
+    {
+      "logical_id": "InternetRoute",
+      "physical_id": "rtb-0615e3b624c17153d|0.0.0.0/0",
+      "type": "AWS::EC2::Route",
+      "retained": false
+    },
+    {
+      "logical_id": "LaunchTemplate",
+      "physical_id": "lt-03d71725726b446a9",
+      "type": "AWS::EC2::LaunchTemplate",
+      "retained": false
+    },
+    {
+      "logical_id": "Profile",
+      "physical_id": "personal-dev-agent-teardown-worker-Profile-hEM9V5G9di5o",
+      "type": "AWS::IAM::InstanceProfile",
+      "retained": false
+    },
+    {
+      "logical_id": "RouteAssociation",
+      "physical_id": "rtbassoc-015f3d9746969bfb0",
+      "type": "AWS::EC2::SubnetRouteTableAssociation",
+      "retained": false
+    },
+    {
+      "logical_id": "Routes",
+      "physical_id": "rtb-0615e3b624c17153d",
+      "type": "AWS::EC2::RouteTable",
+      "retained": false
+    },
+    {
+      "logical_id": "Subnet",
+      "physical_id": "subnet-0b3cf74d3c18f9fc9",
+      "type": "AWS::EC2::Subnet",
+      "retained": false
+    },
+    {
+      "logical_id": "Vpc",
+      "physical_id": "vpc-05b99edc57f690caf",
+      "type": "AWS::EC2::VPC",
+      "retained": false
+    }
+  ]
+}

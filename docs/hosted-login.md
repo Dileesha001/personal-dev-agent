@@ -1,9 +1,10 @@
 # Hosted owner login milestone
 
-Live milestone URL: https://d342p3wbtny2ux.cloudfront.net/
+Live URL: https://d342p3wbtny2ux.cloudfront.net/
+The initial login milestone is now the [saved offline browser job service](hosted-browser-jobs.md).
 The stack and exact-owner binding reached UPDATE_COMPLETE. Anonymous session
-requests returned 401 and the HTTPS page returned 200. The owner enrollment
-invitation was emailed; authenticated browser and logout checks await enrollment.
+requests returned 401 and the HTTPS page returned 200. Owner enrollment and
+authenticated browser/logout checks passed as recorded below.
 
 Follow-up acceptance: Cognito reports the owner CONFIRMED with
 SOFTWARE_TOKEN_MFA enabled and preferred. The owner confirmed the verified-session
@@ -11,8 +12,7 @@ message, successful logout, and a new sign-in requiring the authenticator code.
 The hosted-login milestone is verified. A captured-token replay test was not
 performed, so no independent live replay-rejection claim is made.
 
-The `personal-dev-agent-login` stack hosts a focused login milestone. Its page
-does not submit development jobs or invoke a model. It creates a private
+The initial `personal-dev-agent-login` milestone created a private
 versioned encrypted S3 asset bucket, CloudFront HTTPS distribution, Cognito Lite
 pool with mandatory TOTP and admin-only enrollment, public authorization-code
 client, JWT-authorized HTTP API and a narrowly scoped session Lambda.
@@ -59,6 +59,7 @@ Deleting the stack alone is not full cleanup. No teardown is claimed here.
 
 Resource use is funded only while the separate account's active Free plan and
 credits remain available. This milestone does not install infrastructure expiry
-shutdown; the fixed shutdown deadline remains 13 April 2027 or earlier actual
+shutdown by itself; the subsequently deployed operations stack installs the
+funding and expiry controls. The fixed deadline remains 13 April 2027 or earlier actual
 funding expiry. Do not upgrade the account or assume application request
 throttles cap storage, logs or CDN charges.

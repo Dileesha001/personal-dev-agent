@@ -1,0 +1,57 @@
+{
+  "stack_id": "arn:aws:cloudformation:ap-southeast-2:145305170734:stack/personal-dev-agent-teardown-app/6967b5a0-d678-11f1-ad71-0affe62cf073",
+  "plan_sha256": "67d8f7e9205e2a3932b70f70385b2c8dd804b7a765b43044aa362ad7a2f7d5fc",
+  "stack_deleted": true,
+  "retained_delete_requests": [
+    {
+      "logical_id": "ApiAccessLogs",
+      "physical_id": "personal-dev-agent-teardown-app-ApiAccessLogs-FXXgXHlrUvm1",
+      "type": "AWS::Logs::LogGroup",
+      "retained": true
+    },
+    {
+      "logical_id": "Assets",
+      "physical_id": "personal-dev-agent-teardown-app-assets-i9vlfnwtky39",
+      "type": "AWS::S3::Bucket",
+      "retained": true
+    },
+    {
+      "logical_id": "ConsumerLogs",
+      "physical_id": "/aws/lambda/personal-dev-agent-teardown-app-jobs",
+      "type": "AWS::Logs::LogGroup",
+      "retained": true
+    },
+    {
+      "logical_id": "FailedJobs",
+      "physical_id": "https://sqs.ap-southeast-2.amazonaws.com/145305170734/personal-dev-agent-teardown-app-FailedJobs-W43ZrW5ECh6E",
+      "type": "AWS::SQS::Queue",
+      "retained": true
+    },
+    {
+      "logical_id": "Jobs",
+      "physical_id": "https://sqs.ap-southeast-2.amazonaws.com/145305170734/personal-dev-agent-teardown-app-Jobs-XPyxjBQtXdJQ",
+      "type": "AWS::SQS::Queue",
+      "retained": true
+    },
+    {
+      "logical_id": "Logs",
+      "physical_id": "/aws/lambda/personal-dev-agent-teardown-app-session",
+      "type": "AWS::Logs::LogGroup",
+      "retained": true
+    },
+    {
+      "logical_id": "OwnerPool",
+      "physical_id": "ap-southeast-2_CBaoRlj87",
+      "type": "AWS::Cognito::UserPool",
+      "retained": true
+    },
+    {
+      "logical_id": "State",
+      "physical_id": "personal-dev-agent-teardown-app-State-N68L6XAUML34",
+      "type": "AWS::DynamoDB::Table",
+      "retained": true
+    }
+  ],
+  "absence_verified": true,
+  "verification_only": true
+}

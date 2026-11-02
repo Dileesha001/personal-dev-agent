@@ -1,0 +1,180 @@
+{
+  "stack_id": "arn:aws:cloudformation:ap-southeast-2:145305170734:stack/personal-dev-agent-teardown-app/6967b5a0-d678-11f1-ad71-0affe62cf073",
+  "template_sha256": "2655b6ef86207b92db85c02597239ac877dea69e2eda754d42b94393c9ba8303",
+  "resources": [
+    {
+      "logical_id": "Api",
+      "physical_id": "e8z0ohy3ic",
+      "type": "AWS::ApiGatewayV2::Api",
+      "retained": false
+    },
+    {
+      "logical_id": "ApiAccessLogs",
+      "physical_id": "personal-dev-agent-teardown-app-ApiAccessLogs-FXXgXHlrUvm1",
+      "type": "AWS::Logs::LogGroup",
+      "retained": true
+    },
+    {
+      "logical_id": "ApiRoute",
+      "physical_id": "zfwaf69",
+      "type": "AWS::ApiGatewayV2::Route",
+      "retained": false
+    },
+    {
+      "logical_id": "AssetPolicy",
+      "physical_id": "personal-dev-agent-teardown-app-assets-i9vlfnwtky39",
+      "type": "AWS::S3::BucketPolicy",
+      "retained": false
+    },
+    {
+      "logical_id": "Assets",
+      "physical_id": "personal-dev-agent-teardown-app-assets-i9vlfnwtky39",
+      "type": "AWS::S3::Bucket",
+      "retained": true
+    },
+    {
+      "logical_id": "Authorizer",
+      "physical_id": "h0abw4",
+      "type": "AWS::ApiGatewayV2::Authorizer",
+      "retained": false
+    },
+    {
+      "logical_id": "Boundary",
+      "physical_id": "arn:aws:iam::145305170734:policy/personal-dev-agent-teardown-app-Boundary-mxPvx2MazdFt",
+      "type": "AWS::IAM::ManagedPolicy",
+      "retained": false
+    },
+    {
+      "logical_id": "Client",
+      "physical_id": "250c0qa78gqq78bc9b5l8jn110",
+      "type": "AWS::Cognito::UserPoolClient",
+      "retained": false
+    },
+    {
+      "logical_id": "Consumer",
+      "physical_id": "personal-dev-agent-teardown-app-jobs",
+      "type": "AWS::Lambda::Function",
+      "retained": false
+    },
+    {
+      "logical_id": "ConsumerBoundary",
+      "physical_id": "arn:aws:iam::145305170734:policy/personal-dev-agent-teardown-app-ConsumerBoundary-gMdyMoEqOHSO",
+      "type": "AWS::IAM::ManagedPolicy",
+      "retained": false
+    },
+    {
+      "logical_id": "ConsumerLogs",
+      "physical_id": "/aws/lambda/personal-dev-agent-teardown-app-jobs",
+      "type": "AWS::Logs::LogGroup",
+      "retained": true
+    },
+    {
+      "logical_id": "ConsumerRole",
+      "physical_id": "personal-dev-agent-teardown-app-ConsumerRole-IgBP3k4N9Fzu",
+      "type": "AWS::IAM::Role",
+      "retained": false
+    },
+    {
+      "logical_id": "Delivery",
+      "physical_id": "5501d175-0a1f-4e9e-aeb8-be5dec458b41",
+      "type": "AWS::Lambda::EventSourceMapping",
+      "retained": false
+    },
+    {
+      "logical_id": "Distribution",
+      "physical_id": "E1CUD06QLW2OK6",
+      "type": "AWS::CloudFront::Distribution",
+      "retained": false
+    },
+    {
+      "logical_id": "Domain",
+      "physical_id": "personal-dev-agent-teardown-app-145305170734",
+      "type": "AWS::Cognito::UserPoolDomain",
+      "retained": false
+    },
+    {
+      "logical_id": "FailedJobs",
+      "physical_id": "https://sqs.ap-southeast-2.amazonaws.com/145305170734/personal-dev-agent-teardown-app-FailedJobs-W43ZrW5ECh6E",
+      "type": "AWS::SQS::Queue",
+      "retained": true
+    },
+    {
+      "logical_id": "Headers",
+      "physical_id": "56747cc1-0f26-4ef4-b7fc-12b464a5de9f",
+      "type": "AWS::CloudFront::ResponseHeadersPolicy",
+      "retained": false
+    },
+    {
+      "logical_id": "Integration",
+      "physical_id": "w3y4gyg",
+      "type": "AWS::ApiGatewayV2::Integration",
+      "retained": false
+    },
+    {
+      "logical_id": "Invoke",
+      "physical_id": "personal-dev-agent-teardown-app-Invoke-UNM27C6zzA9d",
+      "type": "AWS::Lambda::Permission",
+      "retained": false
+    },
+    {
+      "logical_id": "InvokeApi",
+      "physical_id": "personal-dev-agent-teardown-app-InvokeApi-VUd11jeLuMuY",
+      "type": "AWS::Lambda::Permission",
+      "retained": false
+    },
+    {
+      "logical_id": "Jobs",
+      "physical_id": "https://sqs.ap-southeast-2.amazonaws.com/145305170734/personal-dev-agent-teardown-app-Jobs-XPyxjBQtXdJQ",
+      "type": "AWS::SQS::Queue",
+      "retained": true
+    },
+    {
+      "logical_id": "Logs",
+      "physical_id": "/aws/lambda/personal-dev-agent-teardown-app-session",
+      "type": "AWS::Logs::LogGroup",
+      "retained": true
+    },
+    {
+      "logical_id": "OriginAccess",
+      "physical_id": "E2A7D9QYQZR01M",
+      "type": "AWS::CloudFront::OriginAccessControl",
+      "retained": false
+    },
+    {
+      "logical_id": "OwnerPool",
+      "physical_id": "ap-southeast-2_CBaoRlj87",
+      "type": "AWS::Cognito::UserPool",
+      "retained": true
+    },
+    {
+      "logical_id": "Role",
+      "physical_id": "personal-dev-agent-teardown-app-Role-G5vBcDpKv2V3",
+      "type": "AWS::IAM::Role",
+      "retained": false
+    },
+    {
+      "logical_id": "Route",
+      "physical_id": "46atmi6",
+      "type": "AWS::ApiGatewayV2::Route",
+      "retained": false
+    },
+    {
+      "logical_id": "Session",
+      "physical_id": "personal-dev-agent-teardown-app-session",
+      "type": "AWS::Lambda::Function",
+      "retained": false
+    },
+    {
+      "logical_id": "Stage",
+      "physical_id": "$default",
+      "type": "AWS::ApiGatewayV2::Stage",
+      "retained": false
+    },
+    {
+      "logical_id": "State",
+      "physical_id": "personal-dev-agent-teardown-app-State-N68L6XAUML34",
+      "type": "AWS::DynamoDB::Table",
+      "retained": true
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+[
+  {
+    "job_id": "b8b0c4b0fb4d4b2286aa3b59ec1b378a",
+    "state": "completed",
+    "receipt_sha256": "9c8beb8be0d5b2dd05a83614241c47daa00380bfe45d0cb19f672021faf93977",
+    "fresh_cleanup_verified": true,
+    "instance_observation": "absent",
+    "execution_replayed": false
+  },
+  {
+    "job_id": "3572106e4faf47a5ac71558d1a0ba6d4",
+    "state": "cancelled",
+    "receipt_sha256": "16da13e0af52e2a05681c1e0c51ac0dd716bfb268d10807a1755830c987687c4",
+    "fresh_cleanup_verified": true,
+    "instance_observation": "absent",
+    "execution_replayed": false
+  },
+  {
+    "job_id": "69bc3dff027f46b3afadf51b9a163f35",
+    "state": "completed",
+    "receipt_sha256": "5170bae4e946c0d185cce6adb4e8ef860e30cb15127482757ba833ac4918222e",
+    "fresh_cleanup_verified": true,
+    "instance_observation": "absent",
+    "execution_replayed": false
+  },
+  {
+    "job_id": "a035179c9b944c198da1bd1917807d95",
+    "state": "failed",
+    "receipt_sha256": "2e1746173316fba5a9b618fb474f74017d4205030c30a8d017788615116f2a71",
+    "fresh_cleanup_verified": true,
+    "instance_observation": "absent",
+    "execution_replayed": false
+  },
+  {
+    "job_id": "cf3644ee81324f56b234f34067071e8a",
+    "state": "cancelled",
+    "receipt_sha256": "646edad21fc0f76bb0a06cc39fab9dc5f3a1f814375edc9c1df13a233a2c749c",
+    "fresh_cleanup_verified": true,
+    "instance_observation": "absent",
+    "execution_replayed": false
+  }
+]

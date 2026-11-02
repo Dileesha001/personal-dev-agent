@@ -214,15 +214,21 @@ def main():
                     separators=(",", ":")).encode()).hexdigest()
                 status = ("cancelled" if evidence.get("active_host_cancellation_verified") else
                     "completed" if evidence.get("execution_verified") else "failed")
-                journal.finish(job_id, instance_id=instance_id, status=status,
-                    receipt_sha256=receipt_digest, cleanup_confirmed=True)
-                evidence["journal_final_state"] = status
-                evidence["journal_receipt_sha256"] = receipt_digest
+                try:
+                    journal.finish(job_id, instance_id=instance_id, status=status,
+                        receipt_sha256=receipt_digest, cleanup_confirmed=True)
+                    evidence["journal_final_state"] = status
+                    evidence["journal_receipt_sha256"] = receipt_digest
+                except Exception as error:
+                    # Preserve cleanup evidence even when the terminal CAS fails.
+                    evidence["journal_finalization_error"] = type(error).__name__
             args.evidence.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
             print(json.dumps({"job_id": job_id, "execution_verified": evidence.get("execution_verified", False),
                               "cleanup_confirmed": evidence["cleanup_confirmed"]}), flush=True)
         if not evidence["cleanup_confirmed"]:
             raise RuntimeError("Worker cleanup not confirmed")
+        if evidence.get("journal_finalization_error"):
+            raise RuntimeError("Worker journal finalization not confirmed")
     if args.input is not None and evidence["receipt"]["worker"]["exit_code"] != 0:
         raise SystemExit(1)
 
