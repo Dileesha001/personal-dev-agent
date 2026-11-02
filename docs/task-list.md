@@ -1,6 +1,6 @@
 # Agent completion checklist
 
-**Current status (2 November 2026): T01 through T32 COMPLETE for their documented scopes. T28 has deployed owner MFA login, durable offline browser jobs, explicit isolated cloud-worker integration and verified empty-clone resource teardown. T32 has live notification, shutdown, cleanup and recovery evidence. T29–T31 retain their documented capability scopes. Live-model/repository-to-draft-PR release acceptance, physical-phone release checks and owner-data backup/restore remain later tasks. T33 final review remains deferred by the owner.**
+**Current status (2 November 2026): T01 through T33 COMPLETE for their documented scopes. T28 has deployed owner MFA login, durable offline browser jobs, explicit isolated cloud-worker integration and verified empty-clone resource teardown. T32 has live notification, shutdown, cleanup and recovery evidence. T33 passed all 448 offline tests with zero skips. T29–T31 retain their documented capability scopes. CI, live-model/repository-to-draft-PR release acceptance, physical-phone release checks and owner-data backup/restore remain later tasks.**
 
 Reviewed against the repository on 21 October 2026. Check items only after their acceptance criteria are met. This is a work plan; it does not authorize paid services or deployment.
 
@@ -92,7 +92,7 @@ Acceptance: a reproducible deployment runs in the verified separate account; acc
 
 ## 8. Validate and release
 
-- [ ] **T33 — Add meaningful automated coverage.** Cover loop limits, invalid tool calls, approval bypass/replay, persistence recovery, worker isolation, connector authorization, duplicate writes, provider failures, and secret redaction. Keep normal tests offline. Existing behavioral coverage is mapped in [automated coverage](automated-coverage.md); all four offline suites were exercised, with the two Windows privilege-limited checks resolved by a 29-test UAC rerun (exit 0). Hosted acceptance remains T28/T35 work. Final review deferred by the owner until T28 and T32 are finished.
+- [x] **T33 — Add meaningful automated coverage.** Verified coverage for loop limits, invalid calls, approval bypass/replay, persistence recovery, worker isolation, connector authorization, duplicate writes, provider failures and redaction. Added hosted shutdown-race regressions and offline-runner credential isolation, and removed duplicate API test discovery. All four offline suites passed: 448 tests, zero failures/errors/skips, including real Windows symlink and DPAPI boundaries. [Coverage map](automated-coverage.md) and [verification evidence](evidence/t33-offline-coverage.json). CI and full release/recovery acceptance remain T34–T36.
 - [ ] **T34 — Add continuous integration.** Run the baseline and new checks on PRs with no live credentials; pin required dependencies and document any separately authorized integration checks.
 - [ ] **T35 — Run acceptance jobs.** Complete repository inspection and bug-fix-to-draft-PR workflows; verify owner rejection, cancellation, worker failure, revoked credentials, expired sessions, exhausted quota, and credit-expiry shutdown. Save evidence of results.
 - [ ] **T36 — Test recovery and teardown.** Verify conversation backup/restore, interrupted-job recovery, credential revocation, worker cleanup, rollback, and removal of deployed resources.

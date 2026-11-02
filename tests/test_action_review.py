@@ -2,7 +2,7 @@
 import unittest
 from dataclasses import replace
 from datetime import timedelta
-from tests.test_api import ApiTests
+from tests import test_api as api_fixture
 from personal_dev_agent.adapters.models.responses import FakeResponsesModel
 from personal_dev_agent.state import StateStore
 from personal_dev_agent.state.store import _now, _stamp
@@ -10,11 +10,11 @@ from personal_dev_agent.state.store import _now, _stamp
 
 class ActionReviewTests(unittest.IsolatedAsyncioTestCase):
     async def call(self, *args, **kwargs):
-        status, headers, data = ApiTests.response(self, await ApiTests.call(self, *args, **kwargs))
+        status, headers, data = api_fixture.ApiTests.response(self, await api_fixture.ApiTests.call(self, *args, **kwargs))
         return status, data, headers
-    asyncTearDown = ApiTests.asyncTearDown
+    asyncTearDown = api_fixture.ApiTests.asyncTearDown
     async def asyncSetUp(self):
-        await ApiTests.asyncSetUp(self)
+        await api_fixture.ApiTests.asyncSetUp(self)
         self.app.settings = replace(self.app.settings, request_timeout=8)
         self.service.settings = replace(self.settings, repositories=frozenset({'owner/sandbox'}))
         self.job = self.service.submit('Create draft PR owner/sandbox', provider=FakeResponsesModel(), operations=('create_draft_pr',))

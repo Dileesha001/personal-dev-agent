@@ -1,13 +1,63 @@
 {
-  "date": "2026-10-30",
-  "scope": "offline automated coverage, not hosted release acceptance",
-  "main_suite": {"run": 308, "passed": 306, "errors": 1, "skipped": 1},
-  "main_suite_limitations": "Two real symlink checks required Windows administrator privileges",
-  "filesystem_uac_recheck": {"suite_tests": 29, "python_exit_code": 0},
-  "github_suite": {"run": 64, "passed": 64},
-  "aws_sdk_suite": {"run": 24, "passed": 24},
-  "bedrock_sdk_suite": {"run": 7, "passed": 7},
-  "operational_suites": {"run": 21, "passed": 21},
+  "date": "2026-11-02",
+  "scope": "offline behavioral coverage; separate from hosted release acceptance",
+  "command": ".venv/Scripts/python.exe deployment/verify_offline.py",
+  "windows_elevated": true,
+  "runner_exit_code": 0,
+  "suites": {
+    "main": {
+      "run": 345,
+      "passed": 345,
+      "duration_seconds": 220.662,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0
+    },
+    "github": {
+      "run": 64,
+      "passed": 64,
+      "duration_seconds": 29.284,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0
+    },
+    "aws_sdk": {
+      "run": 32,
+      "passed": 32,
+      "duration_seconds": 10.096,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0
+    },
+    "bedrock_sdk": {
+      "run": 7,
+      "passed": 7,
+      "duration_seconds": 2.842,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0
+    }
+  },
+  "total_tests": 448,
+  "log_sha256": "cb745d6c2f109d9aecec158de61bec9fe01da5af121d060a0df3255cd611e54e",
+  "source_sha256": {
+    "deployment/verify_offline.py": "4d44657f433fabf9d98d7ad1bcf7a8e676f76021e3627d7d4047320e32940d94",
+    "tests/test_action_review.py": "37ca5a84f8e467aa3a464fadd2f3928a95af52271e572c857178eaa74ea30791",
+    "tests/test_cloud_jobs.py": "4de376f4dfea71050d26496eeea726e8ec76534c591756121725df041d454f2e",
+    "tests/test_offline_verification.py": "8165bae35d5cb248dbd1f35d44b2d987713ab472e7fc64c158b9ae8bc8b55346"
+  },
+  "new_regressions": [
+    "disabled_before_persistence",
+    "disabled_between_persistence_and_queue_send",
+    "disabled_at_consumption_prevents_model_dispatch",
+    "offline_runner_failure_and_credential_isolation"
+  ],
+  "duplicate_api_test_discovery_removed": true,
+  "inherited_service_credential_environment_removed": true,
+  "aws_profile_files_replaced_with_empty_files": true,
+  "metadata_credentials_disabled": true,
+  "loopback_http_tests": true,
   "docker_rerun": false,
-  "live_deployment_verified": false
+  "live_account_calls": false,
+  "line_coverage_percentage_claimed": false
 }
