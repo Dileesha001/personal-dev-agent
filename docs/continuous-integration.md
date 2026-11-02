@@ -1,0 +1,56 @@
+# Offline continuous integration
+
+`.github/workflows/offline.yml` runs the baseline and connector regression
+suites on pull requests, pushes to `main`, and manual dispatch. It uses one
+`windows-2025` hosted runner because the actual current-user DPAPI vault,
+junction and symlink checks require Windows. GitHub's hosted Windows runners
+run as administrators with UAC disabled, so these checks need no interactive
+elevation in CI. See the [GitHub runner reference](https://docs.github.com/en/actions/reference/runners/github-hosted-runners).
+
+Python is pinned to 3.14.7 and uv to 0.13.4. Every action is pinned to its
+verified full commit SHA, with its reviewed release tag in a comment. Dependency
+installation uses `uv sync --locked --all-extras --python 3.14.7`; the committed
+`uv.lock` pins package versions and hashes, including transitive dependencies.
+CI fails if the lock is stale rather than resolving new versions. See
+[uv's locked synchronization documentation](https://docs.astral.sh/uv/concepts/projects/sync/).
+
+The repository token has only `contents: read`; checkout does not retain it in
+Git configuration. The workflow references no repository secrets, environments,
+AWS roles, OIDC or deployment commands. It uses `pull_request`, never
+`pull_request_target`. Tests remove inherited service credential environment
+variables, replace AWS profile files with empty temporary files and disable
+metadata credentials. Local loopback servers are allowed; connector tests use
+controlled transports. No private owner session is needed by CI.
+
+The strict command is:
+
+```powershell
+.\.venv\Scripts\python.exe deployment/verify_offline.py --ci
+```
+
+All four suites run even if an earlier one fails. A suite fails CI on any error,
+failure, skip, expected failure, unexpected success or zero discovered tests.
+Per-suite JSON receipts are written to `.setup-temp/ci-results/`. The workflow
+uploads only these receipts and `.setup-temp/ci-offline.log`, including on
+failure, with seven-day retention. It never uploads the complete workspace or
+owner state. The job times out after twenty minutes; newer runs cancel older
+runs for the same workflow/ref. Caching is disabled. Hosted Actions minutes
+remain subject to the owner's GitHub plan and spending settings; this workflow
+does not modify those settings or upgrade any plan.
+
+To update dependencies, review and regenerate `uv.lock` locally, run the offline
+suites, and commit the lock change. To update Python, uv or actions, change the
+explicit pin and rerun CI. Resolve action release tags to their official commit
+IDs before changing SHA pins. No Dependabot merge or automatic deployment is
+enabled by this task.
+
+Docker worker checks, browser/physical-device acceptance, local TLS integration,
+and live AWS/GitHub/Bedrock exercises remain separately authorized integrations.
+They are not triggered by PR content or a manual dispatch of this offline
+workflow. Their prerequisites and evidence are in `isolated-worker.md`,
+`cloud-worker.md`, `hosted-browser-jobs.md` and the T35/T36 acceptance criteria.
+No runner with owner credentials should execute untrusted PR code.
+
+Workflow syntax and expressions were checked locally with actionlint 1.7.12,
+downloaded from the official release and verified against its published SHA-256
+checksum. GitHub execution evidence is recorded separately after the first run.

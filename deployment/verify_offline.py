@@ -1,13 +1,14 @@
 """Run every offline suite, without discovering opt-in live integrations."""
 
 import subprocess
+import argparse
 import os
 import sys
 import tempfile
 from pathlib import Path
 
 
-def main() -> int:
+def main(*, ci=False) -> int:
     root = Path(__file__).resolve().parents[1]
     failed = False
     with tempfile.TemporaryDirectory(prefix="agent-offline-tests-") as temporary:
@@ -18,8 +19,13 @@ def main() -> int:
         environment.update(AWS_CONFIG_FILE=str(empty), AWS_SHARED_CREDENTIALS_FILE=str(empty),
             AWS_EC2_METADATA_DISABLED="true")
         for suite in ("tests", "tests/github", "tests/aws", "tests/bedrock"):
+            arguments = [sys.executable, "-m", "unittest", "discover", "-s", suite, "-v"]
+            if ci:
+                name = suite.replace("/", "-")
+                arguments = [sys.executable, "-m", "deployment.offline_suite", "--suite", suite,
+                    "--report", str(root / ".setup-temp" / "ci-results" / (name + ".json"))]
             result = subprocess.run(
-                [sys.executable, "-m", "unittest", "discover", "-s", suite, "-v"],
+                arguments,
                 cwd=root,
                 env=environment,
                 check=False,
@@ -29,4 +35,6 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--ci", action="store_true", help="Reject skips and save per-suite JSON receipts")
+    raise SystemExit(main(ci=parser.parse_args().ci))

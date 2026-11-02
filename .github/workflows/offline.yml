@@ -1,0 +1,57 @@
+name: Offline verification
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: offline-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  offline:
+    name: Windows offline suites
+    runs-on: windows-2025
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Check out source without retaining credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up pinned Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14.7'
+          architecture: x64
+      - name: Set up pinned uv
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: '0.13.4'
+          enable-cache: false
+      - name: Install exact locked test dependencies
+        run: uv sync --locked --all-extras --python 3.14.7
+      - name: Run all offline suites and reject skipped checks
+        run: |
+          New-Item -ItemType Directory -Force .setup-temp | Out-Null
+          & .\.venv\Scripts\python.exe deployment/verify_offline.py --ci 2>&1 | Tee-Object -FilePath .setup-temp/ci-offline.log
+          $testExitCode = $LASTEXITCODE
+          exit $testExitCode
+      - name: Save only offline test logs and summaries
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: offline-verification
+          path: |
+            .setup-temp/ci-offline.log
+            .setup-temp/ci-results/*.json
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 7
