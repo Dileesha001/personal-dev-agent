@@ -1,0 +1,11 @@
+{
+  "alarm": "personal-dev-agent-operations-ApiFailures-UkxpjwmG4EW3",
+  "started_at": "2026-10-30T20:54:19.445836+00:00",
+  "original_state": "OK",
+  "action_succeeded": true,
+  "topic": "arn:aws:sns:ap-southeast-2:145305170734:personal-dev-agent-alerts-OperationalAlerts-ZgST5Elwiv1F",
+  "action_timestamp": "2026-10-31T02:24:18.799000+05:30",
+  "restored_state": "OK",
+  "owner_inbox_confirmed": true,
+  "owner_confirmation_date": "2026-10-31"
+}

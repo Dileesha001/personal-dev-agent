@@ -1,0 +1,13 @@
+{
+  "job_id": "5d276acecd3b44b393f07812ba3b88b1",
+  "request_id": "hosted-acceptance-7d70a493243e4d089c49f343d80acf98",
+  "mode": "offline",
+  "source": "real DynamoDB and SQS with Lambda consumer",
+  "initial_status": "queued",
+  "final_status": "completed",
+  "reconnect_same_job": true,
+  "retry_same_job": true,
+  "retry_same_snapshot": true,
+  "duplicate_delivery_unchanged": true,
+  "cancel_before_delivery_status": "cancelled"
+}

@@ -57,5 +57,22 @@ class DynamoWorkerJournal:
 
     def cancel_requested(self, job_id):
         previous = self.read(job_id)
+        if previous["state"] in {"completed", "cancelled", "failed"}:
+            return
         self._put({**previous, "version": previous["version"] + 1,
                    "cancellation_requested": True}, previous)
+
+    def finish(self, job_id, *, instance_id, status, receipt_sha256, cleanup_confirmed):
+        if (status not in {"completed", "cancelled", "failed"} or cleanup_confirmed is not True
+                or not isinstance(receipt_sha256, str) or not re.fullmatch(r"[a-f0-9]{64}", receipt_sha256)):
+            raise CloudWorkerError("invalid_worker_completion")
+        previous = self.read(job_id)
+        if previous.get("instance_id") != instance_id or previous["state"] not in {
+                "running", "completed", "cancelled", "failed"}:
+            raise CloudWorkerError("worker_completion_identity_mismatch")
+        if previous["state"] != "running":
+            if previous["state"] != status or previous.get("receipt_sha256") != receipt_sha256:
+                raise CloudWorkerError("worker_completion_changed")
+            return
+        self._put({**previous, "version": previous["version"] + 1, "state": status,
+            "receipt_sha256": receipt_sha256, "cleanup_confirmed": True}, previous)

@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from personal_dev_agent.live.operations import check, funding_reason
 from personal_dev_agent.live.limits import SHUTDOWN
@@ -12,6 +12,18 @@ NOW = 1793000000
 
 
 class OperationsTests(unittest.TestCase):
+    def test_warm_invocations_reuse_sdk_clients_and_construction_failure_can_retry(self):
+        from personal_dev_agent.live import operations
+        with patch.object(operations, "_runtime_clients", None), patch("boto3.Session") as factory, patch.dict(
+                "os.environ", {"STATE_TABLE": "table"}):
+            factory.side_effect = [RuntimeError("construction failed"), Mock()]
+            with self.assertRaises(RuntimeError):
+                operations.runtime_clients()
+            first = operations.runtime_clients()
+            self.assertIs(operations.runtime_clients(), first)
+            self.assertEqual(factory.call_count, 2)
+            self.assertEqual(len(first), 6)
+
     def setUp(self):
         self.clients = {name: Mock() for name in ("sts", "funding", "table", "lambda", "ec2", "sns")}
         self.clients["sts"].get_caller_identity.return_value = {"Account": "145305170734"}

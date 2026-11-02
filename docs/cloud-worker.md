@@ -53,8 +53,10 @@ The controller uses temporary setup credentials privately in memory; they are
 never staged, logged or transmitted to the host. The host uses its separate role.
 This interface is not enabled as an automatic chat tool.
 
-The current source additionally checks the fixed calendar expiry on the host and
-records worker step duration/limits. Those additions require the next immutable
-package/template update; the live receipts above bind deployed template version 1.
-Scheduled cloud controls and full retained-resource teardown are tracked under
-T32 and the remaining T28 deployment gates.
+Launch-template version 2 is deployed with fixed calendar-expiry checks and
+worker step duration/limit reporting. The isolation/artifact receipts above bind
+version 1; the T32 emergency worker receipt binds version 2 and confirms guard
+termination and cleanup. Scheduled controls are tracked in operational-controls.md.
+The owner controller now finalizes a terminal journal state only after confirmed
+resource cleanup; the receipt digest makes completion immutable and dispatch
+remains non-replayable. Full retained-resource teardown remains a T28 gate.

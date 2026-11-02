@@ -40,7 +40,7 @@ def template():
         "PermissionsBoundary": ref("Boundary"), "Policies": [{"PolicyName": "OperationalControls", "PolicyDocument": policy}]},
         "Dedicated guard identity; cannot write conversation/job partitions or enable model access.")
     add("Guard", "AWS::Lambda::Function", {"FunctionName": sub("${AWS::StackName}-guard"), "Runtime": "python3.14",
-        "Handler": "personal_dev_agent.live.operations.handler", "Role": attr("Role", "Arn"), "Timeout": 120, "MemorySize": 256,
+        "Handler": "personal_dev_agent.live.operations.handler", "Role": attr("Role", "Arn"), "Timeout": 120, "MemorySize": 512,
         "ReservedConcurrentExecutions": 1,
         "Code": {"S3Bucket": ref("CodeBucket"), "S3Key": ref("CodeKey"), "S3ObjectVersion": ref("CodeVersion")},
         "Environment": {"Variables": {"STATE_TABLE": ref("StateTable"), "APPLICATION_STACK_ID": ref("ApplicationStackId"),

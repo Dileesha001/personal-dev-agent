@@ -121,7 +121,13 @@ def check(event, clients, config, *, clock=time.time):
     return result
 
 
-def handler(event, context):
+_runtime_clients = None
+
+
+def runtime_clients():
+    global _runtime_clients
+    if _runtime_clients is not None:
+        return _runtime_clients
     import boto3
     from botocore.config import Config
     session = boto3.Session(region_name="ap-southeast-2")
@@ -132,6 +138,12 @@ def handler(event, context):
         "lambda": session.client("lambda", config=bounded), "ec2": session.client("ec2", config=bounded),
         "sns": session.client("sns", config=bounded),
         "table": session.resource("dynamodb", config=bounded).Table(os.environ["STATE_TABLE"])}
+    _runtime_clients = clients
+    return clients
+
+
+def handler(event, context):
+    clients = runtime_clients()
     config = {"functions": json.loads(os.environ["FUNCTION_ARNS_JSON"]),
         "application_stack_id": os.environ["APPLICATION_STACK_ID"], "worker_stack_id": os.environ["WORKER_STACK_ID"],
         "worker_template_id": os.environ["WORKER_TEMPLATE_ID"], "topic_arn": os.environ["ALERT_TOPIC_ARN"]}

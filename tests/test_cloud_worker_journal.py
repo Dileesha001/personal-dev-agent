@@ -6,6 +6,24 @@ from personal_dev_agent.worker.cloud import CloudWorkerError
 
 
 class CloudWorkerJournalTests(unittest.TestCase):
+    def test_completion_requires_cleanup_and_is_immutable_and_non_replayable(self):
+        journal = DynamoWorkerJournal(Table(), owner="owner")
+        job = "a" * 32
+        journal.prepare(job, binding="b" * 64, payload_sha256="c" * 64)
+        journal.claim(job, "b" * 64)
+        journal.launched(job, "i-12345678")
+        arguments = dict(instance_id="i-12345678", status="completed", receipt_sha256="d" * 64)
+        with self.assertRaises(CloudWorkerError):
+            journal.finish(job, **arguments, cleanup_confirmed=False)
+        journal.finish(job, **arguments, cleanup_confirmed=True)
+        journal.finish(job, **arguments, cleanup_confirmed=True)
+        journal.cancel_requested(job)
+        self.assertEqual(journal.read(job)["state"], "completed")
+        with self.assertRaises(CloudWorkerError):
+            journal.finish(job, **{**arguments, "status": "cancelled"}, cleanup_confirmed=True)
+        with self.assertRaises(CloudWorkerError):
+            journal.claim(job, "b" * 64)
+
     def test_claim_survives_new_controller_and_cannot_replay(self):
         table = Table()
         journal = DynamoWorkerJournal(table, owner="owner")

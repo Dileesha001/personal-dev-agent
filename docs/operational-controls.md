@@ -25,7 +25,12 @@ events record failures, wall duration and zero live model calls; Lambda REPORT
 records provide billed duration and memory usage. The hosted consumer remains
 offline mock. Four scoped alarms cover API failures, consumer failures, guard
 failures and the dead-letter queue. Alarm-action and scheduled-trigger live
-drills are tracked separately before final T32 acceptance.
+drills now have live receipts. On 2 November 2026, the temporary one-shot
+EventBridge rule disabled admission at generation 4 and set both functions to
+zero concurrency. Its target, rule and invocation permission were removed.
+See `evidence/t32-scheduled-disable.json`. This proves the installed event route
+and shutdown action; the future calendar-expiry invocation is verified through
+configuration and clock-boundary tests.
 
 The application cannot cap AWS storage, request, logging, network, IPv4 or
 unrelated-account-resource charges. Admission reserves are application controls,
@@ -51,18 +56,15 @@ active controlled calls observe it through their stop checks.
 Verification: all 19 operational-health/live-limit tests passed, including
 emergency disable, stale funding, expiry shutdown and usage overrun controls.
 
-Application quotas cannot cap AWS storage, requests, logs, transfer or resources
-created outside the controller. Reserved cost is conservative application
-accounting, not an AWS bill. Hosted alarms/notifications, resource measurements,
-scheduled infrastructure shutdown and end-to-end cleanup are still required
-before T32 is complete. No external notifications were sent.
+Reserved cost is conservative application accounting, not an AWS bill. The live
+checks above supersede the original local-only verification status.
 
 Structured operational audit events now use `personal_dev_agent.live.audit`.
 Events have validated names, redacted fields, one-line JSON framing and a
 16 KiB output ceiling. Emergency disable emits an event only after the durable
 disable commits. The owner logging sink controls persistence; no remote sink is
 implicitly enabled. All 21 audit/health/live-limit tests passed. Hosted log
-retention, alarm delivery and failure notification acceptance remain pending.
+retention and live alarm delivery are now installed and verified as described above.
 
 `personal_dev_agent.live.cloud_shutdown.shutdown` implements bounded hosted
 admission shutdown for up to four exact agent-account Sydney Lambda ARNs. It
@@ -72,12 +74,23 @@ effective deadline cannot exceed the fixed funding shutdown deadline. Invalid
 timestamps, premature shutdown and ownership mismatch fail closed. Emergency
 mode permits early admission shutdown. This does not terminate running
 invocations or delete resources, and receipts explicitly retain those limits.
-Three offline shutdown tests passed. Scheduler deployment and live execution
-verification are still required; this module is not an installed schedule.
+Three offline shutdown tests passed. The operations stack invokes this module;
+the isolated module alone does not install a schedule.
 
 The separate `personal-dev-agent-alerts` stack is now CREATE_COMPLETE in Sydney
 in account `145305170734`. Its owner email subscription is confirmed. SNS
 accepted the requested test notification with message ID
 `0f330517-772a-53c2-ba36-66495ce2b851`. The owner confirmed inbox receipt, so
-the SNS email delivery path is verified. Alarm integration remains a separate
-verification step. See `evidence/t32-alert-subscription.json`.
+the SNS email delivery path is verified. CloudWatch subsequently recorded a
+successful alarm action to the same topic, and the owner confirmed inbox delivery
+on 31 October 2026. See `evidence/t32-alert-subscription.json` and
+`evidence/t32-alarm-delivery.json`.
+
+The first one-shot scheduled drill exposed Runtime.OutOfMemory at the guard's
+original 256 MB allocation after repeated warm invocations. The fix reuses the
+SDK session clients and allocates 512 MB. Construction failure leaves the cache
+empty so the next invocation can recover; a regression test covers this behavior.
+The operations stack update completed. Eight consecutive warm invocations passed;
+CloudWatch reported stable 116 MB maximum memory use. See
+`evidence/t32-guard-warm.json` and `evidence/t32-resource-usage.json`.
+Scheduled-drill acceptance is based on the subsequent successful receipt.

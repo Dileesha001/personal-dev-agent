@@ -1,0 +1,7 @@
+{
+  "invocations": 8,
+  "all_ready": true,
+  "memory_mb": 512,
+  "sdk_clients_reused": true,
+  "live_model_enabled": false
+}

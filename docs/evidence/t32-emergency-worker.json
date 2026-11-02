@@ -37,5 +37,6 @@
   "external_guard_termination_requested": true,
   "active_host_cancellation_verified": true,
   "generated_code_execution_prevented": "not claimed; cancellation may race completion",
-  "external_guard_cancellation_verified": true
+  "external_guard_cancellation_verified": true,
+  "owner_disable_email_received": true
 }

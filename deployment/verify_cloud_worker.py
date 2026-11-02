@@ -209,6 +209,15 @@ def main():
                 evidence["generated_code_execution_prevented"] = "not claimed; cancellation may race completion"
                 if evidence.get("external_guard_termination_requested"):
                     evidence["external_guard_cancellation_verified"] = True
+            if evidence["cleanup_confirmed"]:
+                receipt_digest = hashlib.sha256(json.dumps(evidence, sort_keys=True,
+                    separators=(",", ":")).encode()).hexdigest()
+                status = ("cancelled" if evidence.get("active_host_cancellation_verified") else
+                    "completed" if evidence.get("execution_verified") else "failed")
+                journal.finish(job_id, instance_id=instance_id, status=status,
+                    receipt_sha256=receipt_digest, cleanup_confirmed=True)
+                evidence["journal_final_state"] = status
+                evidence["journal_receipt_sha256"] = receipt_digest
             args.evidence.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
             print(json.dumps({"job_id": job_id, "execution_verified": evidence.get("execution_verified", False),
                               "cleanup_confirmed": evidence["cleanup_confirmed"]}), flush=True)

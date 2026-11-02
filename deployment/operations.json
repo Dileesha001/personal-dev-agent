@@ -376,7 +376,7 @@
           ]
         },
         "Timeout": 120,
-        "MemorySize": 256,
+        "MemorySize": 512,
         "ReservedConcurrentExecutions": 1,
         "Code": {
           "S3Bucket": {

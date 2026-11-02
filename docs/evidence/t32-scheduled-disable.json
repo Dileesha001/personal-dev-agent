@@ -1,0 +1,13 @@
+{
+  "rule": "personal-dev-agent-shutdown-drill-04b8049e27f7",
+  "scheduled_at": "2026-11-02T04:42:00+00:00",
+  "generation_before": 3,
+  "scheduled_disable_verified": true,
+  "generation_disabled": 4,
+  "function_concurrency": {
+    "session": 0,
+    "jobs": 0
+  },
+  "observed_at": "2026-11-02T04:42:32.503101+00:00",
+  "temporary_resources_removed": true
+}
