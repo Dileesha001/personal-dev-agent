@@ -1,0 +1,238 @@
+{
+  "id": "021258543eee4f298e13040d1cfd5142",
+  "owner_id": "local-owner",
+  "job_id": "90237ca688ba43ba95ed77acc010c608",
+  "plan": {
+    "app_id": 5407309,
+    "approval_round": 1,
+    "base_branch": "main",
+    "base_sha": "7989d1fb1bcb5606d8cac335325d527be7837ad3",
+    "base_tree": "16fd757f8342e94944d1da394c186cccdeb34658",
+    "body": "Fix trimming and repeated whitespace in make_slug. Baseline, failing regression and final checks ran in the isolated worker. Leave this PR as a draft for owner review.\n\nValidation (isolated local worker):\n- baseline: exit 0, 1 tests; receipt `0e094480fedcc2716578413bd30147c0c1c693db20fe18e0aa30a6c8f462365a`\n- regression: exit 1, 2 tests; receipt `5caeb1c357e9c552cbefef7cc3d8b65fbafaa9c5374e3bf569eac42805fc7917`\n- final: exit 0, 2 tests; receipt `70b93470cdeac3216f2a3155f33f8197093297c6bb50d633c3a7854d2a48aee4`\n\n<!-- personal-dev-agent-publication:021258543eee4f298e13040d1cfd5142 -->",
+    "checks": [
+      {
+        "artifact_error": null,
+        "cleanup_confirmed": true,
+        "command": [
+          "python",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests",
+          "-v"
+        ],
+        "container_name": "pda-worker-8c5efd3694ba46949b64c1bf762f0d2d",
+        "exit_code": 0,
+        "id": "0e094480fedcc2716578413bd30147c0c1c693db20fe18e0aa30a6c8f462365a",
+        "image_id": "sha256:cf0a63ebcf8d7dca84ad556ceeb77d05701998812c3ce6c503c7c3224caa702c",
+        "interpreter_version": "Python 3.14.7",
+        "mode": "isolated_local",
+        "phase": "baseline",
+        "reported_test_count": 1,
+        "source_digest": "2c7795ea31d91557af8102dc869092d2c9b753e13d8a699d008e12bb87a1ea35",
+        "status": "completed",
+        "stderr": "test_simple_words (test_slug.SlugTests.test_simple_words) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nOK\n",
+        "stdout": ""
+      },
+      {
+        "artifact_error": null,
+        "cleanup_confirmed": true,
+        "command": [
+          "python",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests",
+          "-v"
+        ],
+        "container_name": "pda-worker-de18b279499049b8ab2c01862c7105e6",
+        "exit_code": 1,
+        "id": "5caeb1c357e9c552cbefef7cc3d8b65fbafaa9c5374e3bf569eac42805fc7917",
+        "image_id": "sha256:cf0a63ebcf8d7dca84ad556ceeb77d05701998812c3ce6c503c7c3224caa702c",
+        "interpreter_version": "Python 3.14.7",
+        "mode": "isolated_local",
+        "phase": "regression",
+        "reported_test_count": 2,
+        "source_digest": "14d4055268270d788009e3451429277ab4351794ef166e41bc096bf90ca4f1cf",
+        "status": "failed",
+        "stderr": "test_simple_words (test_slug.SlugTests.test_simple_words) ... ok\ntest_behavior_table (test_slug.WhitespaceTests.test_behavior_table) ... \n  test_behavior_table (test_slug.WhitespaceTests.test_behavior_table) (value='  Hello   World  ') ... FAIL\n  test_behavior_table (test_slug.WhitespaceTests.test_behavior_table) (value='Hello\\tWorld\\nAgain') ... FAIL\n  test_behavior_table (test_slug.WhitespaceTests.test_behavior_table) (value=' \\t\\n ') ... FAIL\n\n======================================================================\nFAIL: test_behavior_table (test_slug.WhitespaceTests.test_behavior_table) (value='  Hello   World  ')\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/work/tests/test_slug.py\", line 16, in test_behavior_table\n    self.assertEqual(make_slug(value), expected)\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: '--hello---world--' != 'hello-world'\n- --hello---world--\n? --      --     --\n+ hello-world\n\n\n======================================================================\nFAIL: test_behavior_table (test_slug.WhitespaceTests.test_behavior_table) (value='Hello\\tWorld\\nAgain')\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/work/tests/test_slug.py\", line 16, in test_behavior_table\n    self.assertEqual(make_slug(value), expected)\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: 'hello\\tworld\\nagain' != 'hello-world-again'\n+ hello-world-again\n- hello\tworld\n- again\n\n\n======================================================================\nFAIL: test_behavior_table (test_slug.WhitespaceTests.test_behavior_table) (value=' \\t\\n ')\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/work/tests/test_slug.py\", line 16, in test_behavior_table\n    self.assertEqual(make_slug(value), expected)\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: '-\\t\\n-' != ''\n- -\t\n- -\n\n\n----------------------------------------------------------------------\nRan 2 tests in 0.003s\n\nFAILED (failures=3)\n",
+        "stdout": ""
+      },
+      {
+        "artifact_error": null,
+        "cleanup_confirmed": true,
+        "command": [
+          "python",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests",
+          "-v"
+        ],
+        "container_name": "pda-worker-56d32cfd97024d38b1f6b565e9c99adf",
+        "exit_code": 0,
+        "id": "70b93470cdeac3216f2a3155f33f8197093297c6bb50d633c3a7854d2a48aee4",
+        "image_id": "sha256:cf0a63ebcf8d7dca84ad556ceeb77d05701998812c3ce6c503c7c3224caa702c",
+        "interpreter_version": "Python 3.14.7",
+        "mode": "isolated_local",
+        "phase": "final",
+        "reported_test_count": 2,
+        "source_digest": "ee1f45f5e720a8a6b5fce595198d6552b8dcff22960cd7ebd4a6790f7d22fd11",
+        "status": "completed",
+        "stderr": "test_simple_words (test_slug.SlugTests.test_simple_words) ... ok\ntest_behavior_table (test_slug.WhitespaceTests.test_behavior_table) ... ok\n\n----------------------------------------------------------------------\nRan 2 tests in 0.001s\n\nOK\n",
+        "stdout": ""
+      }
+    ],
+    "commit_sha": "9cf4cf6c68a75f7d3fa81a1a4f2ad31ed5b352d1",
+    "date": "2026-11-03T12:04:07Z",
+    "diff": "diff --git a/slug.py b/slug.py\nindex eab19be..65a8d46 100644\n--- a/slug.py\n+++ b/slug.py\n@@ -1,2 +1,2 @@\n def make_slug(text: str) -> str:\n-    return text.lower().replace(\" \", \"-\")\n\\ No newline at end of file\n+    return \"-\".join(text.lower().split())\ndiff --git a/tests/test_slug.py b/tests/test_slug.py\nindex 54bd78a..a4d5678 100644\n--- a/tests/test_slug.py\n+++ b/tests/test_slug.py\n@@ -5,4 +5,12 @@ from slug import make_slug\n \n class SlugTests(unittest.TestCase):\n     def test_simple_words(self):\n-        self.assertEqual(make_slug(\"Hello World\"), \"hello-world\")\n\\ No newline at end of file\n+        self.assertEqual(make_slug(\"Hello World\"), \"hello-world\")\n+\n+class WhitespaceTests(unittest.TestCase):\n+    def test_behavior_table(self):\n+        for value, expected in [(\"Hello World\", \"hello-world\"), (\"  Hello   World  \", \"hello-world\"),\n+                                (\"Hello\\tWorld\\nAgain\", \"hello-world-again\"), (\" \\t\\n \", \"\"),\n+                                (\"\", \"\"), (\"Version 2!\", \"version-2!\")]:\n+            with self.subTest(value=value):\n+                self.assertEqual(make_slug(value), expected)\n",
+    "draft": true,
+    "edits": [
+      {
+        "content": "def make_slug(text: str) -> str:\n    return \"-\".join(text.lower().split())\n",
+        "mode": "100644",
+        "path": "slug.py",
+        "type": "blob"
+      },
+      {
+        "content": "import unittest\n\nfrom slug import make_slug\n\n\nclass SlugTests(unittest.TestCase):\n    def test_simple_words(self):\n        self.assertEqual(make_slug(\"Hello World\"), \"hello-world\")\n\nclass WhitespaceTests(unittest.TestCase):\n    def test_behavior_table(self):\n        for value, expected in [(\"Hello World\", \"hello-world\"), (\"  Hello   World  \", \"hello-world\"),\n                                (\"Hello\\tWorld\\nAgain\", \"hello-world-again\"), (\" \\t\\n \", \"\"),\n                                (\"\", \"\"), (\"Version 2!\", \"version-2!\")]:\n            with self.subTest(value=value):\n                self.assertEqual(make_slug(value), expected)\n",
+        "mode": "100644",
+        "path": "tests/test_slug.py",
+        "type": "blob"
+      }
+    ],
+    "expires": 1793708347.8769047,
+    "head_branch": "agent/slug-fix-t35-20261103",
+    "installation_id": 173658251,
+    "issued": 1793707447.8769047,
+    "job_id": "90237ca688ba43ba95ed77acc010c608",
+    "message": "Fix whitespace handling in make_slug",
+    "mode": "github_live_publication",
+    "owner_id": "local-owner",
+    "patch_digest": "00926c403e6313758984ff4fe8c9690ee747d2050fe5f21e9d679046fe9c18b1",
+    "permissions": {
+      "contents": "write",
+      "issues": "read",
+      "metadata": "read",
+      "pull_requests": "write"
+    },
+    "policy": "github-publication-v1",
+    "publication_id": "021258543eee4f298e13040d1cfd5142",
+    "repository": "Dileesha001/personal-dev-agent-sandbox",
+    "repository_id": 1418471514,
+    "title": "Fix whitespace handling in make_slug",
+    "tree_sha": "37c3213614725af26db7a3587b057df886b01b3c",
+    "version": 1,
+    "worker_digest": "42a6194d87f9271a95a6a3b85c65fc25c1b56e75f583c230ff13be72b899ed48"
+  },
+  "digest": "26a38c30f9c8529101963fefcc00c65a3e41c0653d078dddfa57b06717831da7",
+  "decision": "approved",
+  "expires": 1793708347.8769047,
+  "steps": {
+    "branch": {
+      "result": {
+        "ref": "refs/heads/agent/slug-fix-t35-20261103",
+        "sha": "9cf4cf6c68a75f7d3fa81a1a4f2ad31ed5b352d1",
+        "url": "https://github.com/Dileesha001/personal-dev-agent-sandbox/tree/agent/slug-fix-t35-20261103"
+      },
+      "state": "succeeded"
+    },
+    "commit": {
+      "result": {
+        "sha": "9cf4cf6c68a75f7d3fa81a1a4f2ad31ed5b352d1"
+      },
+      "state": "succeeded"
+    },
+    "pull_request": {
+      "result": {
+        "draft": true,
+        "head_sha": "9cf4cf6c68a75f7d3fa81a1a4f2ad31ed5b352d1",
+        "number": 3,
+        "url": "https://github.com/Dileesha001/personal-dev-agent-sandbox/pull/3"
+      },
+      "state": "succeeded"
+    },
+    "tree": {
+      "result": {
+        "sha": "37c3213614725af26db7a3587b057df886b01b3c"
+      },
+      "state": "succeeded"
+    }
+  },
+  "expired": false,
+  "events": [
+    {
+      "kind": "review_issued",
+      "digest": "26a38c30f9c8529101963fefcc00c65a3e41c0653d078dddfa57b06717831da7",
+      "created": 1793707447.890996
+    },
+    {
+      "kind": "approved",
+      "digest": "26a38c30f9c8529101963fefcc00c65a3e41c0653d078dddfa57b06717831da7",
+      "created": 1793707503.5484366
+    },
+    {
+      "kind": "tree:uncertain",
+      "digest": "26a38c30f9c8529101963fefcc00c65a3e41c0653d078dddfa57b06717831da7",
+      "created": 1793707532.017537
+    },
+    {
+      "kind": "tree:succeeded",
+      "digest": "26a38c30f9c8529101963fefcc00c65a3e41c0653d078dddfa57b06717831da7",
+      "created": 1793707548.4567595
+    },
+    {
+      "kind": "commit:uncertain",
+      "digest": "26a38c30f9c8529101963fefcc00c65a3e41c0653d078dddfa57b06717831da7",
+      "created": 1793707556.858071
+    },
+    {
+      "kind": "commit:succeeded",
+      "digest": "26a38c30f9c8529101963fefcc00c65a3e41c0653d078dddfa57b06717831da7",
+      "created": 1793707568.7600715
+    },
+    {
+      "kind": "branch:uncertain",
+      "digest": "26a38c30f9c8529101963fefcc00c65a3e41c0653d078dddfa57b06717831da7",
+      "created": 1793707578.0142288
+    },
+    {
+      "kind": "branch:succeeded",
+      "digest": "26a38c30f9c8529101963fefcc00c65a3e41c0653d078dddfa57b06717831da7",
+      "created": 1793707610.6263676
+    },
+    {
+      "kind": "tree:succeeded",
+      "digest": "26a38c30f9c8529101963fefcc00c65a3e41c0653d078dddfa57b06717831da7",
+      "created": 1793707715.9114797
+    },
+    {
+      "kind": "commit:succeeded",
+      "digest": "26a38c30f9c8529101963fefcc00c65a3e41c0653d078dddfa57b06717831da7",
+      "created": 1793707720.6343598
+    },
+    {
+      "kind": "branch:succeeded",
+      "digest": "26a38c30f9c8529101963fefcc00c65a3e41c0653d078dddfa57b06717831da7",
+      "created": 1793707726.6280515
+    },
+    {
+      "kind": "pull_request:uncertain",
+      "digest": "26a38c30f9c8529101963fefcc00c65a3e41c0653d078dddfa57b06717831da7",
+      "created": 1793707731.1345792
+    },
+    {
+      "kind": "pull_request:uncertain",
+      "digest": "26a38c30f9c8529101963fefcc00c65a3e41c0653d078dddfa57b06717831da7",
+      "created": 1793707740.9937532
+    },
+    {
+      "kind": "pull_request:succeeded",
+      "digest": "26a38c30f9c8529101963fefcc00c65a3e41c0653d078dddfa57b06717831da7",
+      "created": 1793707747.4099183
+    }
+  ]
+}

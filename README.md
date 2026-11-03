@@ -17,6 +17,9 @@ disposable workers and explicit approval boundaries.
 > Hosted chat uses the offline mock. Cloud workers and reviewed GitHub operations
 > have separate owner interfaces. Full live-model, chat-to-worker and
 > repository-to-draft-PR release acceptance remains **T35**.
+> [T35 progress](docs/acceptance-jobs.md): fresh isolated fix checks and nine
+> simulated boundary scenarios passed; owner-approved sandbox draft PR #3 is
+> published. Full live-model and device release checks remain pending.
 
 ## Capabilities
 
