@@ -1,5 +1,8 @@
 # Agent completion checklist
 
+For work after this completed original checklist, use the
+[remaining release tasks (T38–T51)](remaining-release-tasks.md).
+
 **Current status (3 November 2026): T01 through T37 COMPLETE for their documented scopes. T36 verified encrypted backup/restore of seven hosted conversations, interrupted-job recovery, live credential revocation, worker cleanup, real rollback and disposable deployed-resource removal. All 465 strict offline tests and three real Docker recovery checks passed without skips. Production owner data and hosting remain intact. Hosted automatic live execution and physical-phone release checks remain broader release limitations; T37 adds the owner operating guide and aligns the README and roadmap. Broader release limitations remain open.**
 
 Reviewed against the repository on 21 October 2026. Check items only after their acceptance criteria are met. This is a work plan; it does not authorize paid services or deployment.
