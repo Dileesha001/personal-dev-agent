@@ -32,7 +32,7 @@ Greenfield exclusion and fixed shutdown deadline.
   uncertainty/recovery rules and T39–T51 activation gates. Documentation-only;
   [verification receipt](evidence/t38-design-verification.json).
 
-- [ ] **T39 — Verify actual costs and the funding decision.** Reconcile available
+- [x] **T39 — Verify actual costs and the funding decision.** Reconcile available
   billing evidence, current credits/expiry and service/model coverage; estimate
   the integrated workload, retained storage and recovery storage. Decide what
   happens when funding ends. Use approved data sources; do not enable paid
@@ -40,6 +40,15 @@ Greenfield exclusion and fixed shutdown deadline.
   **Acceptance:** dated funding/cost evidence, workload allowance and a clear
   continue-or-stop decision. If zero out-of-pocket operation cannot be supported,
   keep the hosted live release blocked and preserve a local/offline option.
+  **Completed assessment; new hosted live funding gate BLOCKED.** Fresh reads
+  verify FREE/ACTIVE and USD 199.98 aggregate credits. Available invoice
+  summaries do not establish actual spend or individual grant coverage.
+  The [funding decision](funding-decision.md) records a deterministic USD 12.89
+  monthly planning scenario and an unapproved candidate allowance, with a
+  clear stop decision, missing billing/coverage gates and expiry fallback.
+  [Assessment evidence](evidence/t39-funding-assessment.json) and
+  [cost model](evidence/t39-cost-model.json). No paid API, inference, deployment
+  or account-plan change was performed.
 
 - [ ] **T40 — Provide scoped hosted connector credentials.** Establish how the
   trusted hosted controller obtains temporary Bedrock, GitHub and AWS-tool

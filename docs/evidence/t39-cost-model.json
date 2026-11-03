@@ -1,0 +1,633 @@
+{
+  "task": "T39",
+  "calculated_at": "2026-11-03T13:42:17.086546+00:00",
+  "currency": "USD",
+  "scenario": "100 jobs / 30 days; planning envelope only",
+  "free_allowances_subtracted": false,
+  "tax_included": false,
+  "components": [
+    {
+      "name": "Model input",
+      "quantity": "1000000",
+      "rate_key": "model_input",
+      "usd_per_unit": "1.545E-7",
+      "subtotal_usd": "0.1545000000",
+      "basis": "Assumed monthly actual input tokens; not a tokenizer guarantee"
+    },
+    {
+      "name": "Model output",
+      "quantity": "200000",
+      "rate_key": "model_output",
+      "usd_per_unit": "6.18E-7",
+      "subtotal_usd": "0.123600000",
+      "basis": "Assumed monthly output tokens"
+    },
+    {
+      "name": "Worker EC2",
+      "quantity": "75",
+      "rate_key": "ec2",
+      "usd_per_unit": "0.0264000000",
+      "subtotal_usd": "1.9800000000",
+      "basis": "100 jobs x 3 hosts x 15 minutes; t3.small Linux shared"
+    },
+    {
+      "name": "Worker IPv4",
+      "quantity": "75",
+      "rate_key": "ipv4",
+      "usd_per_unit": "0.0050000000",
+      "subtotal_usd": "0.3750000000",
+      "basis": "One in-use public IPv4 per host for its lifetime"
+    },
+    {
+      "name": "Worker root disks",
+      "quantity": "0.8219178082191780821917808219",
+      "rate_key": "ebs",
+      "usd_per_unit": "0.0960000000",
+      "subtotal_usd": "0.07890410958904109589041095890",
+      "basis": "8 GiB gp3 per host, lifetime prorated against 730h/month"
+    },
+    {
+      "name": "Lambda compute",
+      "quantity": "97300.00",
+      "rate_key": "lambda_compute",
+      "usd_per_unit": "0.0000166667",
+      "subtotal_usd": "1.621669910000",
+      "basis": "10k API at 256MiB/1s; 30-day minute guard at 512MiB/3s; 100 x 2 active segments at 512MiB/300s"
+    },
+    {
+      "name": "Lambda requests",
+      "quantity": "53400",
+      "rate_key": "lambda_request",
+      "usd_per_unit": "2.000E-7",
+      "subtotal_usd": "0.0106800000",
+      "basis": "Modeled API, guard and two initial stage-segment invocations/job; extra wakeups are in reserve"
+    },
+    {
+      "name": "Durable operations",
+      "quantity": "20000",
+      "rate_key": "durable_operation",
+      "usd_per_unit": "0.0000087000",
+      "subtotal_usd": "0.1740000000",
+      "basis": "200 operations per job including wakeups/checkpoints; implementation must validate count"
+    },
+    {
+      "name": "Checkpoint writes",
+      "quantity": "0.0762939453125",
+      "rate_key": "durable_write",
+      "usd_per_unit": "0.2800000000",
+      "subtotal_usd": "0.02136230468750000000000",
+      "basis": "4 KiB per modeled durable operation; references only"
+    },
+    {
+      "name": "Checkpoint retention",
+      "quantity": "0.0762939453125",
+      "rate_key": "durable_retention",
+      "usd_per_unit": "0.1700000000",
+      "subtotal_usd": "0.01296997070312500000000",
+      "basis": "Model one full month of written checkpoint bytes retained"
+    },
+    {
+      "name": "DynamoDB writes",
+      "quantity": "1000000",
+      "rate_key": "ddb_write",
+      "usd_per_unit": "7.100E-7",
+      "subtotal_usd": "0.7100000000",
+      "basis": "Billed WRUs including record size and transactional multipliers, not logical API calls"
+    },
+    {
+      "name": "DynamoDB reads",
+      "quantity": "1000000",
+      "rate_key": "ddb_read",
+      "usd_per_unit": "1.425E-7",
+      "subtotal_usd": "0.1425000000",
+      "basis": "Billed RRUs including record size and consistency requirements"
+    },
+    {
+      "name": "DynamoDB state",
+      "quantity": "1",
+      "rate_key": "ddb_storage",
+      "usd_per_unit": "0.2850000000",
+      "subtotal_usd": "0.2850000000",
+      "basis": "1 GiB; use paid storage rate without subtracting free allowances"
+    },
+    {
+      "name": "DynamoDB backup",
+      "quantity": "1",
+      "rate_key": "ddb_backup",
+      "usd_per_unit": "0.1140000000",
+      "subtotal_usd": "0.1140000000",
+      "basis": "1 GiB-month on-demand backup; PITR is excluded unless separately reviewed"
+    },
+    {
+      "name": "S3 runtime and artifacts",
+      "quantity": "10",
+      "rate_key": "s3_storage",
+      "usd_per_unit": "0.0250000000",
+      "subtotal_usd": "0.2500000000",
+      "basis": "10 GiB-month total retained runtime packages/artifact versions"
+    },
+    {
+      "name": "S3 recovery copy",
+      "quantity": "5",
+      "rate_key": "s3_storage",
+      "usd_per_unit": "0.0250000000",
+      "subtotal_usd": "0.1250000000",
+      "basis": "5 GiB-month additional protected copy; not proof of off-device recovery"
+    },
+    {
+      "name": "S3 writes",
+      "quantity": "10000",
+      "rate_key": "s3_put",
+      "usd_per_unit": "0.0000055000",
+      "subtotal_usd": "0.0550000000",
+      "basis": "10k billed standard write requests"
+    },
+    {
+      "name": "S3 reads",
+      "quantity": "100000",
+      "rate_key": "s3_get",
+      "usd_per_unit": "4.400E-7",
+      "subtotal_usd": "0.0440000000",
+      "basis": "100k billed standard read requests"
+    },
+    {
+      "name": "SQS",
+      "quantity": "100000",
+      "rate_key": "sqs",
+      "usd_per_unit": "4.000E-7",
+      "subtotal_usd": "0.0400000000",
+      "basis": "100k billed standard request units including polls/delivery"
+    },
+    {
+      "name": "Hosted signing secret",
+      "quantity": "1",
+      "rate_key": "secret",
+      "usd_per_unit": "0.4000000000",
+      "subtotal_usd": "0.4000000000",
+      "basis": "One candidate secret, not provisioned or authorized by this estimate"
+    },
+    {
+      "name": "Secret reads",
+      "quantity": "10000",
+      "rate_key": "secret_read",
+      "usd_per_unit": "0.0000050000",
+      "subtotal_usd": "0.0500000000",
+      "basis": "10k candidate API requests"
+    },
+    {
+      "name": "HTTP API",
+      "quantity": "10000",
+      "rate_key": "http",
+      "usd_per_unit": "0.0000012900",
+      "subtotal_usd": "0.0129000000",
+      "basis": "10k HTTP API requests"
+    },
+    {
+      "name": "Log ingest",
+      "quantity": "1",
+      "rate_key": "logs_ingest",
+      "usd_per_unit": "0.6700000000",
+      "subtotal_usd": "0.6700000000",
+      "basis": "1 GiB/month modeled logs"
+    },
+    {
+      "name": "Retained logs",
+      "quantity": "1",
+      "rate_key": "logs_store",
+      "usd_per_unit": "0.0330000000",
+      "subtotal_usd": "0.0330000000",
+      "basis": "1 GiB-month retained logs, conservative versus short retention"
+    },
+    {
+      "name": "Standard alarms",
+      "quantity": "4",
+      "rate_key": "alarm",
+      "usd_per_unit": "0.1000000000",
+      "subtotal_usd": "0.4000000000",
+      "basis": "Four configured standard alarms; new alarms need estimate update"
+    }
+  ],
+  "quoted_component_subtotal_usd": "7.884086294979666095890410959",
+  "unvalidated_overhead_reserve_usd": "5",
+  "rounded_scenario_total_usd": "12.89",
+  "candidate_monthly_guardrail_usd": "15.00",
+  "candidate_monthly_job_limit": 100,
+  "candidate_model_daily_and_window_allowance_usd": "0.02",
+  "candidate_active_live_jobs": 1,
+  "candidate_worker_limit": "3 owned hosts per job, sequential, each max 15 minutes, 8GiB gp3",
+  "authorized": false,
+  "hard_spending_cap": false,
+  "reserve_covers_unvalidated": [
+    "CloudFront/transfer and browser polling",
+    "Cognito/MFA request effects",
+    "SNS alerts",
+    "outbox streams/relay and extra invocations",
+    "funding/API reads",
+    "optional KMS requirements",
+    "build downloads and cold start variance"
+  ],
+  "exclusions": [
+    "Taxes and foreign-exchange fees",
+    "External off-device storage subscription",
+    "Unrelated resources",
+    "NAT gateways or always-on workers",
+    "Extra regions and new services"
+  ],
+  "prices": {
+    "lambda_compute": {
+      "sku": "4NX7CSSF3DVPXWBT",
+      "usage_type": "APS2-Lambda-GB-Second",
+      "operation": "",
+      "effective_date": "2026-10-01T00:00:00Z",
+      "description": "AWS Lambda - Total Compute - Asia Pacific (Sydney)-Tier-1",
+      "unit": "Lambda-GB-Second",
+      "beginRange": "0",
+      "endRange": "6000000000",
+      "pricePerUnit": {
+        "USD": "0.0000166667"
+      },
+      "source": "AWS Price List API",
+      "service": "AWSLambda",
+      "region": "ap-southeast-2",
+      "observed_at": "2026-11-03T13:37:19.959333+00:00"
+    },
+    "lambda_request": {
+      "sku": "ZW6UHD4Q6EPUCZWU",
+      "usage_type": "APS2-Request",
+      "operation": "",
+      "effective_date": "2026-10-01T00:00:00Z",
+      "description": "AWS Lambda - Total Requests - Asia Pacific (Sydney)",
+      "unit": "Request",
+      "beginRange": "0",
+      "endRange": "Inf",
+      "pricePerUnit": {
+        "USD": "0.0000002000"
+      },
+      "source": "AWS Price List API",
+      "service": "AWSLambda",
+      "region": "ap-southeast-2",
+      "observed_at": "2026-11-03T13:37:19.959333+00:00"
+    },
+    "durable_operation": {
+      "sku": "2PG5QE43RW3NPMSS",
+      "usage_type": "APS2-Lambda-Durable-Execution-Operations",
+      "operation": "",
+      "effective_date": "2026-10-01T00:00:00Z",
+      "description": "$0.0000087 per DurableOperation for Lambda-Durable-Execution-Operations in Asia Pacific (Sydney)",
+      "unit": "DurableOperations",
+      "beginRange": "0",
+      "endRange": "Inf",
+      "pricePerUnit": {
+        "USD": "0.0000087000"
+      },
+      "source": "AWS Price List API",
+      "service": "AWSLambda",
+      "region": "ap-southeast-2",
+      "observed_at": "2026-11-03T13:37:19.959333+00:00"
+    },
+    "durable_write": {
+      "sku": "QRXA7NE96MC58G5H",
+      "usage_type": "APS2-Lambda-Durable-Execution-Written-Bytes",
+      "operation": "",
+      "effective_date": "2026-10-01T00:00:00Z",
+      "description": "$0.28 per GigaByte for Lambda-Durable-Execution-Written-Bytes in Asia Pacific (Sydney)",
+      "unit": "GigaBytes",
+      "beginRange": "0",
+      "endRange": "Inf",
+      "pricePerUnit": {
+        "USD": "0.2800000000"
+      },
+      "source": "AWS Price List API",
+      "service": "AWSLambda",
+      "region": "ap-southeast-2",
+      "observed_at": "2026-11-03T13:37:19.959333+00:00"
+    },
+    "durable_retention": {
+      "sku": "N5CYVH9KRJ4UQN5H",
+      "usage_type": "APS2-Lambda-Durable-Execution-TimedStorage-ByteHrs",
+      "operation": "",
+      "effective_date": "2026-10-01T00:00:00Z",
+      "description": "$0.17 per GigaBytesMonth for Lambda-Durable-Execution-TimedStorage-ByteHrs in Asia Pacific (Sydney)",
+      "unit": "GigaBytesMonth",
+      "beginRange": "0",
+      "endRange": "Inf",
+      "pricePerUnit": {
+        "USD": "0.1700000000"
+      },
+      "source": "AWS Price List API",
+      "service": "AWSLambda",
+      "region": "ap-southeast-2",
+      "observed_at": "2026-11-03T13:37:19.959333+00:00"
+    },
+    "ddb_write": {
+      "sku": "X43FXEDHFRVHHYQR",
+      "usage_type": "APS2-WriteRequestUnits",
+      "operation": "PayPerRequestThroughput",
+      "effective_date": "2026-08-01T00:00:00Z",
+      "description": "$0.71 per million write request units (Asia Pacific (Sydney))",
+      "unit": "WriteRequestUnits",
+      "beginRange": "0",
+      "endRange": "Inf",
+      "pricePerUnit": {
+        "USD": "0.0000007100"
+      },
+      "source": "AWS Price List API",
+      "service": "AmazonDynamoDB",
+      "region": "ap-southeast-2",
+      "observed_at": "2026-11-03T13:37:19.959333+00:00"
+    },
+    "ddb_read": {
+      "sku": "BQCZ4TYN2JVHEH4Z",
+      "usage_type": "APS2-ReadRequestUnits",
+      "operation": "PayPerRequestThroughput",
+      "effective_date": "2026-08-01T00:00:00Z",
+      "description": "$0.1425 per million read request units (Asia Pacific (Sydney))",
+      "unit": "ReadRequestUnits",
+      "beginRange": "0",
+      "endRange": "Inf",
+      "pricePerUnit": {
+        "USD": "0.0000001425"
+      },
+      "source": "AWS Price List API",
+      "service": "AmazonDynamoDB",
+      "region": "ap-southeast-2",
+      "observed_at": "2026-11-03T13:37:19.959333+00:00"
+    },
+    "ddb_storage": {
+      "sku": "NF4X2QKU7Y7QVY5C",
+      "usage_type": "APS2-TimedStorage-ByteHrs",
+      "operation": "",
+      "effective_date": "2026-08-01T00:00:00Z",
+      "description": "$0.285 per GB-Month of storage used beyond first 25 free GB-Months",
+      "unit": "GB-Mo",
+      "beginRange": "25",
+      "endRange": "Inf",
+      "pricePerUnit": {
+        "USD": "0.2850000000"
+      },
+      "source": "AWS Price List API",
+      "service": "AmazonDynamoDB",
+      "region": "ap-southeast-2",
+      "observed_at": "2026-11-03T13:37:19.959333+00:00"
+    },
+    "ddb_backup": {
+      "sku": "PTQ2UAYPK5P5XNU4",
+      "usage_type": "APS2-TimedBackupStorage-ByteHrs",
+      "operation": "",
+      "effective_date": "2026-08-01T00:00:00Z",
+      "description": "$0.114 per GB-Month of storage used for on-demand backup",
+      "unit": "GB-Month",
+      "beginRange": "0",
+      "endRange": "Inf",
+      "pricePerUnit": {
+        "USD": "0.1140000000"
+      },
+      "source": "AWS Price List API",
+      "service": "AmazonDynamoDB",
+      "region": "ap-southeast-2",
+      "observed_at": "2026-11-03T13:37:19.959333+00:00"
+    },
+    "s3_storage": {
+      "sku": "5QVJMK36NJC9G6DC",
+      "usage_type": "APS2-TimedStorage-ByteHrs",
+      "operation": "",
+      "effective_date": "2026-10-01T00:00:00Z",
+      "description": "$0.025 per GB - first 50 TB / month of storage used",
+      "unit": "GB-Mo",
+      "beginRange": "0",
+      "endRange": "51200",
+      "pricePerUnit": {
+        "USD": "0.0250000000"
+      },
+      "source": "AWS Price List API",
+      "service": "AmazonS3",
+      "region": "ap-southeast-2",
+      "observed_at": "2026-11-03T13:37:19.959333+00:00"
+    },
+    "s3_put": {
+      "sku": "U4DFWUZRRJK76GFK",
+      "usage_type": "APS2-Requests-Tier1",
+      "operation": "",
+      "effective_date": "2026-10-01T00:00:00Z",
+      "description": "$0.0055 per 1,000 PUT, COPY, POST, or LIST requests",
+      "unit": "Requests",
+      "beginRange": "0",
+      "endRange": "Inf",
+      "pricePerUnit": {
+        "USD": "0.0000055000"
+      },
+      "source": "AWS Price List API",
+      "service": "AmazonS3",
+      "region": "ap-southeast-2",
+      "observed_at": "2026-11-03T13:37:19.959333+00:00"
+    },
+    "s3_get": {
+      "sku": "ZE67FX933AEQ43H2",
+      "usage_type": "APS2-Requests-Tier2",
+      "operation": "",
+      "effective_date": "2026-10-01T00:00:00Z",
+      "description": "$0.0044 per 10,000 GET and all other requests",
+      "unit": "Requests",
+      "beginRange": "0",
+      "endRange": "Inf",
+      "pricePerUnit": {
+        "USD": "0.0000004400"
+      },
+      "source": "AWS Price List API",
+      "service": "AmazonS3",
+      "region": "ap-southeast-2",
+      "observed_at": "2026-11-03T13:37:19.959333+00:00"
+    },
+    "sqs": {
+      "sku": "GZ4K2VVYZYCA2NTU",
+      "usage_type": "APS2-Requests-Tier1",
+      "operation": "",
+      "effective_date": "2025-08-01T00:00:00Z",
+      "description": "$0.40 per million Amazon SQS standard requests in Tier1 in Asia Pacific (Sydney)",
+      "unit": "Requests",
+      "beginRange": "0",
+      "endRange": "100000000000",
+      "pricePerUnit": {
+        "USD": "0.0000004000"
+      },
+      "source": "AWS Price List API",
+      "service": "AWSQueueService",
+      "region": "ap-southeast-2",
+      "observed_at": "2026-11-03T13:37:19.959333+00:00"
+    },
+    "secret": {
+      "sku": "9V3KJ6GA4S2MWX7F",
+      "usage_type": "APS2-AWSSecretsManager-Secrets",
+      "operation": "",
+      "effective_date": "2025-07-01T00:00:00Z",
+      "description": "$0.40 per Secret",
+      "unit": "Secrets",
+      "beginRange": "0",
+      "endRange": "Inf",
+      "pricePerUnit": {
+        "USD": "0.4000000000"
+      },
+      "source": "AWS Price List API",
+      "service": "AWSSecretsManager",
+      "region": "ap-southeast-2",
+      "observed_at": "2026-11-03T13:37:19.959333+00:00"
+    },
+    "secret_read": {
+      "sku": "79UWV932AH7VMY2Z",
+      "usage_type": "APS2-AWSSecretsManagerAPIRequest",
+      "operation": "",
+      "effective_date": "2025-07-01T00:00:00Z",
+      "description": "$0.05 per 10000 API Requests",
+      "unit": "API Requests",
+      "beginRange": "0",
+      "endRange": "Inf",
+      "pricePerUnit": {
+        "USD": "0.0000050000"
+      },
+      "source": "AWS Price List API",
+      "service": "AWSSecretsManager",
+      "region": "ap-southeast-2",
+      "observed_at": "2026-11-03T13:37:19.959333+00:00"
+    },
+    "ipv4": {
+      "sku": "JZP2PURP9VVQ96GH",
+      "usage_type": "APS2-PublicIPv4:InUseAddress",
+      "operation": "",
+      "effective_date": "2026-11-01T00:00:00Z",
+      "description": "$0.005 per In-use public IPv4 address per hour",
+      "unit": "Hrs",
+      "beginRange": "0",
+      "endRange": "Inf",
+      "pricePerUnit": {
+        "USD": "0.0050000000"
+      },
+      "source": "AWS Price List API",
+      "service": "AmazonVPC",
+      "region": "ap-southeast-2",
+      "observed_at": "2026-11-03T13:37:19.959333+00:00"
+    },
+    "http": {
+      "sku": "GHZQQPU8NMGFKBQZ",
+      "usage_type": "APS2-ApiGatewayHttpRequest",
+      "operation": "ApiGatewayHttpApi",
+      "effective_date": "2026-10-01T00:00:00Z",
+      "description": "$1.29/million requests - API Gateway HTTP API (first 300 million)",
+      "unit": "Requests",
+      "beginRange": "0",
+      "endRange": "300000000",
+      "pricePerUnit": {
+        "USD": "0.0000012900"
+      },
+      "source": "AWS Price List API",
+      "service": "AmazonApiGateway",
+      "region": "ap-southeast-2",
+      "observed_at": "2026-11-03T13:37:19.959333+00:00"
+    },
+    "logs_ingest": {
+      "sku": "VSJ57WXDQXM2VKQK",
+      "usage_type": "APS2-DataProcessing-Bytes",
+      "operation": "PutLogEvents",
+      "effective_date": "2026-10-01T00:00:00Z",
+      "description": "$0.67 per GB custom log data ingested in Standard log class - Asia Pacific (Sydney)",
+      "unit": "GB",
+      "beginRange": "0",
+      "endRange": "Inf",
+      "pricePerUnit": {
+        "USD": "0.6700000000"
+      },
+      "source": "AWS Price List API",
+      "service": "AmazonCloudWatch",
+      "region": "ap-southeast-2",
+      "observed_at": "2026-11-03T13:37:19.959333+00:00"
+    },
+    "logs_store": {
+      "sku": "SXS5MH23MB3SHA9C",
+      "usage_type": "APS2-TimedStorage-ByteHrs",
+      "operation": "",
+      "effective_date": "2026-10-01T00:00:00Z",
+      "description": "$0.033 per GB-mo of log storage - Asia Pacific (Sydney)",
+      "unit": "GB-Mo",
+      "beginRange": "0",
+      "endRange": "Inf",
+      "pricePerUnit": {
+        "USD": "0.0330000000"
+      },
+      "source": "AWS Price List API",
+      "service": "AmazonCloudWatch",
+      "region": "ap-southeast-2",
+      "observed_at": "2026-11-03T13:37:19.959333+00:00"
+    },
+    "alarm": {
+      "sku": "9FZA8ZKS9CGQBUTK",
+      "usage_type": "APS2-CW:AlarmMonitorUsage",
+      "operation": "",
+      "effective_date": "2026-10-01T00:00:00Z",
+      "description": "$0.10 per alarm metric month (standard resolution) - Asia Pacific (Sydney)",
+      "unit": "Alarms",
+      "beginRange": "0",
+      "endRange": "Inf",
+      "pricePerUnit": {
+        "USD": "0.1000000000"
+      },
+      "source": "AWS Price List API",
+      "service": "AmazonCloudWatch",
+      "region": "ap-southeast-2",
+      "observed_at": "2026-11-03T13:37:19.959333+00:00"
+    },
+    "ebs": {
+      "sku": "QR74UAP3E9WUYT9B",
+      "usage_type": "APS2-EBS:VolumeUsage.gp3",
+      "operation": "",
+      "effective_date": "2026-10-01T00:00:00Z",
+      "description": "$0.096 per GB-month of General Purpose (gp3) provisioned storage - Asia Pacific (Sydney)",
+      "unit": "GB-Mo",
+      "beginRange": "0",
+      "endRange": "Inf",
+      "pricePerUnit": {
+        "USD": "0.0960000000"
+      },
+      "source": "AWS Price List API",
+      "service": "ebs_gp3",
+      "region": "ap-southeast-2",
+      "observed_at": "2026-11-03T13:37:19.959333+00:00"
+    },
+    "ec2": {
+      "unit": "Hrs",
+      "endRange": "Inf",
+      "description": "$0.0264 per On Demand Linux t3.small Instance Hour",
+      "appliesTo": [],
+      "rateCode": "ZJF5Q3KWKS8VD3X2.JRTCKXETXF.6YS6EN2CT7",
+      "beginRange": "0",
+      "pricePerUnit": {
+        "USD": "0.0264000000"
+      },
+      "source": "AWS Price List API",
+      "service": "AmazonEC2",
+      "sku": "ZJF5Q3KWKS8VD3X2",
+      "region": "ap-southeast-2",
+      "observed_at": "2026-11-03T13:37:19.959333+00:00"
+    },
+    "model_input": {
+      "source": "https://aws.amazon.com/bedrock/pricing/",
+      "region": "ap-southeast-2",
+      "model_id": "qwen.qwen3-coder-30b-a3b-v1:0",
+      "tier": "Standard",
+      "unit": "token",
+      "pricePerUnit": {
+        "USD": "1.545E-7"
+      },
+      "observed_on": "2026-11-03"
+    },
+    "model_output": {
+      "source": "https://aws.amazon.com/bedrock/pricing/",
+      "region": "ap-southeast-2",
+      "model_id": "qwen.qwen3-coder-30b-a3b-v1:0",
+      "tier": "Standard",
+      "unit": "token",
+      "pricePerUnit": {
+        "USD": "6.18E-7"
+      },
+      "observed_on": "2026-11-03"
+    }
+  }
+}

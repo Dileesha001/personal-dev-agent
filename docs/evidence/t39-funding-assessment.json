@@ -1,0 +1,188 @@
+{
+  "observed_at": "2026-11-03T13:37:19.959333+00:00",
+  "account_id": "145305170734",
+  "region": "ap-southeast-2",
+  "mutations": false,
+  "inference_calls": 0,
+  "cost_explorer_calls": 0,
+  "plan": {
+    "accountId": "145305170734",
+    "accountPlanType": "FREE",
+    "accountPlanStatus": "ACTIVE",
+    "accountPlanRemainingCredits": {
+      "amount": 199.98,
+      "unit": "USD"
+    },
+    "accountPlanExpirationDate": "2027-04-20 20:43:30.642000+00:00"
+  },
+  "free_tier_usage": {
+    "freeTierUsages": []
+  },
+  "model_details": {
+    "modelDetails": {
+      "modelArn": "arn:aws:bedrock:ap-southeast-2::foundation-model/qwen.qwen3-coder-30b-a3b-v1:0",
+      "modelId": "qwen.qwen3-coder-30b-a3b-v1:0",
+      "modelName": "Qwen3-Coder-30B-A3B-Instruct",
+      "providerName": "Qwen",
+      "inputModalities": [
+        "TEXT"
+      ],
+      "outputModalities": [
+        "TEXT"
+      ],
+      "responseStreamingSupported": true,
+      "customizationsSupported": [],
+      "inferenceTypesSupported": [
+        "ON_DEMAND"
+      ],
+      "modelLifecycle": {
+        "status": "ACTIVE",
+        "startOfLifeTime": "2025-09-15 00:00:00+00:00"
+      }
+    }
+  },
+  "model_availability": {
+    "modelId": "qwen.qwen3-coder-30b-a3b-v1",
+    "agreementAvailability": {
+      "status": "AVAILABLE"
+    },
+    "authorizationStatus": "AUTHORIZED",
+    "entitlementAvailability": "AVAILABLE",
+    "regionAvailability": "AVAILABLE"
+  },
+  "stack_artifacts": {
+    "stack_id": "arn:aws:cloudformation:ap-southeast-2:145305170734:stack/personal-dev-agent-artifacts/aac6f4c0-d425-11f1-b8cd-0affccfcb405",
+    "status": "CREATE_COMPLETE"
+  },
+  "stack_alerts": {
+    "stack_id": "arn:aws:cloudformation:ap-southeast-2:145305170734:stack/personal-dev-agent-alerts/a4f5af90-d421-11f1-a5e6-02ffd11ccf51",
+    "status": "CREATE_COMPLETE"
+  },
+  "stack_login": {
+    "stack_id": "arn:aws:cloudformation:ap-southeast-2:145305170734:stack/personal-dev-agent-login/1f62f980-d423-11f1-9d9f-06ffc613c9c5",
+    "status": "UPDATE_COMPLETE"
+  },
+  "stack_worker": {
+    "stack_id": "arn:aws:cloudformation:ap-southeast-2:145305170734:stack/personal-dev-agent-worker/f88a88d0-d465-11f1-93fd-02ffff5e6ba5",
+    "status": "UPDATE_COMPLETE"
+  },
+  "stack_operations": {
+    "stack_id": "arn:aws:cloudformation:ap-southeast-2:145305170734:stack/personal-dev-agent-operations/1c2adbb0-d4a1-11f1-a34e-0affdca7899d",
+    "status": "UPDATE_COMPLETE"
+  },
+  "active_owned_workers": [],
+  "invoices_2026_10": [],
+  "invoices_2026_11": [],
+  "task": "T39",
+  "assessment_complete": true,
+  "funding_gate": "BLOCKED_FOR_NEW_HOSTED_LIVE_EXECUTION",
+  "decision": "Continue offline/local design; do not activate or provision integrated live execution under this assessment",
+  "actual_billed_cost_usd": null,
+  "current_service_usage_cost_usd": null,
+  "credit_grant_coverage_verified": false,
+  "billing_reconciled": false,
+  "invoice_interpretation": "Empty October and November invoice summaries are not evidence of zero spend",
+  "browser_observation": "Unavailable: computer-use guard could not verify current browser URL; no billing page read",
+  "first_invoice_attempt": "ReadTimeoutError; subsequent explicit read succeeded with empty summaries",
+  "blockers": [
+    "No service-level bill/credit application reconciliation",
+    "Individual grant eligibility for durable checkpoints and all added components not established",
+    "Integrated workload and durable-operation counts are unmeasured",
+    "Post-credit zero-out-of-pocket hosting is not established"
+  ],
+  "post_funding_policy": "Stop execution before earliest funding expiry or fixed shutdown; export and decide retained-data disposition before account suspension; no automatic paid upgrade",
+  "fixed_shutdown_utc": "2027-04-13T20:43:30+00:00",
+  "zero_out_of_pocket_policy_preserved": true,
+  "existing_hosting_changed": false,
+  "public_rates": {
+    "durable_operation": {
+      "sku": "2PG5QE43RW3NPMSS",
+      "usage_type": "APS2-Lambda-Durable-Execution-Operations",
+      "operation": "",
+      "effective_date": "2026-10-01T00:00:00Z",
+      "description": "$0.0000087 per DurableOperation for Lambda-Durable-Execution-Operations in Asia Pacific (Sydney)",
+      "unit": "DurableOperations",
+      "beginRange": "0",
+      "endRange": "Inf",
+      "pricePerUnit": {
+        "USD": "0.0000087000"
+      },
+      "source": "AWS Price List API",
+      "service": "AWSLambda",
+      "region": "ap-southeast-2",
+      "observed_at": "2026-11-03T13:37:19.959333+00:00"
+    },
+    "durable_write": {
+      "sku": "QRXA7NE96MC58G5H",
+      "usage_type": "APS2-Lambda-Durable-Execution-Written-Bytes",
+      "operation": "",
+      "effective_date": "2026-10-01T00:00:00Z",
+      "description": "$0.28 per GigaByte for Lambda-Durable-Execution-Written-Bytes in Asia Pacific (Sydney)",
+      "unit": "GigaBytes",
+      "beginRange": "0",
+      "endRange": "Inf",
+      "pricePerUnit": {
+        "USD": "0.2800000000"
+      },
+      "source": "AWS Price List API",
+      "service": "AWSLambda",
+      "region": "ap-southeast-2",
+      "observed_at": "2026-11-03T13:37:19.959333+00:00"
+    },
+    "durable_retention": {
+      "sku": "N5CYVH9KRJ4UQN5H",
+      "usage_type": "APS2-Lambda-Durable-Execution-TimedStorage-ByteHrs",
+      "operation": "",
+      "effective_date": "2026-10-01T00:00:00Z",
+      "description": "$0.17 per GigaBytesMonth for Lambda-Durable-Execution-TimedStorage-ByteHrs in Asia Pacific (Sydney)",
+      "unit": "GigaBytesMonth",
+      "beginRange": "0",
+      "endRange": "Inf",
+      "pricePerUnit": {
+        "USD": "0.1700000000"
+      },
+      "source": "AWS Price List API",
+      "service": "AWSLambda",
+      "region": "ap-southeast-2",
+      "observed_at": "2026-11-03T13:37:19.959333+00:00"
+    },
+    "ec2": {
+      "unit": "Hrs",
+      "endRange": "Inf",
+      "description": "$0.0264 per On Demand Linux t3.small Instance Hour",
+      "appliesTo": [],
+      "rateCode": "ZJF5Q3KWKS8VD3X2.JRTCKXETXF.6YS6EN2CT7",
+      "beginRange": "0",
+      "pricePerUnit": {
+        "USD": "0.0264000000"
+      },
+      "source": "AWS Price List API",
+      "service": "AmazonEC2",
+      "sku": "ZJF5Q3KWKS8VD3X2",
+      "region": "ap-southeast-2",
+      "observed_at": "2026-11-03T13:37:19.959333+00:00"
+    },
+    "secret": {
+      "sku": "9V3KJ6GA4S2MWX7F",
+      "usage_type": "APS2-AWSSecretsManager-Secrets",
+      "operation": "",
+      "effective_date": "2025-07-01T00:00:00Z",
+      "description": "$0.40 per Secret",
+      "unit": "Secrets",
+      "beginRange": "0",
+      "endRange": "Inf",
+      "pricePerUnit": {
+        "USD": "0.4000000000"
+      },
+      "source": "AWS Price List API",
+      "service": "AWSSecretsManager",
+      "region": "ap-southeast-2",
+      "observed_at": "2026-11-03T13:37:19.959333+00:00"
+    }
+  },
+  "raw_observation_sha256": "87ce32f01672d235b757cdb9da8592379486164308fb545a199dd3b54d5733da",
+  "collector_sha256": {
+    ".setup-temp/t39-collect.py": "3c19db4a84419ff61a4d3f6d2ab4f9c7b95645cea1c27f30efa5754d3f37324f",
+    ".setup-temp/t39-extra-prices.py": "1f1e78bc3063b32874acbec19347e8525a554aa63d1a28b346b1eddcd69112f2"
+  }
+}

@@ -178,6 +178,11 @@ drills, not generic health probes.
 
 ## Provider switching and costs
 
+The [T39 funding decision](funding-decision.md) updates the dated observations
+and integrated workload estimate. Its assessment is complete, but new hosted
+live activation/provisioning remains blocked until billing and grant-coverage
+gates are closed. The proposed allowance is not authorization to spend.
+
 Chat supports only `mock` / `offline-mock`. A Bedrock/OpenAI model name or
 `AGENT_ENABLE_LIVE_MODEL=1` does not switch it. The separately tested live
 adapter uses Bedrock Converse with `qwen.qwen3-coder-30b-a3b-v1:0` in Sydney.

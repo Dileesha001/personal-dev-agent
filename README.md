@@ -208,7 +208,9 @@ uv.lock                Exact dependency versions and distribution hashes
 See the [remaining task checklist (T38–T51)](docs/remaining-release-tasks.md)
 for the implementation order and acceptance criteria.
 T38's [hosted workflow design](docs/integrated-hosted-workflow.md) is complete;
-T39–T51 remain open and live hosted execution remains disabled.
+T39's [funding assessment](docs/funding-decision.md) is complete with the new
+hosted live funding gate **blocked**; T40–T51 remain open. Hosted live execution
+remains disabled.
 
 The original **T01–T37 checklist is complete** for its documented scopes.
 Automatic authenticated hosted model/worker/publication integration,

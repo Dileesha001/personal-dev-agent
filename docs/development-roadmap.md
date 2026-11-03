@@ -24,7 +24,9 @@ The completed T35 acceptance workflow does not connect them automatically to cha
 The actionable follow-on checklist is [T38–T51: remaining release tasks](remaining-release-tasks.md),
 with dependencies and acceptance criteria. T38's
 [integrated workflow design](integrated-hosted-workflow.md) is complete;
-T39–T51 remain open. Hosted live execution is still disabled.
+T39's [cost/funding assessment](funding-decision.md) is complete with the funding
+gate for new hosted live execution **blocked**, pending actual billing and
+grant-coverage evidence. T40–T51 remain open. Hosted live execution is still disabled.
 
 1. Integrate live models, workers and exact publication review into authenticated
    hosted jobs while preserving accounting, scope and non-replay boundaries.
