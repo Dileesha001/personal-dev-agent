@@ -1,0 +1,14 @@
+{
+  "task": "T35",
+  "harness": "personal_dev_agent.live.evaluate (T22 reusable evaluator; original receipt retained)",
+  "all_passed": true,
+  "new_calls": 11,
+  "reported_input_tokens": 6087,
+  "reported_output_tokens": 1009,
+  "reserved_or_measured_usd": 0.003107,
+  "unknown_usage_calls": 1,
+  "allowance_usd": 0.02,
+  "temporary_roles_cleaned": true,
+  "live_disabled": true,
+  "billing_reconciled": false
+}

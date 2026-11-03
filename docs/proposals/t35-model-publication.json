@@ -1,0 +1,143 @@
+{
+  "id": "88574885db1c428d9624eecf32b28d88",
+  "owner_id": "local-owner",
+  "job_id": "b296ecb39afe446cbb859f8f4ac12bcb",
+  "plan": {
+    "app_id": 5407309,
+    "approval_round": 1,
+    "base_branch": "main",
+    "base_sha": "7989d1fb1bcb5606d8cac335325d527be7837ad3",
+    "base_tree": "16fd757f8342e94944d1da394c186cccdeb34658",
+    "body": "T35 live-model acceptance: the credit-funded model proposed this exact slug.py implementation. Independent regression tests reproduce the original whitespace bug; isolated baseline/regression/final checks exit 0/1/0. Only slug.py and tests/test_slug.py change. Leave this PR as a draft for owner review.\n\nValidation (isolated local worker):\n- baseline: exit 0, 1 tests; receipt `c94a8e3a6e8e7fd0c9a1b7f375770b444f607334f734e0468fcb6e756fc2dbda`\n- regression: exit 1, 2 tests; receipt `dfcad2ef14d141f26e9873052e95a9e7b1e4875a84a55acdf8f1d4cdba3f1f8e`\n- final: exit 0, 2 tests; receipt `de23528a3c90eb94d68c054e21dd30bc9bd40d6fb57d52645ac743e6711f2fd9`\n\n<!-- personal-dev-agent-publication:88574885db1c428d9624eecf32b28d88 -->",
+    "checks": [
+      {
+        "artifact_error": null,
+        "cleanup_confirmed": true,
+        "command": [
+          "python",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests",
+          "-v"
+        ],
+        "container_name": "pda-worker-a825ce8d1c894fd2a201f4f9f4c887ab",
+        "exit_code": 0,
+        "id": "c94a8e3a6e8e7fd0c9a1b7f375770b444f607334f734e0468fcb6e756fc2dbda",
+        "image_id": "sha256:cf0a63ebcf8d7dca84ad556ceeb77d05701998812c3ce6c503c7c3224caa702c",
+        "interpreter_version": "Python 3.14.7",
+        "mode": "isolated_local",
+        "phase": "baseline",
+        "reported_test_count": 1,
+        "source_digest": "2c7795ea31d91557af8102dc869092d2c9b753e13d8a699d008e12bb87a1ea35",
+        "status": "completed",
+        "stderr": "test_simple_words (test_slug.SlugTests.test_simple_words) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nOK\n",
+        "stdout": ""
+      },
+      {
+        "artifact_error": null,
+        "cleanup_confirmed": true,
+        "command": [
+          "python",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests",
+          "-v"
+        ],
+        "container_name": "pda-worker-f4b7e72feebe4fc8943b73de5b4541f8",
+        "exit_code": 1,
+        "id": "dfcad2ef14d141f26e9873052e95a9e7b1e4875a84a55acdf8f1d4cdba3f1f8e",
+        "image_id": "sha256:cf0a63ebcf8d7dca84ad556ceeb77d05701998812c3ce6c503c7c3224caa702c",
+        "interpreter_version": "Python 3.14.7",
+        "mode": "isolated_local",
+        "phase": "regression",
+        "reported_test_count": 2,
+        "source_digest": "8d0812df942577fd9028330543bd9b5d4cf136b4716461ac73935f7c076787f7",
+        "status": "failed",
+        "stderr": "test_simple_words (test_slug.SlugTests.test_simple_words) ... ok\ntest_behavior_table (test_slug.WhitespaceTests.test_behavior_table) ... \n  test_behavior_table (test_slug.WhitespaceTests.test_behavior_table) (value='  Hello   World  ') ... FAIL\n  test_behavior_table (test_slug.WhitespaceTests.test_behavior_table) (value='Hello\\tWorld\\nAgain') ... FAIL\n  test_behavior_table (test_slug.WhitespaceTests.test_behavior_table) (value=' \\t\\n ') ... FAIL\n\n======================================================================\nFAIL: test_behavior_table (test_slug.WhitespaceTests.test_behavior_table) (value='  Hello   World  ')\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/work/tests/test_slug.py\", line 15, in test_behavior_table\n    self.assertEqual(make_slug(value), expected)\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: '--hello---world--' != 'hello-world'\n- --hello---world--\n? --      --     --\n+ hello-world\n\n\n======================================================================\nFAIL: test_behavior_table (test_slug.WhitespaceTests.test_behavior_table) (value='Hello\\tWorld\\nAgain')\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/work/tests/test_slug.py\", line 15, in test_behavior_table\n    self.assertEqual(make_slug(value), expected)\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: 'hello\\tworld\\nagain' != 'hello-world-again'\n+ hello-world-again\n- hello\tworld\n- again\n\n\n======================================================================\nFAIL: test_behavior_table (test_slug.WhitespaceTests.test_behavior_table) (value=' \\t\\n ')\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/work/tests/test_slug.py\", line 15, in test_behavior_table\n    self.assertEqual(make_slug(value), expected)\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: '-\\t\\n-' != ''\n- -\t\n- -\n\n\n----------------------------------------------------------------------\nRan 2 tests in 0.004s\n\nFAILED (failures=3)\n",
+        "stdout": ""
+      },
+      {
+        "artifact_error": null,
+        "cleanup_confirmed": true,
+        "command": [
+          "python",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests",
+          "-v"
+        ],
+        "container_name": "pda-worker-83485655de0942e3ac5c34f054afc6ba",
+        "exit_code": 0,
+        "id": "de23528a3c90eb94d68c054e21dd30bc9bd40d6fb57d52645ac743e6711f2fd9",
+        "image_id": "sha256:cf0a63ebcf8d7dca84ad556ceeb77d05701998812c3ce6c503c7c3224caa702c",
+        "interpreter_version": "Python 3.14.7",
+        "mode": "isolated_local",
+        "phase": "final",
+        "reported_test_count": 2,
+        "source_digest": "6f06cd2a02605ba2cbecf52f76ec39ef6f5e745d45f559f4fd9136066d1879ab",
+        "status": "completed",
+        "stderr": "test_simple_words (test_slug.SlugTests.test_simple_words) ... ok\ntest_behavior_table (test_slug.WhitespaceTests.test_behavior_table) ... ok\n\n----------------------------------------------------------------------\nRan 2 tests in 0.001s\n\nOK\n",
+        "stdout": ""
+      }
+    ],
+    "commit_sha": "7a36f385b0adbf67333af8e2b883ebdb05250047",
+    "date": "2026-11-03T12:21:21Z",
+    "diff": "diff --git a/slug.py b/slug.py\nindex eab19be..6d363d1 100644\n--- a/slug.py\n+++ b/slug.py\n@@ -1,2 +1,18 @@\n+import re\n+\n def make_slug(text: str) -> str:\n-    return text.lower().replace(\" \", \"-\")\n\\ No newline at end of file\n+    # Trim surrounding whitespace\n+    text = text.strip()\n+    \n+    # Handle empty input\n+    if not text:\n+        return \"\"\n+    \n+    # Replace sequences of whitespace characters (including tabs and newlines) with a single space\n+    text = re.sub(r'\\s+', ' ', text)\n+    \n+    # Lowercase the text\n+    text = text.lower()\n+    \n+    # Replace spaces with hyphens\n+    return text.replace(' ', '-')\n\\ No newline at end of file\ndiff --git a/tests/test_slug.py b/tests/test_slug.py\nindex 54bd78a..1e2ae3e 100644\n--- a/tests/test_slug.py\n+++ b/tests/test_slug.py\n@@ -5,4 +5,11 @@ from slug import make_slug\n \n class SlugTests(unittest.TestCase):\n     def test_simple_words(self):\n-        self.assertEqual(make_slug(\"Hello World\"), \"hello-world\")\n\\ No newline at end of file\n+        self.assertEqual(make_slug(\"Hello World\"), \"hello-world\")\n+class WhitespaceTests(unittest.TestCase):\n+    def test_behavior_table(self):\n+        for value, expected in [(\"Hello World\", \"hello-world\"), (\"  Hello   World  \", \"hello-world\"),\n+                                (\"Hello\\tWorld\\nAgain\", \"hello-world-again\"), (\" \\t\\n \", \"\"),\n+                                (\"\", \"\"), (\"Version 2!\", \"version-2!\")]:\n+            with self.subTest(value=value):\n+                self.assertEqual(make_slug(value), expected)\n",
+    "draft": true,
+    "edits": [
+      {
+        "content": "import re\n\ndef make_slug(text: str) -> str:\n    # Trim surrounding whitespace\n    text = text.strip()\n    \n    # Handle empty input\n    if not text:\n        return \"\"\n    \n    # Replace sequences of whitespace characters (including tabs and newlines) with a single space\n    text = re.sub(r'\\s+', ' ', text)\n    \n    # Lowercase the text\n    text = text.lower()\n    \n    # Replace spaces with hyphens\n    return text.replace(' ', '-')",
+        "mode": "100644",
+        "path": "slug.py",
+        "type": "blob"
+      },
+      {
+        "content": "import unittest\n\nfrom slug import make_slug\n\n\nclass SlugTests(unittest.TestCase):\n    def test_simple_words(self):\n        self.assertEqual(make_slug(\"Hello World\"), \"hello-world\")\nclass WhitespaceTests(unittest.TestCase):\n    def test_behavior_table(self):\n        for value, expected in [(\"Hello World\", \"hello-world\"), (\"  Hello   World  \", \"hello-world\"),\n                                (\"Hello\\tWorld\\nAgain\", \"hello-world-again\"), (\" \\t\\n \", \"\"),\n                                (\"\", \"\"), (\"Version 2!\", \"version-2!\")]:\n            with self.subTest(value=value):\n                self.assertEqual(make_slug(value), expected)\n",
+        "mode": "100644",
+        "path": "tests/test_slug.py",
+        "type": "blob"
+      }
+    ],
+    "expires": 1793709381.025135,
+    "head_branch": "agent/slug-fix-t35-model-20261103",
+    "installation_id": 173658251,
+    "issued": 1793708481.025135,
+    "job_id": "b296ecb39afe446cbb859f8f4ac12bcb",
+    "message": "Fix make_slug with validated model proposal",
+    "mode": "github_live_publication",
+    "owner_id": "local-owner",
+    "patch_digest": "ae9ad80e104820f6b815bb60fd4f47736b530cf884a34ed98545e6ed12268fc8",
+    "permissions": {
+      "contents": "write",
+      "issues": "read",
+      "metadata": "read",
+      "pull_requests": "write"
+    },
+    "policy": "github-publication-v1",
+    "publication_id": "88574885db1c428d9624eecf32b28d88",
+    "repository": "Dileesha001/personal-dev-agent-sandbox",
+    "repository_id": 1418471514,
+    "title": "Fix make_slug whitespace handling with validated model proposal",
+    "tree_sha": "d296a091449c986597feaddc47d3758f05f83e35",
+    "version": 1,
+    "worker_digest": "4b94460947a1d8a01a7d76e2f4c1d7a87574d2ed09bfe9b7bfc3cf5959656ad3"
+  },
+  "digest": "5f48df962aff7cee5612970c7cef903b5517a6e91c28d0732a502d1231ff06a5",
+  "decision": "pending",
+  "expires": 1793709381.025135,
+  "steps": {},
+  "expired": false,
+  "events": [
+    {
+      "kind": "review_issued",
+      "digest": "5f48df962aff7cee5612970c7cef903b5517a6e91c28d0732a502d1231ff06a5",
+      "created": 1793708481.0364609
+    }
+  ]
+}

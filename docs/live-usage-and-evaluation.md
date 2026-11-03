@@ -141,7 +141,10 @@ Independent Docker validation recorded:
 
 The report retains the generated diff, exact file hashes, interpreter/container
 identities, logs and receipts. It made a disposable local commit, with **no new
-remote branch, PR, merge or deployment**. T35 still owns full release acceptance.
+remote branch, PR, merge or deployment**. The subsequent [T35 acceptance](acceptance-jobs.md)
+ran all five model cases successfully and published the exact validated model
+patch as owner-approved draft PR #4. This leaves the original T22 evidence and
+its narrower result unchanged. Hosted automatic execution remains a release limitation.
 
 Earlier attempts are retained too: a [setup preflight failure](evidence/t22-preflight-failure.json)
 made no inference calls, and [attempt 1](evidence/t22-attempt1.json) recorded

@@ -64,5 +64,9 @@ not claim a line-coverage percentage or complete release acceptance.
 T34 subsequently added four strict CI-reporter regression tests. The hosted
 Windows workflow passed all 452 tests with zero skips; see
 [continuous integration](continuous-integration.md) and
-[`evidence/t34-ci.json`](evidence/t34-ci.json). T35 release scenarios and T36
-backup/restore retain their own criteria.
+[`evidence/t34-ci.json`](evidence/t34-ci.json). T35 added two regressions ensuring
+the live revocation verifier accepts only remote 401 denial, never transport
+failure or a still-usable token. Its final strict administrator run passed all
+454 checks without skips. [T35 acceptance](acceptance-jobs.md) records live
+model/publication and real Docker/browser results separately. T36 backup/restore
+retains its own criteria.

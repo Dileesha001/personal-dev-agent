@@ -1,0 +1,11 @@
+{
+  "task": "T35",
+  "mode": "LOCAL_REAL_CLOCK",
+  "all_passed": true,
+  "quota_error": "daily_token_limit",
+  "expiry_error": "funding_unavailable",
+  "active_job_observed_stop": true,
+  "provider_dispatches": 0,
+  "live_disabled_after_run": true,
+  "scope": "Disposable real SQLite ledgers; shortened funding attestation expiry; no system clock change, cloud mutation or inference"
+}

@@ -1,0 +1,28 @@
+{
+  "task": "T35",
+  "integration": {
+    "tests_run": 23,
+    "unittest_success": true,
+    "skips": 0,
+    "log_sha256": "74c661e9307c1c0f732c77f0a04c6cdc3fbfeaa34e1a14c5cd3c3b321ca55cb3",
+    "shell_exit_code": 1,
+    "shell_exit_note": "Windows PowerShell redirects unittest stderr as NativeCommandError; retained unittest terminal summary is Ran 23 tests / OK"
+  },
+  "browser": {
+    "mode": "real Chrome; local fixture; emulated viewports, no physical phone",
+    "passed": true,
+    "exit_code": 0,
+    "viewports": [
+      320,
+      390,
+      768,
+      1360
+    ],
+    "log_sha256": "2afe0ff33660661a39df2864002c88682f6363f2a032e4967eea65bbfddd35af"
+  },
+  "cleanup": {
+    "temporary_inference_role_names": [],
+    "owned_worker_container_names": [],
+    "live_health_reason": "live_disabled"
+  }
+}

@@ -7,19 +7,19 @@
 A single-owner developer-agent project with persistent chat, scoped connectors,
 disposable workers and explicit approval boundaries.
 
-[![Offline CI](https://github.com/Dileesha001/personal-dev-agent/actions/workflows/offline.yml/badge.svg?branch=main)](https://github.com/Dileesha001/personal-dev-agent/actions/workflows/offline.yml) [![Python 3.14.7](https://img.shields.io/badge/Python-3.14.7-3776AB?logo=python&logoColor=white)](pyproject.toml) [![452 verified checks](https://img.shields.io/badge/Verified_checks-452-2ea44f)](docs/evidence/t34-ci.json) [![Chat mode: offline mock](https://img.shields.io/badge/Chat_mode-offline_mock-8250df)](docs/hosted-browser-jobs.md)
+[![Offline CI](https://github.com/Dileesha001/personal-dev-agent/actions/workflows/offline.yml/badge.svg?branch=main)](https://github.com/Dileesha001/personal-dev-agent/actions/workflows/offline.yml) [![Python 3.14.7](https://img.shields.io/badge/Python-3.14.7-3776AB?logo=python&logoColor=white)](pyproject.toml) [![454 verified checks](https://img.shields.io/badge/Verified_checks-454-2ea44f)](docs/evidence/t35-completion.json) [![Chat mode: offline mock](https://img.shields.io/badge/Chat_mode-offline_mock-8250df)](docs/hosted-browser-jobs.md)
 
 [Quick start](#quick-start) · [Capabilities](#capabilities) · [Architecture](#architecture) · [Verification](#verification) · [Documentation](#documentation)
 
 </div>
 
-> **Current milestone: T01–T34 complete for their documented scopes.**
-> Hosted chat uses the offline mock. Cloud workers and reviewed GitHub operations
-> have separate owner interfaces. Full live-model, chat-to-worker and
-> repository-to-draft-PR release acceptance remains **T35**.
-> [T35 progress](docs/acceptance-jobs.md): fresh isolated fix checks and nine
-> simulated boundary scenarios passed; owner-approved sandbox draft PR #3 is
-> published. Full live-model and device release checks remain pending.
+> **Current milestone: T01–T35 complete for their documented scopes.**
+> [T35 acceptance](docs/acceptance-jobs.md) passed the live-model fix-to-draft-PR
+> workflow, required failure scenarios, 454 strict offline checks and 23 real
+> Docker/HTTPS integrations. The approved model-generated fix is draft PR #4.
+> Hosted chat remains offline mock; automatic hosted live execution and physical
+> device release checks remain limitations. T36 recovery/teardown and T37 guide
+> work are next.
 
 ## Capabilities
 
@@ -111,16 +111,21 @@ records the infrastructure inputs, outputs and exact-resource removal process.
 
 ## Verification
 
-**Verified on 2 November 2026:** the hosted Windows CI run passed **452 tests**
+**Verified on 3 November 2026:** the strict Windows administrator run passed **454 tests**
 with **zero failures, errors or skips**.
 
 | Suite | Passing checks |
 | --- | ---: |
-| Main offline behavior and boundaries | 349 |
+| Main offline behavior and boundaries | 351 |
 | GitHub authorization and publication fake transports | 64 |
 | AWS SDK controlled responses | 32 |
 | Bedrock SDK controlled responses | 7 |
-| **Total** | **452** |
+| **Total** | **454** |
+
+[T35 completion evidence](docs/evidence/t35-completion.json) also records five
+live-model cases, 23 real Docker/HTTPS integrations, Chrome acceptance and the
+approved model-generated draft PR. The earlier hosted CI run below passed 452
+tests before T35 added two revocation-verifier regression tests.
 
 [View the verified run](https://github.com/Dileesha001/personal-dev-agent/actions/runs/41393661428)
 · [Coverage map](docs/automated-coverage.md)
@@ -197,7 +202,7 @@ uv.lock                Exact dependency versions and distribution hashes
 
 | Task | Remaining release work |
 | --- | --- |
-| **T35** | Full acceptance jobs, including the live repository-to-draft-PR workflow and failure scenarios |
+| **T35 — complete** | Live-model repository-to-draft-PR acceptance and failure scenarios verified; see [evidence](docs/acceptance-jobs.md) |
 | **T36** | Owner-data backup/restore, interruption recovery, revocation, rollback and full recovery/teardown acceptance |
 | **T37** | Final operating guide, troubleshooting and release documentation |
 

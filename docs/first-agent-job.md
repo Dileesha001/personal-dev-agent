@@ -1,6 +1,6 @@
 # First end-to-end agent job
 
-Defined for T02 on 21 October 2026. Status: specification complete; execution pending later implementation tasks. The remote sandbox contents, default branch, and access have not been verified. This document does not claim that a bug or fixture already exists there.
+Defined for T02 on 21 October 2026. The owner-operated specification was executed for T35 on 3 November 2026: the live model's exact fix passed isolated checks and reached approved draft PR #4. The remote fixture, default branch and scoped access were verified. See [acceptance evidence and limits](acceptance-jobs.md). The preparation instructions below remain the protocol for a new run.
 
 T13 now provides an actual [local three-phase rehearsal](controlled-development.md) and [saved worker evidence](evidence/t13-slug-rehearsal.json). It verifies the behavior table in a temporary local Git fixture; it does not verify the remote fixture or satisfy the live publication acceptance criterion below.
 
@@ -106,4 +106,4 @@ Offline rehearsals use the fake provider/connector and must label every simulate
 
 The live job passes only when all required behavior cases pass, the regression was observed before the fix, the published diff matches the approved two-file change, and exactly one real draft PR exists in the sandbox. The owner can review its evidence, and no merge or out-of-scope action occurred. Hosting is not needed to run this job locally once the execution capabilities exist.
 
-T03 defines policy; T05–T10 provide configuration, orchestration, state, approvals, and evidence; T11–T14 provide isolation and execution; T15–T18 provide real GitHub operations. T19–T22 govern funded live-model use. Later T35 runs this specification and records the result. T02 is complete when this specification is recorded; it does not require executing or publishing the job now.
+T03 defines policy; T05–T10 provide configuration, orchestration, state, approvals, and evidence; T11–T14 provide isolation and execution; T15–T18 provide real GitHub operations. T19–T22 govern funded live-model use. T35 executed this specification and recorded the result. T02's original completion covered the specification; T35 supplies execution and publication evidence.

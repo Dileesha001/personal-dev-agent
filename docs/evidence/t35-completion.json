@@ -1,0 +1,92 @@
+{
+  "task": "T35",
+  "status": "complete",
+  "verified_at": "2026-11-03T12:24:17.979482+00:00",
+  "scope": "Original T35 owner-operated acceptance jobs and failure scenarios; hosted automatic model/worker/publication integration and physical-device release remain separate release limitations",
+  "suites": {
+    "tests-aws": {
+      "tests_run": 32,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "expected_failures": 0,
+      "unexpected_successes": 0,
+      "successful": true,
+      "duration_seconds": 5.327
+    },
+    "tests-bedrock": {
+      "tests_run": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "expected_failures": 0,
+      "unexpected_successes": 0,
+      "successful": true,
+      "duration_seconds": 1.111
+    },
+    "tests-github": {
+      "tests_run": 64,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "expected_failures": 0,
+      "unexpected_successes": 0,
+      "successful": true,
+      "duration_seconds": 27.183
+    },
+    "tests": {
+      "tests_run": 351,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "expected_failures": 0,
+      "unexpected_successes": 0,
+      "successful": true,
+      "duration_seconds": 144.767
+    }
+  },
+  "offline_tests": 454,
+  "integration_tests": 23,
+  "model_cases": 5,
+  "boundary_scenarios": 9,
+  "publication": {
+    "number": 4,
+    "url": "https://github.com/Dileesha001/personal-dev-agent-sandbox/pull/4",
+    "head_sha": "7a36f385b0adbf67333af8e2b883ebdb05250047",
+    "draft": true
+  },
+  "scenarios": {
+    "repository_inspection": "Fresh live scoped GitHub reads and live-model inspection of the pinned sandbox snapshot",
+    "bug_fix_to_draft_pr": "Exact model proposal -> isolated checks -> durable worker journal -> owner digest approval -> verified draft PR #4",
+    "owner_rejection": "Deterministic production publication gate with controlled remote transport; rejects before network",
+    "cancellation": "Real cross-process Docker job cancellation, exact cleanup and retry without replay",
+    "worker_failure": "Real Docker failing final checks retain output and prevent commit/publication",
+    "revoked_credentials": "Live GitHub 401 after revocation of a disposable installation token",
+    "expired_sessions": "Real local HTTP/Chrome session expiry and private-state clearing; controlled expiry",
+    "exhausted_quota": "Real SQLite ledger exhaustion blocks reserve before provider dispatch",
+    "credit_expiry_shutdown": "Real wall-clock shortened funding expiry stops the active local job and blocks dispatch; deployed scheduled route previously verified by T32 evidence"
+  },
+  "limitations": [
+    "Physical phone/Safari not exercised; mobile Chrome viewports are emulated",
+    "Hosted browser remains offline mock; owner-operated model, worker and publication interfaces are separate",
+    "Future calendar expiry is bounded/configured, not time-travelled; T32 live scheduled shutdown drill retained",
+    "Provider timeout usage is retained conservatively; estimates are not reconciled billing"
+  ],
+  "evidence_sha256": {
+    "docs/evidence/t35-live-model.json": "1d1570a868050a2c96b769875af421004ce6d4445635fd9156f913fc2ed00d18",
+    "docs/evidence/t35-live-model-attempt1.json": "577b705eb0b8365913c026835ddb9c347480ae45f6cf25c7cad3b0d8e7839c37",
+    "docs/evidence/t35-model-usage.json": "979de290dc27f00f1f0e6113ac89a53a9b71a442d14f08117019e312e7aa1931",
+    "docs/evidence/t35-model-worker.json": "4489fc8bb23beedf16e435706faabb625a222519a1e24ac7b5434f910ea19632",
+    "docs/proposals/t35-model-publication.json": "ada4146aff8c611fcd3244552c5b77cedd7f5c726dd6691a89d9ccd1ed9e3939",
+    "docs/evidence/t35-model-publication.json": "06f8772e5cf4d7a1cb1f58560f26a803568073f42ab4000d3bde1ba7473af40d",
+    "docs/evidence/t35-model-github-live-check.json": "89a292901765bc2e00ce56672a90c1901dbee884816da5a5d994682b29e653b4",
+    "docs/evidence/t35-github-live-check.json": "37970c2beb479def4dcbe07f892e82b590971fc63eb9dbb10427e7b7a0ca5e7a",
+    "docs/evidence/t35-boundary-scenarios.json": "dea7b5659d981a6d191e2c334d699bc90f164052ec2047181fa8ee6cd44238e7",
+    "docs/evidence/t35-admission-live-clock.json": "9d017a7289686b273c92d0136c1f163c5857b291b3eb1575405d4c06e1fe5e18",
+    "docs/evidence/t35-integration.json": "4a60401757de9cbb44df522f9d3efad77a6d9d55cec8ed84feab1b76201de5b8",
+    "docs/evidence/t35-docker/t14-cancel-and-retry.json": "9a1922b9686abb29bb79682fd09f64c7e5e7c0e0dbe1d7af0744b810eed86e82",
+    "docs/evidence/t35-docker/t14-controller-recovery.json": "28d217e6f77abc4b58c7fa7318a52c7caa04388bee55b82b563ae778aa9c1654",
+    "docs/evidence/t32-scheduled-disable.json": "17d00649912bf86773b9442c6ff0e962ae685e61d46f229f17aed5c9954abc53"
+  },
+  "strict_offline_log_sha256": "c3e45e9af650613b5884ee8219a00726dbdf1ce9c7ee538c17b24b1529f718ae"
+}

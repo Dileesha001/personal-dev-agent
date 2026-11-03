@@ -1,0 +1,30 @@
+{
+  "task": "T35",
+  "mode": "LIVE",
+  "verified_at": "2026-11-03T12:23:39.473649+00:00",
+  "repository": "Dileesha001/personal-dev-agent-sandbox",
+  "results": {
+    "tree": {
+      "sha": "d296a091449c986597feaddc47d3758f05f83e35"
+    },
+    "commit": {
+      "sha": "7a36f385b0adbf67333af8e2b883ebdb05250047"
+    },
+    "branch": {
+      "ref": "refs/heads/agent/slug-fix-t35-model-20261103",
+      "sha": "7a36f385b0adbf67333af8e2b883ebdb05250047",
+      "url": "https://github.com/Dileesha001/personal-dev-agent-sandbox/tree/agent/slug-fix-t35-model-20261103"
+    },
+    "pull_request": {
+      "number": 4,
+      "url": "https://github.com/Dileesha001/personal-dev-agent-sandbox/pull/4",
+      "head_sha": "7a36f385b0adbf67333af8e2b883ebdb05250047",
+      "draft": true
+    }
+  },
+  "token_revoked": true,
+  "revoked_token_remote_denial": "github_http_401",
+  "journal_unchanged": true,
+  "repository_writes": false,
+  "all_passed": true
+}
