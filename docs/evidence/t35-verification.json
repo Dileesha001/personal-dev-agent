@@ -1,0 +1,55 @@
+{
+  "recorded_at": "2026-11-03T12:03:59.869678+00:00",
+  "strict_full_run_passed": false,
+  "suites": {
+    "tests-aws": {
+      "tests_run": 32,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "expected_failures": 0,
+      "unexpected_successes": 0,
+      "successful": true,
+      "duration_seconds": 5.82
+    },
+    "tests-bedrock": {
+      "tests_run": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "expected_failures": 0,
+      "unexpected_successes": 0,
+      "successful": true,
+      "duration_seconds": 1.253
+    },
+    "tests-github": {
+      "tests_run": 64,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "expected_failures": 0,
+      "unexpected_successes": 0,
+      "successful": true,
+      "duration_seconds": 28.129
+    },
+    "tests": {
+      "tests_run": 349,
+      "failures": 0,
+      "errors": 1,
+      "skipped": 1,
+      "expected_failures": 0,
+      "unexpected_successes": 0,
+      "successful": false,
+      "duration_seconds": 239.074
+    }
+  },
+  "symlink_recheck": {
+    "mode": "Windows administrator",
+    "tests_run": 2,
+    "exit_code": 0
+  },
+  "log_sha256": {
+    "t35-offline.log": "a8c9ce167a78b6063b5d4c167312e6548f8c42b2982d7c4b07065c3ad50995ef",
+    "t35-symlink.log": "05f684d0b3783e9bd4dfc5bd8ebdb841f48ad721be442f84151531f750055c94"
+  }
+}

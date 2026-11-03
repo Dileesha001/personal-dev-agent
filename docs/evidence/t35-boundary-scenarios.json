@@ -1,0 +1,81 @@
+{
+  "task": "T35",
+  "recorded_at": "2026-11-03T11:56:08.494968+00:00",
+  "scope": "Offline boundary scenarios with controlled transports; no live publication or paid calls",
+  "boundary_scenarios_passed": true,
+  "live_release_acceptance": "not_verified",
+  "results": [
+    {
+      "scenario": "owner_rejection",
+      "test": "test_github_live_publication.PublicationTests.test_pending_rejected_revoked_expired_and_wrong_digest_refuse_before_network",
+      "mode": "SIMULATION",
+      "passed": true,
+      "exit_code": 0,
+      "output": "test_pending_rejected_revoked_expired_and_wrong_digest_refuse_before_network (test_github_live_publication.PublicationTests.test_pending_rejected_revoked_expired_and_wrong_digest_refuse_before_network) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 0.501s\n\nOK\n"
+    },
+    {
+      "scenario": "cancellation",
+      "test": "test_github_live_publication.PublicationTests.test_durable_worker_cancellation_invalidates_approval",
+      "mode": "SIMULATION",
+      "passed": true,
+      "exit_code": 0,
+      "output": "test_durable_worker_cancellation_invalidates_approval (test_github_live_publication.PublicationTests.test_durable_worker_cancellation_invalidates_approval) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 0.443s\n\nOK\n"
+    },
+    {
+      "scenario": "worker_failure",
+      "test": "test_development.DevelopmentTests.test_failed_baseline_and_final_keep_logs_and_never_make_commit",
+      "mode": "SIMULATION",
+      "passed": true,
+      "exit_code": 0,
+      "output": "test_failed_baseline_and_final_keep_logs_and_never_make_commit (test_development.DevelopmentTests.test_failed_baseline_and_final_keep_logs_and_never_make_commit) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 4.304s\n\nOK\n"
+    },
+    {
+      "scenario": "revoked_credentials",
+      "test": "test_github_reads.RepositoryReadTests.test_revoked_private_missing_and_rate_limit_errors_are_safe",
+      "mode": "SIMULATION",
+      "passed": true,
+      "exit_code": 0,
+      "output": "test_revoked_private_missing_and_rate_limit_errors_are_safe (test_github_reads.RepositoryReadTests.test_revoked_private_missing_and_rate_limit_errors_are_safe) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 0.380s\n\nOK\n"
+    },
+    {
+      "scenario": "expired_sessions",
+      "test": "test_owner_auth.OwnerAuthenticationTests.test_login_logout_replay_and_expiry",
+      "mode": "SIMULATION",
+      "passed": true,
+      "exit_code": 0,
+      "output": "test_login_logout_replay_and_expiry (test_owner_auth.OwnerAuthenticationTests.test_login_logout_replay_and_expiry) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 0.587s\n\nOK\n"
+    },
+    {
+      "scenario": "exhausted_quota",
+      "test": "test_live_limits.LimitsTests.test_output_job_daily_cost_and_iteration_limits_before_provider",
+      "mode": "SIMULATION",
+      "passed": true,
+      "exit_code": 0,
+      "output": "test_output_job_daily_cost_and_iteration_limits_before_provider (test_live_limits.LimitsTests.test_output_job_daily_cost_and_iteration_limits_before_provider) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 0.264s\n\nOK\n"
+    },
+    {
+      "scenario": "credit_expiry_shutdown",
+      "test": "test_live_limits.LimitsTests.test_kill_switch_expiry_shutdown_and_funding_staleness_prevent_dispatch",
+      "mode": "SIMULATION",
+      "passed": true,
+      "exit_code": 0,
+      "output": "test_kill_switch_expiry_shutdown_and_funding_staleness_prevent_dispatch (test_live_limits.LimitsTests.test_kill_switch_expiry_shutdown_and_funding_staleness_prevent_dispatch) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 0.114s\n\nOK\n"
+    },
+    {
+      "scenario": "hosted_credit_expiry_shutdown",
+      "test": "test_cloud_shutdown.CloudShutdownTests.test_expiry_disables_and_confirms_exact_function",
+      "mode": "SIMULATION",
+      "passed": true,
+      "exit_code": 0,
+      "output": "test_expiry_disables_and_confirms_exact_function (test_cloud_shutdown.CloudShutdownTests.test_expiry_disables_and_confirms_exact_function) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 0.001s\n\nOK\n"
+    },
+    {
+      "scenario": "publication_workflow",
+      "test": "test_github_live_publication.PublicationTests.test_happy_path_creates_exact_tree_commit_unused_branch_and_draft_pr",
+      "mode": "SIMULATION",
+      "passed": true,
+      "exit_code": 0,
+      "output": "test_happy_path_creates_exact_tree_commit_unused_branch_and_draft_pr (test_github_live_publication.PublicationTests.test_happy_path_creates_exact_tree_commit_unused_branch_and_draft_pr) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 0.609s\n\nOK\n"
+    }
+  ]
+}

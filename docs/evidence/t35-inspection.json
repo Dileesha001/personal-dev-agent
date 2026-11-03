@@ -1,0 +1,8 @@
+{
+  "base_branch": "main",
+  "base_sha": "7989d1fb1bcb5606d8cac335325d527be7837ad3",
+  "files": {
+    "slug.py": "def make_slug(text: str) -> str:\n    return text.lower().replace(\" \", \"-\")",
+    "tests/test_slug.py": "import unittest\n\nfrom slug import make_slug\n\n\nclass SlugTests(unittest.TestCase):\n    def test_simple_words(self):\n        self.assertEqual(make_slug(\"Hello World\"), \"hello-world\")"
+  }
+}
