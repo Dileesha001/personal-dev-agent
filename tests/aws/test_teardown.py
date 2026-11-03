@@ -3,10 +3,22 @@ import unittest
 from unittest.mock import Mock, patch
 
 from botocore.exceptions import ClientError, ConnectionClosedError
-from deployment.teardown import Teardown, digest
+from deployment.teardown import Teardown, digest, snapshot
 
 
 class TeardownBoundaryTests(unittest.TestCase):
+    def test_stable_rollback_can_be_planned_but_failed_rollback_cannot(self):
+        cf = Mock()
+        stack = {"StackId": "arn:aws:cloudformation:ap-southeast-2:145305170734:stack/personal-dev-agent-recovery/id",
+                 "StackStatus": "UPDATE_ROLLBACK_COMPLETE"}
+        cf.describe_stacks.return_value = {"Stacks": [stack]}
+        cf.get_template.return_value = {"TemplateBody": {"Resources": {}}}
+        cf.get_paginator.return_value.paginate.return_value = [{"StackResourceSummaries": []}]
+        self.assertEqual(snapshot(cf, stack["StackId"])["resources"], [])
+        stack["StackStatus"] = "UPDATE_ROLLBACK_FAILED"
+        with self.assertRaisesRegex(RuntimeError, "not_owned_or_stable"):
+            snapshot(cf, stack["StackId"])
+
     def setUp(self):
         self.runner = object.__new__(Teardown)
         self.runner.clients = {name: Mock() for name in ("cloudformation", "ec2", "s3", "dynamodb", "logs")}

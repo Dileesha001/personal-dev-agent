@@ -1,0 +1,142 @@
+{
+  "scenario": "controller_killed_during_final_check",
+  "report": {
+    "base_sha": "82f3b64ba4d9a23c8bbe1ae2f280ae1e0c36fc4a",
+    "branch": "agent/local-a6731253b47044128278910437af9965",
+    "changed_files": [],
+    "checkout_cleaned": true,
+    "checks": [
+      {
+        "artifact_error": null,
+        "cleanup_confirmed": true,
+        "command": [
+          "python",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests",
+          "-v"
+        ],
+        "container_name": "pda-worker-a4c0b38d7a4d483fb9410d2f3e5c7a67",
+        "exit_code": 0,
+        "id": "5b4768660fe4c0c1a4150f28eb7467ed778ead89b206eeb96b849084f907948b",
+        "image_id": "sha256:cf0a63ebcf8d7dca84ad556ceeb77d05701998812c3ce6c503c7c3224caa702c",
+        "interpreter_version": "Python 3.14.7",
+        "mode": "isolated_local",
+        "phase": "baseline",
+        "reported_test_count": 1,
+        "source_digest": "af2569a6968733e1ba53c68926de62a34c8f7d82b6eacaef62c3abbdd1ec568d",
+        "status": "completed",
+        "stderr": "test_simple_words (test_slug.SlugTests.test_simple_words) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nOK\n",
+        "stdout": ""
+      }
+    ],
+    "cleanup_confirmed": true,
+    "commit_sha": null,
+    "diff": "",
+    "evidence": [
+      {
+        "id": "5b4768660fe4c0c1a4150f28eb7467ed778ead89b206eeb96b849084f907948b",
+        "kind": "local_check",
+        "phase": "baseline"
+      }
+    ],
+    "host_command": {
+      "command": "ls-tree",
+      "exit_code": 0,
+      "state": "finished"
+    },
+    "in_flight": {
+      "outcome_verified": false,
+      "phase": "final",
+      "source_digest": "21f5e250dea3a3ebf77e4080e52158311480e2df88bdd0e9c92878d133c6dc46",
+      "state": "uncertain",
+      "stderr": "",
+      "stdout": "T14_PARTIAL_EVIDENCE_READY\n"
+    },
+    "job_id": "a6731253b47044128278910437af9965",
+    "mode": "isolated_local",
+    "publication": "not_published",
+    "read_paths": [
+      "slug.py",
+      "tests/test_slug.py"
+    ],
+    "reason": "controller_interrupted",
+    "recovery_errors": [],
+    "repository": "owner/sandbox",
+    "source_untouched": true,
+    "started_at": "2026-11-03T13:09:01.025762+00:00",
+    "status": "interrupted",
+    "tree_sha": null,
+    "version": 1,
+    "write_paths": [
+      "slug.py",
+      "tests/test_slug.py"
+    ],
+    "request_id": "crash-and-retry",
+    "cancel_requested": false,
+    "active_phase": "final",
+    "resources": [
+      {
+        "kind": "checkout",
+        "name": "a6731253b47044128278910437af9965",
+        "state": "cleaned"
+      },
+      {
+        "kind": "container",
+        "name": "pda-worker-8e2dc883d4ff4d60a2eef067a96e08b9",
+        "state": "cleaned"
+      },
+      {
+        "kind": "container",
+        "name": "pda-worker-a4c0b38d7a4d483fb9410d2f3e5c7a67",
+        "state": "cleaned"
+      }
+    ],
+    "events": [
+      {
+        "kind": "dispatch_claimed",
+        "created_at": "2026-11-03T13:09:01.015388+00:00"
+      },
+      {
+        "kind": "checkpoint",
+        "created_at": "2026-11-03T13:09:01.060345+00:00"
+      },
+      {
+        "kind": "checkout_intent",
+        "created_at": "2026-11-03T13:09:01.072715+00:00"
+      },
+      {
+        "kind": "phase_dispatch_intent",
+        "created_at": "2026-11-03T13:09:06.510307+00:00"
+      },
+      {
+        "kind": "container_intent",
+        "created_at": "2026-11-03T13:09:07.490032+00:00"
+      },
+      {
+        "kind": "checkpoint",
+        "created_at": "2026-11-03T13:09:21.631055+00:00"
+      },
+      {
+        "kind": "phase_dispatch_intent",
+        "created_at": "2026-11-03T13:09:21.642140+00:00"
+      },
+      {
+        "kind": "container_intent",
+        "created_at": "2026-11-03T13:09:23.655461+00:00"
+      },
+      {
+        "kind": "recovery_claimed",
+        "created_at": "2026-11-03T13:09:28.534711+00:00"
+      },
+      {
+        "kind": "recovered_without_replay",
+        "created_at": "2026-11-03T13:09:30.025962+00:00"
+      }
+    ]
+  },
+  "cached_retry_same_job": true,
+  "retry_added_events": 0
+}

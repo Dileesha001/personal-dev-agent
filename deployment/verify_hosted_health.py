@@ -1,4 +1,5 @@
 """Read back final owned service health without reading conversations or tokens."""
+import argparse
 import json
 import urllib.error
 import urllib.request
@@ -19,6 +20,9 @@ def http_status(url):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--report", type=Path, default=Path("docs/evidence/t28-final-hosted-health.json"))
+    args = parser.parse_args()
     session = setup_session()
     config = Config(connect_timeout=3, read_timeout=8, retries={"total_max_attempts": 3, "mode": "standard"})
     cf = session.client("cloudformation", config=config)
@@ -51,7 +55,7 @@ def main():
         "admitted": ready, "generation": int(current["generation"]), "rules": rules,
         "function_concurrency": concurrency, "active_owned_workers": active,
         "https_page_status": page, "anonymous_history_status": private, "live_model_enabled": False}
-    Path("docs/evidence/t28-final-hosted-health.json").write_text(json.dumps(receipt, indent=2) + "\n")
+    args.report.write_text(json.dumps(receipt, indent=2) + "\n")
     print(json.dumps(receipt))
 
 

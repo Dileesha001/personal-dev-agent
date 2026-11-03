@@ -4,6 +4,8 @@ The deployed T28 templates are `application.json`, `cloud_worker.json`,
 `artifacts.json` and `alerts.json`; T32 adds `operations.json`. They run only in
 the verified agent account in Sydney. The hosted app is offline mock, while the
 explicit owner worker controller runs bounded isolated checks on disposable EC2.
+Start with the [owner operating guide](../docs/operating-guide.md) and
+[verified recovery procedures](../docs/recovery-and-teardown.md).
 See [deployment and exact teardown](../docs/deployment-and-teardown.md),
 [hosted jobs](../docs/hosted-browser-jobs.md), [worker](../docs/cloud-worker.md)
 and [operational controls](../docs/operational-controls.md).

@@ -7,19 +7,21 @@
 A single-owner developer-agent project with persistent chat, scoped connectors,
 disposable workers and explicit approval boundaries.
 
-[![Offline CI](https://github.com/Dileesha001/personal-dev-agent/actions/workflows/offline.yml/badge.svg?branch=main)](https://github.com/Dileesha001/personal-dev-agent/actions/workflows/offline.yml) [![Python 3.14.7](https://img.shields.io/badge/Python-3.14.7-3776AB?logo=python&logoColor=white)](pyproject.toml) [![454 verified checks](https://img.shields.io/badge/Verified_checks-454-2ea44f)](docs/evidence/t35-completion.json) [![Chat mode: offline mock](https://img.shields.io/badge/Chat_mode-offline_mock-8250df)](docs/hosted-browser-jobs.md)
+[![Offline CI](https://github.com/Dileesha001/personal-dev-agent/actions/workflows/offline.yml/badge.svg?branch=main)](https://github.com/Dileesha001/personal-dev-agent/actions/workflows/offline.yml) [![Python 3.14.7](https://img.shields.io/badge/Python-3.14.7-3776AB?logo=python&logoColor=white)](pyproject.toml) [![465 verified checks](https://img.shields.io/badge/Verified_checks-465-2ea44f)](docs/evidence/t36-completion.json) [![Chat mode: offline mock](https://img.shields.io/badge/Chat_mode-offline_mock-8250df)](docs/hosted-browser-jobs.md)
 
 [Quick start](#quick-start) · [Capabilities](#capabilities) · [Architecture](#architecture) · [Verification](#verification) · [Documentation](#documentation)
 
 </div>
 
-> **Current milestone: T01–T35 complete for their documented scopes.**
-> [T35 acceptance](docs/acceptance-jobs.md) passed the live-model fix-to-draft-PR
-> workflow, required failure scenarios, 454 strict offline checks and 23 real
-> Docker/HTTPS integrations. The approved model-generated fix is draft PR #4.
-> Hosted chat remains offline mock; automatic hosted live execution and physical
-> device release checks remain limitations. T36 recovery/teardown and T37 guide
-> work are next.
+> **Current milestone: T01–T37 complete for their documented scopes.**
+> [T35 acceptance](docs/acceptance-jobs.md) verified the live-model fix-to-draft-PR
+> workflow and failure scenarios. [T36 recovery](docs/recovery-and-teardown.md)
+> verified encrypted backup/restore of seven hosted conversations, revocation,
+> worker recovery, rollback and disposable-stack removal. All 465 strict offline
+> checks passed. [The operating guide](docs/operating-guide.md) covers daily use
+> and shutdown. Hosted chat remains offline mock; automatic hosted live execution,
+> physical-device acceptance and other [release limits](docs/development-roadmap.md)
+> remain open. Production owner data and hosting remain intact.
 
 ## Capabilities
 
@@ -31,6 +33,7 @@ disposable workers and explicit approval boundaries.
 | **Cloud workers** | Explicit owner-dispatched EC2/Docker checks, isolation, cancellation and verified cleanup | [Cloud worker](docs/cloud-worker.md) |
 | **Scoped GitHub access** | Selected-repository reads and a separate reviewed branch/draft-PR publication interface | [Reads](docs/github-reads.md) · [Publication](docs/github-publication-live.md) |
 | **AWS controls** | Infrastructure as code, separate roles, funding admission, alerts, emergency disable and scheduled shutdown | [Hosting](docs/hosting-infrastructure.md) · [Operations](docs/operational-controls.md) |
+| **Recovery** | Encrypted owner conversation backup/restore, interrupted-job recovery and exact disposable-resource removal | [Recovery and teardown](docs/recovery-and-teardown.md) |
 | **Automated verification** | Pinned Windows CI, credential-isolated offline suites, strict no-skip results and saved artifacts | [Continuous integration](docs/continuous-integration.md) |
 
 These capabilities have distinct authorization and acceptance scopes. A browser
@@ -111,21 +114,22 @@ records the infrastructure inputs, outputs and exact-resource removal process.
 
 ## Verification
 
-**Verified on 3 November 2026:** the strict Windows administrator run passed **454 tests**
+**Verified on 3 November 2026:** the strict Windows administrator run passed **465 tests**
 with **zero failures, errors or skips**.
 
 | Suite | Passing checks |
 | --- | ---: |
-| Main offline behavior and boundaries | 351 |
+| Main offline behavior and boundaries | 358 |
 | GitHub authorization and publication fake transports | 64 |
-| AWS SDK controlled responses | 32 |
+| AWS SDK controlled responses | 36 |
 | Bedrock SDK controlled responses | 7 |
-| **Total** | **454** |
+| **Total** | **465** |
 
-[T35 completion evidence](docs/evidence/t35-completion.json) also records five
-live-model cases, 23 real Docker/HTTPS integrations, Chrome acceptance and the
-approved model-generated draft PR. The earlier hosted CI run below passed 452
-tests before T35 added two revocation-verifier regression tests.
+[T36 completion evidence](docs/evidence/t36-completion.json) records the 465-test
+strict run, 17 final targeted checks and three fresh real Docker recovery tests.
+[T35 evidence](docs/evidence/t35-completion.json) separately records five live-model
+cases, 23 Docker/HTTPS integrations, Chrome acceptance and the approved draft PR.
+The hosted CI run below passed 452 tests at T34; it predates these additions.
 
 [View the verified run](https://github.com/Dileesha001/personal-dev-agent/actions/runs/41393661428)
 · [Coverage map](docs/automated-coverage.md)
@@ -191,6 +195,7 @@ uv.lock                Exact dependency versions and distribution hashes
 
 | Start here | Development and operations |
 | --- | --- |
+| [Owner operating guide](docs/operating-guide.md) | [Recovery and teardown](docs/recovery-and-teardown.md) |
 | [Completion checklist](docs/task-list.md) | [Controlled development](docs/controlled-development.md) |
 | [Development roadmap](docs/development-roadmap.md) | [Durable jobs and recovery](docs/development-recovery.md) |
 | [Owner authentication](docs/hosted-login.md) | [Isolated Docker worker](docs/isolated-worker.md) |
@@ -198,13 +203,14 @@ uv.lock                Exact dependency versions and distribution hashes
 | [Evidence-based reports](docs/results.md) | [Shutdown, alerts and costs](docs/operational-controls.md) |
 | [Workspace reader](docs/workspace-reader.md) | [CI and dependency pins](docs/continuous-integration.md) |
 
-## Next milestones
+## Remaining release work
 
-| Task | Remaining release work |
-| --- | --- |
-| **T35 — complete** | Live-model repository-to-draft-PR acceptance and failure scenarios verified; see [evidence](docs/acceptance-jobs.md) |
-| **T36** | Owner-data backup/restore, interruption recovery, revocation, rollback and full recovery/teardown acceptance |
-| **T37** | Final operating guide, troubleshooting and release documentation |
+The original **T01–T37 checklist is complete** for its documented scopes.
+Automatic authenticated hosted model/worker/publication integration,
+physical-phone/Safari acceptance, billing reconciliation and a funded
+post-credit hosting decision remain broader product release work. Current
+DPAPI backups also do not establish off-device disaster recovery.
 
-The [completion checklist](docs/task-list.md) is the source of truth for each
-task's scope and evidence. Milestone completion does not imply a finished release.
+The [roadmap](docs/development-roadmap.md) lists those limits; the
+[completion checklist](docs/task-list.md) retains task evidence. Milestone
+completion does not imply a fully autonomous hosted release.

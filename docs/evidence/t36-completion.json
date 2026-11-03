@@ -1,0 +1,49 @@
+{
+  "task": "T36",
+  "completed_at": "2026-11-03T13:16:10.357133+00:00",
+  "all_passed": true,
+  "strict_offline_tests": 465,
+  "strict_failures": 0,
+  "strict_errors": 0,
+  "strict_skips": 0,
+  "final_targeted_checks": 17,
+  "real_docker_recovery_tests": 3,
+  "final_schema_adjustment_verified_by_targeted_rerun": true,
+  "docker_shell_exit": 1,
+  "docker_unittest_result": "Ran 3 tests / OK; PowerShell stderr redirection reports NativeCommandError",
+  "restored_hosted_conversations": 7,
+  "production_retained": true,
+  "removal_scope": "Disposable recovery stack and retained table; prior full app/worker clone removals remain T28 evidence",
+  "limitations": [
+    "DPAPI recovery needs the original Windows user protection context",
+    "No off-device or full regional disaster recovery established",
+    "Hosted automatic live execution and physical-phone acceptance remain broader release limitations"
+  ],
+  "evidence_sha256": {
+    ".setup-temp/t36-final-offline.log": "61fcfcc88e2e50723e5850463c02add6af2be7030330eb3be63e81624c927c8c",
+    ".setup-temp/t36-worker-recovery.log": "f3bd7fc5091b814ab2002f9a9d7a6c7c13d1ae5a6d96405afc43950f1dc3387c",
+    "deployment/conversation_backup.py": "fb55b65052e402005bf9f00d874df6cb2fa084040a29c6878110940201981c28",
+    "deployment/teardown.py": "bfa4fd113bbac1a393525dba32518b5650a7b3763e887d2712847cee55080ee9",
+    "deployment/verify_hosted_health.py": "0b4efd7119117780cfa70fa8ac4a6696d9b201d9d71fc0396e968981f2faf326",
+    "deployment/verify_recovery.py": "c01959fa29a53b0a496031a9029e4ae59dbba277ddffcce9bc63b25b8b95f7af",
+    "docs/evidence/t36-docker/t14-cancel-and-retry.json": "e5f4cf6dbb6c93d97c7f97f0f96d658cdee4fa870e0f6c558e3c25cb5a35d529",
+    "docs/evidence/t36-docker/t14-controller-recovery.json": "e1318cddc8044c736a12949e3dac7bc1730f14d808dc700b163ba1c2b1201db0",
+    "docs/evidence/t36-github-revocation.json": "1a206c7d4be5a3a7d147393708332c1d6b0017ea3fb6435c0c6c34301a9697d9",
+    "docs/evidence/t36-hosted-health.json": "95d9cf2fe76ad46ba7ae5c030a1d6fae3c8dafac966475eb45b158834bec56a8",
+    "docs/evidence/t36-live-recovery.json": "058bbf528cf8f54ca65afc3ddb83e618ef4a973ca0abe8b9b7c4dbada987b227",
+    "docs/evidence/t36-offline-tests-aws.json": "5b55c4922ca721d0253691f77c6fe0ed4362baa0b8c330ba16925b7eec1ed54b",
+    "docs/evidence/t36-offline-tests-bedrock.json": "2283b07373e36dfc6d5a34570d65dbe0cdc23de67b5532d283936e9577683e77",
+    "docs/evidence/t36-offline-tests-github.json": "b6c52719801ac108d824d79316a7c34a6fb5f43ef76c20dac4945b42d932852b",
+    "docs/evidence/t36-offline-tests.json": "7d9d63922dafcffaaf0efb3caf66da3badb5e130b7a59fc7d995bbc8109ab3d1",
+    "docs/evidence/t36-targeted.json": "0d5cb7d6ec2f6018612e3b33c520815ff750a381dd88ee7c454bf4a2a96b8d12",
+    "personal_dev_agent/state/backup.py": "509b2c69e3e3084f5c25417e88fbed80118c6f2a0a8981663a7865c330005f78",
+    "tests/aws/test_conversation_recovery.py": "35553c56c99b08d8ea60762d23d050d18faa66acd09061fd72e1ce95b8304ba7",
+    "tests/aws/test_teardown.py": "fd29a81b6a4a492c3f616615c2dbdacacaefd88d267c1cb5cf4ec02ec7929c0f",
+    "tests/test_conversation_backup.py": "910ad96c7621601ed85872c282700e6da736454c0697ee0d4b798c95c2213a9c"
+  },
+  "formatting_only_after_verification": {
+    "file": "tests/test_conversation_backup.py",
+    "verified_preformat_sha256": "ce4ec7093bd0f91bc2fafdb9b0fc691b61245916cdf5b5a5cc1ad9169831e632",
+    "change": "Remove extra blank line at EOF; test statements unchanged"
+  }
+}

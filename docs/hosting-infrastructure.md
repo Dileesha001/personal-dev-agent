@@ -11,9 +11,10 @@ EC2/Docker isolation, unittest/artifact return, active cancellation and instance
 disk/interface cleanup passed. Shared shutdown and recovery passed. Empty
 application/worker clones use the same templates for retained-resource teardown
 verification; their exact plans and receipts are recorded under `docs/evidence`.
-The production conversation store and owner pool remain intact. Full live-model
-and repository-to-draft-PR release acceptance remains T35, and owner-data
-backup/restore remains T36. The hosted consumer currently uses the offline mock;
+The production conversation store and owner pool remain intact.
+[T35](acceptance-jobs.md) verified the separate live-model-to-draft-PR workflow;
+[T36](recovery-and-teardown.md) verified owner conversation backup/restore and
+disposable recovery-stack removal. The hosted consumer uses the offline mock;
 the cloud worker is an explicit owner interface rather than an automatic chat tool.
 
 ## Historical foundation baseline: 29 October 2026

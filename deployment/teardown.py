@@ -25,7 +25,7 @@ def digest(plan):
 def snapshot(cf, name):
     stack = cf.describe_stacks(StackName=name)["Stacks"][0]
     if (not stack["StackId"].startswith("arn:aws:cloudformation:ap-southeast-2:145305170734:stack/personal-dev-agent-")
-            or stack["StackStatus"] not in {"CREATE_COMPLETE", "UPDATE_COMPLETE"}):
+            or stack["StackStatus"] not in {"CREATE_COMPLETE", "UPDATE_COMPLETE", "UPDATE_ROLLBACK_COMPLETE"}):
         raise RuntimeError("teardown_stack_not_owned_or_stable")
     template = cf.get_template(StackName=stack["StackId"])["TemplateBody"]
     if isinstance(template, str):

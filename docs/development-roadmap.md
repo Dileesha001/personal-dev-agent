@@ -1,18 +1,53 @@
-# Personal developer agent: staged delivery
+# Delivery status and remaining release work
 
-User preference: separate AWS account; zero out-of-pocket cost. Telegram is excluded.
+As of **3 November 2026**, **T01–T37 are complete for their documented scopes**.
+Start with the [operating guide](operating-guide.md) for setup, daily use,
+permissions, deployment, costs, recovery and shutdown. The
+[task checklist](task-list.md) retains each task's acceptance evidence.
 
-1. Review existing scaffold — complete. Python 3.14, mock model, workspace read policy; no external executors.
-2. Browser chat preview — implemented locally. Responsive phone/desktop layout and offline replies. Launch with `.\.venv\Scripts\python.exe -m personal_dev_agent --web`, then open http://127.0.0.1:8765 on the PC. T08 adds local SQLite conversation/job storage, history APIs, CLI history/deletion, and safe interrupted-record recovery. T25 now supplies [saved conversation navigation, job progress, evidence, cancellation and safe reconnects](browser-jobs.md). Installable PWA support is not implemented. Phone access still requires authenticated HTTPS deployment.
-3. Authentication and deployment foundation - local authentication and the [deployable HTTPS ASGI API](deployable-api.md) are implemented (T23/T24); cloud deployment remains pending. Keep the loopback preview local. Production hosting must use the verified separate account, an authenticated HTTPS endpoint, persistent state and an appropriate identity/session backend. Keep the existing Greenfield account untouched.
-4. GitHub — authentication completed locally in T15 through a private owner App installed only on the sandbox, with metadata read-only and encrypted backend credentials. See [authentication evidence and operation limits](github-authentication.md). Repository code/context reads remain T16, and reviewed branch/draft-PR publication remains T17–T18. Require explicit confirmation for merges/deletions; those operations remain unavailable.
-5. AWS and model integration — pending. Separate runtime role from setup role. Start with scoped inventory and cost reads, then reviewed action plans. Never grant the model unrestricted AWS or shell access. Select the cheapest usable model after verifying regional pricing, coding capability, credit eligibility and availability. Use token limits, bounded tool loops, daily quotas, and a paid-feature kill switch. Run generated code only in an isolated worker, never inside the credential-bearing API process.
-6. Deploy and verify — pending. Recommended starting architecture: static HTTPS frontend, Python on-demand Lambda API, login and small conversation store. Avoid continuous compute for this single-user workload. Final infrastructure choice and cost estimate follow account verification. Test login on phone and PC, permission boundaries, GitHub sandbox operations and expiry behavior before enabling writes.
+| Delivered area | Verified behavior |
+| --- | --- |
+| Core/browser | Bounded offline orchestration, owner-scoped persistent conversations, exact approvals, evidence reports and authenticated saved browser jobs |
+| Isolation/recovery | Scoped Git edits/checks, disposable Docker and explicit EC2 workers, durable cancellation/controller-loss recovery and exact cleanup |
+| GitHub | Sandbox-only App reads and reviewed branch/commit/draft-PR publication; no merge, delete or force push |
+| Live model | Separate credit-funded Bedrock controller with durable usage admission; T35 model-generated fix validated and published as approved draft PR #4 |
+| Hosting/operations | Owner MFA, HTTPS API/frontend, durable cloud state/queue, five deployed stacks, alerts, funding/expiry admission, emergency disable and restoration |
+| Verification | 465 strict offline tests, seven hosted conversations backed up/restored, fresh revocation and Docker recovery checks, real rollback and disposable-stack/retained-table removal |
+| Documentation | Owner operating guide, aligned README and explicit recovery, retirement and release limits |
 
-## Cost boundary
+Browser/CLI chat and the hosted consumer still use **offline mock replies**.
+Live models, workers and publication use separate trusted owner interfaces.
+The completed T35 acceptance workflow does not connect them automatically to chat.
 
-Credits and free-tier allowances are conditional, not permanent free hosting. Check actual account terms before provisioning. Budget alerts are delayed notifications, not a hard spending cap. App quotas cannot prevent every infrastructure charge. For a strict $0 requirement, use an eligible AWS Free plan while available; do not upgrade to a paid plan automatically. Disable model/action execution before credit expiry and remove billable resources when hosting cannot remain covered. A continuously available hosted AI agent after credits expire is not guaranteed under this budget.
+## Remaining product release work
 
-The [T04 feasibility assessment](hosting-feasibility.md) records current evidence and remaining gates. AWS's [current FAQ](https://aws.amazon.com/free/free-tier-faqs/) excludes existing/former customers from new Free plan credits; a separate account alone does not establish eligibility. Keep development local/offline until actual account terms and funding are verified.
+1. Integrate live models, workers and exact publication review into authenticated
+   hosted jobs while preserving accounting, scope and non-replay boundaries.
+   Define and verify this expanded scope before enabling it.
+2. Complete physical-phone/Safari and hosted full-workflow acceptance. Chrome
+   mobile viewports were emulated; installable PWA behavior is not implemented.
+3. Reconcile billing and individual grant/service coverage, recheck model
+   lifecycle/pricing before use, and decide how hosting remains funded after
+   the recorded credit/plan period. No automatic paid-plan upgrade is authorized.
+4. Establish off-device or broader disaster recovery if required. Conversation
+   archives depend on the original Windows DPAPI context and do not back up
+   MFA, credentials or every operational journal.
 
-The staged roadmap itself created no external resources. Subsequent explicitly authorized setup created the private source repository and sandbox-only GitHub App; separate credit activities are recorded in their own guide. Agent hosting and live-model integration remain pending.
+These are broader release limitations, not unchecked original T01–T37 tasks.
+The project is not yet a fully autonomous hosted agent. Provider changes need
+explicit adapter, role/funding and evaluation work; flags cannot activate an
+arbitrary model.
+
+## Cost and ownership boundary
+
+Use only agent account `145305170734`, Sydney workloads and the documented
+funding endpoint exception. Keep Greenfield untouched; Telegram is excluded.
+The owner requires zero out-of-pocket cost. Dated credit observations are not
+current balance guarantees.
+
+Stop execution by **13 April 2027 20:43:30 UTC**, or earlier funding expiry.
+Quotas and alerts do not cap all AWS charges. Shutdown retains owner data;
+retirement requires verified backup, explicit data disposition, exact teardown
+plans and retained-resource absence checks. Production hosting/identity stayed
+intact during T36's disposable recovery drill. See [operations](operational-controls.md)
+and [recovery/teardown](recovery-and-teardown.md).

@@ -73,5 +73,7 @@ closed during the application's final observer; `--verify-only` resumed only
 read-only absence checks, with no deletion replay. SDK reads now use bounded
 retries while mutations remain single-attempt. `evidence/t28-final-hosted-health.json`
 confirms the separate production service is healthy. Six teardown boundary tests
-passed. Full owner conversation backup/restore remains T36; release workflows
-remain T35.
+passed. T36 subsequently verified encrypted owner conversation backup/restore, real
+rollback and removal of a data-bearing disposable recovery stack; see
+[recovery scope and procedures](recovery-and-teardown.md). Production owner
+data and hosting remain intact. T35 release-workflow evidence remains separate.

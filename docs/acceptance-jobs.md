@@ -99,6 +99,6 @@ T35 completion does not mean the entire hosted product has shipped. Hosted
 browser chat still uses the offline mock; live-model, worker and publication
 execution use separate owner-operated interfaces. Physical-phone/Safari testing
 has not occurred; Chrome mobile viewports are emulated. Those existing overall
-release limitations remain visible. T36 recovery/teardown and T37 operating-guide
-work remain open. The original T35 checklist does not require implementing a new
+release limitations remain visible. [T36 recovery/teardown](recovery-and-teardown.md) is now verified for its
+documented scope; [T37 operating guide](operating-guide.md) is complete. Broader release limits remain open. The original T35 checklist does not require implementing a new
 hosted execution architecture or claiming physical-device verification.

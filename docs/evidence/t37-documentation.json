@@ -1,0 +1,59 @@
+{
+  "task": "T37",
+  "verified_at": "2026-11-03T13:22:34.311213+00:00",
+  "all_passed": true,
+  "scope": "Documentation completion; no deployment, live activation or provider change",
+  "local_links_checked": 181,
+  "broken_local_links": [],
+  "original_tasks_checked_complete": 37,
+  "command_help_checks": [
+    {
+      "module": "personal_dev_agent",
+      "help_exit": 0
+    },
+    {
+      "module": "personal_dev_agent.worker",
+      "help_exit": 0
+    },
+    {
+      "module": "personal_dev_agent.live",
+      "help_exit": 0
+    },
+    {
+      "module": "personal_dev_agent.github.publish_live",
+      "help_exit": 0
+    },
+    {
+      "module": "deployment.conversation_backup",
+      "help_exit": 0
+    },
+    {
+      "module": "deployment.manage_admission",
+      "help_exit": 0
+    },
+    {
+      "module": "deployment.verify_hosted_health",
+      "help_exit": 0
+    }
+  ],
+  "t36_evidence_hashes_verified": 20,
+  "code_verification_baseline": "T36: 465 strict offline tests, 17 final targeted checks, 3 real Docker recovery tests",
+  "documentation_sha256": {
+    "README.md": "2e4b50a114093d0758253f709a7d34b4e2da33aaa88d17349bc8aa3f07b60d30",
+    "deployment/README.md": "d96be40e03d67ca8df1e951821a1c379869e0a93c95ed5b1c5688189aa37bc33",
+    "docs/operating-guide.md": "3c604a4761db227af5557adaab8b3c14629666f9681cadc082e6fecc271ca919",
+    "docs/development-roadmap.md": "50d6f625790f17ea09d81c20069e97975ddba1a192fde16f193b04077d30c85f",
+    "docs/task-list.md": "0d1e868cb92713048f56d4015928a15b4f4201eaef90cc1209a5acf91925948b",
+    "docs/acceptance-jobs.md": "15a53f7071a3eb365205b4251bb7366db7622c670eebf9c4fddb2896d32ff198",
+    "docs/hosting-infrastructure.md": "c5943df9616d9859077a526d03b83cc87297bae8d04d1b4a4367384687fa4cdd",
+    "docs/recovery-and-teardown.md": "030f0fc9988248f18837de6adddea9cf2f72374ef3f5538423008ccbb9a81c76",
+    "docs/deployment-and-teardown.md": "d66c0cc79dcb1e2e01efa466429afee5aa0ef1e2e5c58f37f92b3bf2cf6ad61e"
+  },
+  "release_limitations_preserved": [
+    "Hosted chat remains offline mock",
+    "Automatic hosted live execution pending",
+    "Physical-phone/Safari acceptance pending",
+    "Billing reconciliation and future funding unresolved",
+    "Off-device disaster recovery not established"
+  ]
+}
