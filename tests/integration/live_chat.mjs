@@ -7,12 +7,14 @@ import assert from 'node:assert/strict';
 
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 const root = process.cwd();
+const githubMode = process.argv.includes('--github');
+const label = githubMode ? 't42' : 't41';
 const profile = await fs.mkdtemp(path.join(os.tmpdir(), 'agent-t41-chrome-'));
 let browser;
 let socket;
 let nextId = 0;
 const calls = new Map();
-const fixture = spawn(path.join(root, '.venv/Scripts/python.exe'), ['-m', 'tests.integration.live_browser_fixture'], {cwd: root, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe']});
+const fixture = spawn(path.join(root, '.venv/Scripts/python.exe'), ['-m', 'tests.integration.live_browser_fixture'], {cwd: root, windowsHide: true, env: {...process.env, AGENT_TEST_GITHUB: githubMode ? '1' : '0'}, stdio: ['pipe', 'pipe', 'pipe']});
 let stderr = '';
 fixture.stderr.on('data', data => { stderr += data; });
 async function ready() {
@@ -88,10 +90,19 @@ try {
   await evaluate("document.getElementById('live-panel').open = true");
   await wait(300);
   assert.equal(await evaluate("fetch('/api/fixture-status').then(r=>r.json()).then(v=>v.simulated_provider_calls)"), 0);
+  if (githubMode) {
+    await evaluate("document.getElementById('live-github').click(); document.getElementById('live-form').requestSubmit()");
+    assert.equal(await evaluate("fetch('/api/fixture-status').then(r=>r.json()).then(v=>v.simulated_provider_calls)"), 0);
+    await evaluate("document.getElementById('live-revision').value='a'.repeat(40); document.getElementById('live-path').value='README.md'");
+  }
   await evaluate("document.getElementById('live-message').value = 'Explain the staged model boundary.'; document.getElementById('live-form').requestSubmit()");
   await until("document.getElementById('live-status').textContent.includes('completed')", 'saved live result');
   assert.ok(await evaluate("document.getElementById('live-result').textContent.includes('Simulated browser fixture answer.')"));
   assert.equal(await evaluate("window.injected === true"), false);
+  if (githubMode) {
+    assert.ok(await evaluate("document.getElementById('live-evidence').textContent.includes('Dileesha001/personal-dev-agent-sandbox')"));
+    assert.ok(await evaluate("document.getElementById('live-evidence').textContent.includes('a'.repeat(40))"));
+  }
   assert.equal(await evaluate("fetch('/api/fixture-status').then(r=>r.json()).then(v=>v.simulated_provider_calls)"), 1);
   await cdp('Page.reload');
   await until("!document.getElementById('workspace').hidden", 'authenticated reconnect');
@@ -100,16 +111,16 @@ try {
   assert.equal(await evaluate("fetch('/api/fixture-status').then(r=>r.json()).then(v=>v.simulated_provider_calls)"), 1);
   await evaluate("document.getElementById('live-panel').scrollIntoView({block:'start'})");
   let screenshot = await cdp('Page.captureScreenshot', {format:'png'});
-  await fs.writeFile('.setup-temp/t41-live-desktop.png', Buffer.from(screenshot.data,'base64'));
+  await fs.writeFile(`.setup-temp/${label}-live-desktop.png`, Buffer.from(screenshot.data,'base64'));
   await cdp('Emulation.setDeviceMetricsOverride', {width:390,height:844,deviceScaleFactor:1,mobile:true});
   await evaluate("document.getElementById('live-panel').scrollIntoView({block:'start'})");
   assert.ok(await evaluate('document.documentElement.scrollWidth <= window.innerWidth + 1'), 'Mobile layout must not overflow');
   screenshot = await cdp('Page.captureScreenshot', {format:'png'});
-  await fs.writeFile('.setup-temp/t41-live-mobile.png', Buffer.from(screenshot.data,'base64'));
+  await fs.writeFile(`.setup-temp/${label}-live-mobile.png`, Buffer.from(screenshot.data,'base64'));
   const evidence = {browser:'Chrome headless', simulated_provider:true, real_aws_calls:0,
     explicit_submission_only:true, saved_result:true, reload_does_not_repeat_model:true,
-    untrusted_result_rendered_as_text:true};
-  await fs.writeFile('.setup-temp/t41-browser-fixture.json', JSON.stringify(evidence,null,2));
+    untrusted_result_rendered_as_text:true, github_context:githubMode};
+  await fs.writeFile(`.setup-temp/${label}-browser-fixture.json`, JSON.stringify(evidence,null,2));
   console.log(JSON.stringify(evidence));
 } finally {
   if (socket && socket.readyState === WebSocket.OPEN) {

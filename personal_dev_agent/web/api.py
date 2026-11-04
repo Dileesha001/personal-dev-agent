@@ -216,7 +216,7 @@ class Router:
                 return result(200, self.live_jobs.list())
             if method == 'POST' and path == '/api/live/jobs':
                 payload = self._json(request, body)
-                if set(payload) - {'message', 'request_id', 'conversation_id'} or not {'message', 'request_id'} <= set(payload):
+                if set(payload) - {'message', 'request_id', 'conversation_id', 'github'} or not {'message', 'request_id'} <= set(payload):
                     return error(400, 'invalid_fields', 'Use message and a stable request identifier')
                 return result(202, self.live_jobs.submit(**payload))
             parts = path.strip('/').split('/')

@@ -214,7 +214,8 @@ class CloudUsageLedger:
                'calls': 0, 'tools': 0, 'pending': ''}
         changes = {'control': (control, {**control, 'active': job_id})}
         if document is not None:
-            if (not isinstance(document, dict) or set(document) != {'owner', 'conversation_id', 'message', 'operating_generation'}
+            if (not isinstance(document, dict) or set(document) - {'owner', 'conversation_id', 'message', 'operating_generation', 'github_json'}
+                    or not {'owner', 'conversation_id', 'message', 'operating_generation'} <= set(document)
                     or not all(isinstance(v, str) for v in document.values())
                     or len(json.dumps(document).encode()) > 32768):
                 raise LimitError('invalid_request')

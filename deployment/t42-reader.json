@@ -1,0 +1,137 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "T42 private published GitHub context reader using existing bounded read-broker role; never enables admission.",
+  "Metadata": {
+    "AWSToolsMetrics": {
+      "AWSAgentToolkit": "aws-cloudformation@3"
+    }
+  },
+  "Parameters": {
+    "CodeBucket": {
+      "Type": "String",
+      "AllowedPattern": "personal-dev-agent-artifacts-runtimepackages-[a-z0-9]+"
+    },
+    "CodeKey": {
+      "Type": "String",
+      "AllowedPattern": "runtime/[a-f0-9]{64}\\.zip"
+    },
+    "CodeVersion": {
+      "Type": "String"
+    },
+    "CodeSha256": {
+      "Type": "String",
+      "AllowedPattern": "[A-Za-z0-9+/]{43}="
+    }
+  },
+  "Conditions": {
+    "AgentEnvironment": {
+      "Fn::And": [
+        {
+          "Fn::Equals": [
+            {
+              "Ref": "AWS::AccountId"
+            },
+            "145305170734"
+          ]
+        },
+        {
+          "Fn::Equals": [
+            {
+              "Ref": "AWS::Region"
+            },
+            "ap-southeast-2"
+          ]
+        }
+      ]
+    }
+  },
+  "Resources": {
+    "ReaderLogs": {
+      "Type": "AWS::Logs::LogGroup",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "LogGroupName": "/aws/lambda/personal-dev-agent-github-reader",
+        "RetentionInDays": 7
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Metadata/errors only; never log repository content, tokens or signing material.",
+          "must": [
+            "Agent account and Sydney only",
+            "Mock default; explicit funded text stage only",
+            "No signing keys, generated-code execution or repository publication"
+          ],
+          "mutable": "review-required"
+        }
+      },
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain"
+    },
+    "Reader": {
+      "Type": "AWS::Lambda::Function",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "FunctionName": "personal-dev-agent-github-reader",
+        "Runtime": "python3.14",
+        "Handler": "personal_dev_agent.live.hosted_runtime.github_reader_handler",
+        "Role": "arn:aws:iam::145305170734:role/personal-dev-agent/personal-dev-agent-github-read-broker",
+        "Timeout": 120,
+        "MemorySize": 256,
+        "ReservedConcurrentExecutions": 1,
+        "Code": {
+          "S3Bucket": {
+            "Ref": "CodeBucket"
+          },
+          "S3Key": {
+            "Ref": "CodeKey"
+          },
+          "S3ObjectVersion": {
+            "Ref": "CodeVersion"
+          }
+        }
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Private reference-only reader. Existing broker verifies key identity and mints/revokes sandbox read token.",
+          "must": [
+            "Agent account and Sydney only",
+            "Mock default; explicit funded text stage only",
+            "No signing keys, generated-code execution or repository publication"
+          ],
+          "mutable": "review-required"
+        }
+      }
+    },
+    "ReaderVersion": {
+      "Type": "AWS::Lambda::Version",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "FunctionName": {
+          "Ref": "Reader"
+        },
+        "CodeSha256": {
+          "Ref": "CodeSha256"
+        }
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Model stage invokes only the reviewed published version.",
+          "must": [
+            "Agent account and Sydney only",
+            "Mock default; explicit funded text stage only",
+            "No signing keys, generated-code execution or repository publication"
+          ],
+          "mutable": "review-required"
+        }
+      }
+    }
+  },
+  "Outputs": {
+    "ReaderVersionArn": {
+      "Condition": "AgentEnvironment",
+      "Value": {
+        "Ref": "ReaderVersion"
+      }
+    }
+  }
+}

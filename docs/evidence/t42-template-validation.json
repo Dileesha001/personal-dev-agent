@@ -1,0 +1,26 @@
+{
+  "task": "T42",
+  "templates": {
+    "connectors": {
+      "cfn_lint_exit": 0,
+      "guard_exit": 0
+    },
+    "reader": {
+      "cfn_lint_exit": 0,
+      "guard_exit": 0
+    },
+    "model": {
+      "cfn_lint_exit": 0,
+      "guard_exit": 0
+    },
+    "controller": {
+      "cfn_lint_exit": 0,
+      "guard_exit": 0
+    },
+    "application": {
+      "cfn_lint_exit": 0,
+      "guard_exit": 0
+    }
+  },
+  "all_passed": true
+}

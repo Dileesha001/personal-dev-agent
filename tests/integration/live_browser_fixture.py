@@ -1,6 +1,7 @@
 """Disposable loopback UI fixture; simulated provider, no AWS or real funding."""
 import copy
 import json
+import os
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 import tempfile
@@ -46,6 +47,14 @@ def main():
         service = AgentService(Settings(workspace=Path(directory)))
         auth = OwnerAuth('browser-live-fixture-secret-' * 3)
         live = HostedModelJobs(ledger, owner=auth.owner_id, admitted=lambda: True, model=model)
+        if os.environ.get('AGENT_TEST_GITHUB') == '1':
+            from tests.test_hosted_github import API, broker
+            from personal_dev_agent.github.hosted_reads import inspect_context
+            def read(job_id, cancellation):
+                selected = json.loads(live._read(job_id)['document']['github_json'])
+                value, _ = broker(API())
+                return inspect_context(selected, value)
+            live.github_read = read
         def send(reference):
             threading.Thread(target=live.run, args=(reference,), daemon=True).start()
         live.send = send

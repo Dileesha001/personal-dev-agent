@@ -1,0 +1,107 @@
+{
+  "task": "T42",
+  "recorded_at": "2026-11-04T21:04:40.917133+00:00",
+  "status": "in_progress_pending_live_deployment_and_browser_acceptance",
+  "deployment_approved": true,
+  "t42_live_resources_changed": false,
+  "t42_real_model_calls": 0,
+  "live_admission_last_verified_enabled": false,
+  "last_verified_active_job": "",
+  "remaining": [
+    "Refresh AWS setup session through the approved login flow",
+    "Apply reviewed deployment, publish frontend and verify exact resources/permissions",
+    "Run approved bounded real service/browser acceptance",
+    "Disable live admission and record final evidence before checking off T42"
+  ],
+  "tests": {
+    "main-tests": {
+      "tests_run": 423,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "expected_failures": 0,
+      "unexpected_successes": 0,
+      "successful": true,
+      "duration_seconds": 177.936
+    },
+    "github-tests": {
+      "tests_run": 75,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "expected_failures": 0,
+      "unexpected_successes": 0,
+      "successful": true,
+      "duration_seconds": 26.106
+    },
+    "browser-fixture": {
+      "browser": "Chrome headless",
+      "simulated_provider": true,
+      "real_aws_calls": 0,
+      "explicit_submission_only": true,
+      "saved_result": true,
+      "reload_does_not_repeat_model": true,
+      "untrusted_result_rendered_as_text": true,
+      "github_context": true
+    },
+    "template-validation": {
+      "task": "T42",
+      "templates": {
+        "connectors": {
+          "cfn_lint_exit": 0,
+          "guard_exit": 0
+        },
+        "reader": {
+          "cfn_lint_exit": 0,
+          "guard_exit": 0
+        },
+        "model": {
+          "cfn_lint_exit": 0,
+          "guard_exit": 0
+        },
+        "controller": {
+          "cfn_lint_exit": 0,
+          "guard_exit": 0
+        },
+        "application": {
+          "cfn_lint_exit": 0,
+          "guard_exit": 0
+        }
+      },
+      "all_passed": true
+    }
+  },
+  "final_focused_tests": {
+    "tests_run": 54,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "credential_pattern_scan_findings": 0,
+  "source_sha256": {
+    "deployment/deploy_hosted_github.py": "bde0b75fbdca8a4ea7d5e5eee40cb02528e6c59f74b1a4c44c4d5336cc37be7c",
+    "deployment/hosted_github.py": "457c14c94c46ee12a19b1d80bb16b7f67a4169fe902f411a8ba15184fab4e2d0",
+    "deployment/manage_hosted_github.py": "f1fecc8b5865f8d7f39d1585ad3e86c759eb3678355c371f6e48b0ea7965dfc6",
+    "deployment/package_hosted_github.py": "cf35d92c68e46adbbf76d1d2fbe711c34aa5815ae3677d2fe8f8c4d8e0dc9680",
+    "deployment/package_live.py": "ea6c741c674ead8c669683538cc17a356cbc762fb4133e4e5d34651dd1b93538",
+    "deployment/publish_live_frontend.py": "79ba623543a37b8aa7a6d4a3f0ad6a5cd40b8a8ac07bac639bf3a9c1e2edb02c",
+    "deployment/t42-application.json": "692b078703fad60810e5238906fff50f761b80278118c5cfc240cf60649895b0",
+    "deployment/t42-connectors.json": "9fdecebef1a4d679579f861e32015763a6b1c21e5918d98a1adb8789a64e2446",
+    "deployment/t42-controller.json": "eba218f9ca822280a785953610ebfec596d80efbdbd51cc424f9089b7c94f5b2",
+    "deployment/t42-model.json": "ff21a6a5f1f0a141417d84af00a9c1247c2dbe5731a84f764a188fa8763c039e",
+    "deployment/t42-reader.json": "d0761b69aa3db547510f932690f68fe0ebc370743ae9f1bafe6247ea6a768d24",
+    "deployment/verify_hosted_github.py": "0cb62910768b21e11f3a0292667bf626f9483e4345a842c0bd452343539d0a1f",
+    "personal_dev_agent/github/hosted_reads.py": "4839370f5a6820f33979ebbb3d70dc020b817ec6b00f729aebbae35cfc6e200f",
+    "personal_dev_agent/live/cloud_usage.py": "692aa93661bbf048140190251a6a2a970a0cfbb8a2e197e04d1e92440b2dd2f9",
+    "personal_dev_agent/live/hosted_jobs.py": "df495f7b4cd984c53cc7c5177178529b042ce0402dc6c3e0bd4c1a9d8fc0e86c",
+    "personal_dev_agent/live/hosted_runtime.py": "f44644eb6d2a4373eb7b2fc57a4296e9ae6a2f1a066527d476beb9c74b737d17",
+    "personal_dev_agent/web/api.py": "272d832e954dd244430eb045f84422586211eedcbe9f061229c1969fcbe520bb",
+    "personal_dev_agent/web/index.html": "c5998d02645a6809d2f8c83b03b0a0079d8820dd7c650ad0442ca4b9de5d5263",
+    "personal_dev_agent/web/live-chat.js": "6f5cafb1e977d18c1c188ad563363bbae903832648edca4b353d896095a4b602",
+    "personal_dev_agent/web/style.css": "95505c96dd0515b2d51a2610cf1d8bf6db1ef7c69d234f69deac8ad6cc0c17fe",
+    "tests/integration/live_browser_fixture.py": "e0697a6c15552e4428afec7e459aa1221611349b29a6af1e6d2347b539839c8f",
+    "tests/integration/live_chat.mjs": "de966e2d0999656675e9000caba2e4bd4169627d0356c02252b6e12186892ef1",
+    "tests/test_hosted_github.py": "1254fac78100aee81d42573738164486f20b104fb1a3545e140b511935e65dec"
+  },
+  "review_sha256": "15f0109d089bf1d8c90929de73b4ec7554dfa449ceb0f45b65b6a4201176b29f"
+}

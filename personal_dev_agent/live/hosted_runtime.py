@@ -42,8 +42,57 @@ def model_jobs(*, send=None, owner=None):
         if not valid_generation(item.get('generation')):
             raise LimitError('live_disabled')
         return str(int(item['generation']))
+    def github_read(job_id, cancellation):
+        from botocore.config import Config
+        from personal_dev_agent.github.auth import GitHubError
+        function = config.get('github_reader_version_arn', '')
+        if not re.fullmatch(r'arn:aws:lambda:ap-southeast-2:145305170734:function:personal-dev-agent-github-reader:[1-9][0-9]*', function):
+            raise GitHubError('github_hosted_reader_unavailable')
+        if cancellation.is_set():
+            raise GitHubError('github_read_cancelled')
+        client = session.client('lambda', endpoint_url='https://lambda.ap-southeast-2.amazonaws.com',
+            config=Config(connect_timeout=2, read_timeout=125, retries={'total_max_attempts': 1},
+                          ignore_configured_endpoint_urls=True, proxies={}))
+        try:
+            response = client.invoke(FunctionName=function, InvocationType='RequestResponse',
+                                     Payload=json.dumps({'job_id': job_id}).encode())
+            with response['Payload'] as body:
+                raw = body.read(14001)
+            if response.get('FunctionError') or response['StatusCode'] != 200 or len(raw) > 14000:
+                raise GitHubError('github_hosted_read_failed')
+            return json.loads(raw)
+        except GitHubError:
+            raise
+        except Exception:
+            raise GitHubError('github_hosted_read_unavailable') from None
     return HostedModelJobs(CloudUsageLedger(records), owner=config['owner'],
-        admitted=lambda: admitted(operational), generation=generation, send=send)
+        admitted=lambda: admitted(operational), generation=generation, send=send, github_read=github_read)
+
+
+def github_reader_handler(event, context):
+    """Broker reads only a claimed job's immutable selection, never caller scope."""
+    from personal_dev_agent.github.auth import GitHubError
+    from personal_dev_agent.github.hosted import SecretBinding, runtime_secret, HostedTokenBroker
+    from personal_dev_agent.github.hosted_reads import BoundedAPI, inspect_context
+    try:
+        if type(event) is not dict or set(event) != {'job_id'}:
+            raise GitHubError('github_invalid_job_reference')
+        jobs = model_jobs()
+        job = jobs._read(event['job_id'])
+        if job['phase'] != 'claimed' or 'github_json' not in job['document']:
+            raise GitHubError('github_job_not_claimed')
+        def allowed():
+            try:
+                jobs.ledger.check(event['job_id'])
+                return jobs.admitted() is True and jobs.generation() == job['document']['operating_generation']
+            except LimitError:
+                return False
+        binding = SecretBinding(**configuration()['github_secret_binding'])
+        source = runtime_secret(binding, admitted=allowed)
+        return inspect_context(json.loads(job['document']['github_json']),
+                               HostedTokenBroker(source, api=BoundedAPI(allowed)))
+    except Exception:
+        raise RuntimeError('github_hosted_read_unavailable') from None
 
 
 def api_jobs(owner):

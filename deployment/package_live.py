@@ -20,7 +20,8 @@ def package(destination, configuration, dependencies=Path('.setup-temp/t41-sdk')
     if installed != PINS:
         raise ValueError('live_sdk_dependency_drift')
     if set(configuration) - {'account_id', 'region', 'owner', 'runtime_table', 'table', 'queue_url',
-                             'queue_arn', 'model_version_arn', 'coordinator_version_arn'}:
+                             'queue_arn', 'model_version_arn', 'coordinator_version_arn',
+                             'github_reader_version_arn', 'github_secret_binding'}:
         raise ValueError('unexpected_live_configuration')
     root = Path(__file__).resolve().parents[1]
     entries = {}

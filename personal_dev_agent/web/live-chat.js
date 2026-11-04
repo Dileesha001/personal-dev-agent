@@ -27,6 +27,8 @@
     if (item('live-status').textContent !== status) item('live-status').textContent = status;
     item('live-cancel').hidden = !value.cancellable;
     item('live-send').disabled = busy || running;
+    item('live-evidence-panel').hidden = !value.snapshot.github;
+    item('live-evidence').textContent = value.snapshot.github ? JSON.stringify(value.snapshot.github, null, 2) : '';
     const signature = JSON.stringify(value.snapshot.messages);
     if (signature !== renderedMessages) {
       renderedMessages = signature;
@@ -66,12 +68,24 @@
     persist();
     item('live-status').textContent = 'Saving the funded live request…';
     try {
+      const payload = {message: item('live-message').value, request_id: request};
+      if (item('live-github').checked) {
+        payload.github = {repository: 'Dileesha001/personal-dev-agent-sandbox',
+          revision: item('live-revision').value, path: item('live-path').value};
+        if (item('live-issue').value) payload.github.issue = Number(item('live-issue').value);
+        if (item('live-pr').value) payload.github.pull_request = Number(item('live-pr').value);
+      }
       render(await api('/api/live/jobs', {method: 'POST', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({message: item('live-message').value, request_id: request})}));
+        body: JSON.stringify(payload)}));
     } catch (error) { item('live-status').textContent = error.message; }
     finally { busy = false; item('live-send').disabled = running; }
   });
   item('live-refresh').addEventListener('click', () => void refresh());
+  item('live-github').addEventListener('change', () => {
+    for (const id of ['live-revision', 'live-path', 'live-issue', 'live-pr']) item(id).disabled = !item('live-github').checked;
+    item('live-revision').required = item('live-github').checked;
+    item('live-path').required = item('live-github').checked;
+  });
   item('live-cancel').addEventListener('click', async () => {
     if (!job) return;
     try { render(await api(`/api/live/jobs/${job}/cancel`, {method: 'POST'})); }

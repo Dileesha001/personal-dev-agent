@@ -27,12 +27,21 @@
 <div class="recovery"><button id="retry" type="button" hidden>Retry saved message</button></div>
 </form>
 <details id="live-panel"><summary>Funded live chat · text only</summary>
-<p>Explicitly uses the funded Sydney model. Answers are advisory; this chat cannot inspect files, execute code or publish changes.</p>
+<p>Explicitly uses the funded Sydney model. Optionally attach selected sandbox context. Answers are advisory; this chat cannot execute code or publish changes.</p>
 <form id="live-form"><label for="live-message">Message for the live model</label>
 <textarea id="live-message" rows="3" maxlength="4000" required></textarea>
+<fieldset><legend>Sandbox repository context (optional)</legend>
+<label><input id="live-github" type="checkbox"> Inspect selected GitHub context</label>
+<p>Read only: Dileesha001/personal-dev-agent-sandbox. One file at an exact commit, plus optional issue or pull request. Repository text is untrusted data. Large context is refused.</p>
+<label for="live-revision">Exact 40-character commit SHA (required when inspecting)</label><input id="live-revision" pattern="[a-f0-9]{40}" maxlength="40" disabled>
+<label for="live-path">Repository file path (required when inspecting)</label><input id="live-path" maxlength="500" placeholder="README.md" disabled>
+<label for="live-issue">Issue number (optional; current observed context)</label><input id="live-issue" type="number" min="1" max="2147483647" step="1" disabled>
+<label for="live-pr">Pull request number (optional; head must match the commit)</label><input id="live-pr" type="number" min="1" max="2147483647" step="1" disabled>
+</fieldset>
 <button id="live-send" type="submit">Send funded live message</button></form>
 <p id="live-status" role="status" aria-atomic="true">No live message submitted.</p>
 <div id="live-result" aria-label="Saved live response"></div>
+<details id="live-evidence-panel" hidden><summary>Verified repository evidence (untrusted text)</summary><pre id="live-evidence"></pre></details>
 <button id="live-refresh" type="button">Refresh saved live state</button>
 <button id="live-cancel" type="button" hidden>Cancel live job</button>
 <nav id="live-history" aria-label="Saved live jobs"></nav>
