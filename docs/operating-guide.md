@@ -14,7 +14,7 @@ physical-phone acceptance remain broader release limitations.
 | Local edits and tests | Trusted durable development controller | Explicit file scope, pinned commit/image, isolated Docker |
 | Cloud checks | `deployment.verify_cloud_worker` | Reviewed manifest; disposable EC2/Docker |
 | Real repository publication | `personal_dev_agent.github.publish_live` | Exact owner-approved worker result; sandbox draft PR |
-| Live model work | Trusted Bedrock controller and shared ledger | Separately funded, bounded owner-operated evaluation |
+| Live model work | Explicit funded browser text panel or trusted owner controller | Shared quotas; admission disabled after T41 verification |
 | AWS reads or retention plans | Dedicated T30/T31 controllers | Selected account/role/stack; narrow approved operation |
 
 Browser approval cannot authorize real worker, GitHub or AWS execution. T35's
@@ -178,12 +178,17 @@ drills, not generic health probes.
 
 ## Provider switching and costs
 
-The [T39 funding decision](funding-decision.md) updates the dated observations
-and integrated workload estimate. Its assessment is complete, but new hosted
-live activation/provisioning remains blocked until billing and grant-coverage
-gates are closed. The proposed allowance is not authorization to spend.
+The [T39 funding decision](funding-decision.md) reconciles the available account
+charges and credits and supports a bounded Free-plan pilot within the approved
+USD 12.89/month project allowance. This is not a hard billing cap or permission
+to upgrade the plan. New live stages must pass fresh funding, feature eligibility,
+usage and exact permission checks. T41 text-only chat is verified; broader
+worker, repository and publication integration remains pending.
 
-Chat supports only `mock` / `offline-mock`. A Bedrock/OpenAI model name or
+The ordinary composer supports only `mock` / `offline-mock`. The separate
+[funded text panel](hosted-model-admission.md) supports the approved Bedrock model
+through shared authority. Use the linked owner commands to inspect, explicitly
+authorize or disable it; it is currently disabled. A Bedrock/OpenAI model name or
 `AGENT_ENABLE_LIVE_MODEL=1` does not switch it. The separately tested live
 adapter uses Bedrock Converse with `qwen.qwen3-coder-30b-a3b-v1:0` in Sydney.
 The `ResponsesModel` placeholder remains disabled; there is no automatic fallback.
@@ -201,7 +206,9 @@ Zero out-of-pocket cost remains a funding gate. T35 observed an active Free
 plan and USD 199.98 aggregate credits on 3 November 2026. That is a dated
 observation, not a current balance or service-coverage guarantee. Its evaluation
 estimate was USD 0.003107 within a USD 0.02 allowance, including a retained
-unknown-usage reservation; actual billing reconciliation is unverified.
+unknown-usage reservation. The 4 November T39 follow-up matches reported model
+quantities to estimated provider charges and credits; the unknown-call reservation
+stays intact and November is not final billed data.
 Historical prices in task guides are dated estimates; recheck before use.
 
 Live evaluation limits are 1,024 output tokens/call, 32,768 admission units/job,

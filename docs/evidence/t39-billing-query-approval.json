@@ -1,0 +1,12 @@
+{
+  "task": "T39",
+  "source": "Owner conversation on 4 November 2026",
+  "owner_statement": "Approve up to USD 0.04 for these billing queries",
+  "max_requests": 4,
+  "max_query_fee_usd": "0.04",
+  "account_id": "145305170734",
+  "scope": "Account-scoped read-only Cost Explorer queries for October/November charges and credits",
+  "enrollment_authorized": false,
+  "account_plan_upgrade_authorized": false,
+  "permission_changes_authorized": false
+}

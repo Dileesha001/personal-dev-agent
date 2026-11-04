@@ -15,21 +15,26 @@ permissions, deployment, costs, recovery and shutdown. The
 | Verification | 465 strict offline tests, seven hosted conversations backed up/restored, fresh revocation and Docker recovery checks, real rollback and disposable-stack/retained-table removal |
 | Documentation | Owner operating guide, aligned README and explicit recovery, retirement and release limits |
 
-Browser/CLI chat and the hosted consumer still use **offline mock replies**.
-Live models, workers and publication use separate trusted owner interfaces.
-The completed T35 acceptance workflow does not connect them automatically to chat.
+The ordinary browser/CLI composer and original hosted consumer use **offline mock replies**.
+T41 adds explicit funded hosted text chat through separate bounded model stages;
+admission is disabled after verification. Repository, worker and publication
+integration with hosted chat remains pending.
 
 ## Remaining product release work
 
 The actionable follow-on checklist is [T38–T51: remaining release tasks](remaining-release-tasks.md),
 with dependencies and acceptance criteria. T38's
 [integrated workflow design](integrated-hosted-workflow.md) is complete;
-T39's [cost/funding assessment](funding-decision.md) is complete with the funding
-gate for new hosted live execution **blocked**, pending actual billing and
-grant-coverage evidence. The owner approved USD 12.89/month for continued work.
+T39's [cost/funding assessment](funding-decision.md) is complete: available
+account charges are reconciled with credit offsets and a bounded Free-plan pilot
+is supported within the approved USD 12.89/month allowance. Final/current-month
+billing remains estimated; no Paid-plan operation is authorized.
 T40's [scoped hosted credentials](hosted-credentials.md) are complete with real
-role/token revocation and secret-denial evidence. T41 through T51 remain open.
-Hosted live execution is still disabled.
+role/token revocation and secret-denial evidence. T41's
+[persisted hosted text chat](hosted-model-admission.md) is complete with a real
+owner-assisted browser job and shared DynamoDB authority checks. The deployment
+now has eight project stacks. Admission is disabled after verification;
+T42 through T51 remain open.
 
 1. Integrate live models, workers and exact publication review into authenticated
    hosted jobs while preserving accounting, scope and non-replay boundaries.

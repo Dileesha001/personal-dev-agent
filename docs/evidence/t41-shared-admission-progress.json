@@ -1,0 +1,18 @@
+{
+  "task": "T41",
+  "status": "in_progress",
+  "scope": "Shared admission foundation only; no browser integration or live acceptance claimed",
+  "tests_run": 20,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "successful": true,
+  "aws_mutations": false,
+  "live_model_calls": 0,
+  "committed": false,
+  "pushed": false,
+  "source_sha256": {
+    "personal_dev_agent/live/cloud_usage.py": "b6c99ce8cc3a9bc6e1354e0437fa753db659d7e795861ee59840563466cfbf23",
+    "tests/test_cloud_usage.py": "6f565c264fd142ec0925a66c54df8145a58b1edb531fb666c6062724b1fc6509"
+  }
+}

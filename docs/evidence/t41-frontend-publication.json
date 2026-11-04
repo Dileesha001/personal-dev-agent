@@ -1,0 +1,25 @@
+{
+  "task": "T41",
+  "intent_at": "2026-11-04T19:55:22.037009+00:00",
+  "origin": "https://d342p3wbtny2ux.cloudfront.net",
+  "bucket": "personal-dev-agent-login-assets-impgz1oma0lc",
+  "distribution": "E13VGT66I9A1J1",
+  "assets_sha256": {
+    "index.html": "073e1e3c41d58cc3762ef0e4a42174896f29ffc29c0697dbdfaa7a6dd0d3feae",
+    "app.js": "4fc67b49b8efabb04fcae2845f3b2d5af7014c6d0562a05004545f45c5a4f7d5",
+    "style.css": "f67cd1847c0a65f9cd55c06cc2d6784020768cc70f131a4b72849873b617fb2f",
+    "hosted-auth.js": "897a0b966663e155433e66e59e1d5ea636fe3b8777ed2d6263fa2235b73eca5e",
+    "live-chat.js": "6dec6c7f79ee082934af1c99bd8365374e6e2bb5b8b1e32c48d5e367ec1d8ad6",
+    "auth-config.json": "448d888c4f04b69d8a18bdb03773552b7497af2c122cea18bcfbd81154ea083c"
+  },
+  "uploaded_versions": {
+    "index.html": "ZrBnZPzsBjDb4LcKSGYASA8dascKX8ic",
+    "app.js": "IV96SFpiWgcXCEsoDvspYC6ZQffrWqF0",
+    "style.css": "ayghY.TDwSYB8c97I0zh061BNKozSEhX",
+    "hosted-auth.js": "kMTqdZhPBCCLE8AJk7RfBeI5tcUjmYC_",
+    "live-chat.js": "1ks.fuiVRprmAd3B_A_pAYvguPLr3.3L",
+    "auth-config.json": ".CIoBC9thnITZm4twTJgnPE_tCtmLvfI"
+  },
+  "invalidation_id": "I2NQF4BTMAU42E2OPKW10CLI5K",
+  "invalidation_complete": true
+}

@@ -1,0 +1,14 @@
+{
+  "/": {
+    "status": 200,
+    "sha256": "073e1e3c41d58cc3762ef0e4a42174896f29ffc29c0697dbdfaa7a6dd0d3feae",
+    "funded_panel_present": true
+  },
+  "/live-chat.js": {
+    "status": 200,
+    "sha256": "6dec6c7f79ee082934af1c99bd8365374e6e2bb5b8b1e32c48d5e367ec1d8ad6"
+  },
+  "/api/live/jobs": {
+    "status": 401
+  }
+}

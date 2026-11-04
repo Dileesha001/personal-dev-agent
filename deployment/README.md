@@ -2,7 +2,8 @@
 
 The deployed T28 templates are `application.json`, `cloud_worker.json`,
 `artifacts.json` and `alerts.json`; T32 adds `operations.json`. They run only in
-the verified agent account in Sydney. The hosted app is offline mock, while the
+the verified agent account in Sydney. The ordinary composer uses offline mock;
+T41 adds separately admitted funded text chat. The
 explicit owner worker controller runs bounded isolated checks on disposable EC2.
 Start with the [owner operating guide](../docs/operating-guide.md) and
 [verified recovery procedures](../docs/recovery-and-teardown.md).
@@ -57,3 +58,15 @@ before creation, verifies revocation/denials and removes the function. No owner
 AssumeRole trust is added. See the [credential guide](../docs/hosted-credentials.md)
 for prerequisite wheel staging, uncertain creation recovery and retained-secret
 retirement. This does not enable integrated hosted execution.
+
+## T41 hosted model stages
+
+`live-model.json`, `live-controller.json` and `live-application.json` are generated
+by `live_model.py`. The first two add 23 resources; the last updates the existing
+login stack. T40 connector credentials plus these stages bring the project to
+eight deployed stacks. Published model version 1 and controller version 2 were
+verified. Runtime archives and static frontend assets have separate version/hash
+receipts. See [T41 operations and evidence](../docs/hosted-model-admission.md).
+Live admission is disabled after acceptance; retained authority and charges
+survive disable and conversation restore. Do not blindly redeploy or delete
+retained authority to recover an uncertain invocation.

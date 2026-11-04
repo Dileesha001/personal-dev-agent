@@ -1,0 +1,32 @@
+{
+  "task": "T41",
+  "templates": {
+    "model": {
+      "cfn_lint_exit": 0,
+      "guard_exit": 0
+    },
+    "controller": {
+      "cfn_lint_exit": 0,
+      "guard_exit": 0
+    },
+    "application": {
+      "cfn_lint_exit": 0,
+      "guard_exit": 0
+    }
+  },
+  "negative_controls": {
+    "missing_boundary": {
+      "rejected": true,
+      "exit": 19
+    },
+    "enabled_ttl": {
+      "rejected": true,
+      "exit": 19
+    },
+    "excessive_timeout": {
+      "rejected": true,
+      "exit": 19
+    }
+  },
+  "all_passed": true
+}

@@ -1,0 +1,18 @@
+{
+  "task": "T41",
+  "observed_at": "2026-11-04T20:28:12.951475+00:00",
+  "source": "Real DynamoDB transactions with synthetic funding in runtime-inaccessible verification namespaces",
+  "model_calls": 0,
+  "live_authority_modified": false,
+  "checks": {
+    "four_controllers_one_active_slot": true,
+    "restarted_dispatch_denied": true,
+    "uncertain_call_holds_slot_after_expiry": true,
+    "disable_preserves_slot_and_charges": true,
+    "cancel_before_dispatch_denied": true,
+    "undispatched_cancel_releases_slot_without_refunding": true
+  },
+  "synthetic_records_removed": 8,
+  "verification_namespaces_empty": true,
+  "all_passed": true
+}

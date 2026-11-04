@@ -1,0 +1,29 @@
+{
+  "task": "T39",
+  "status": "completed_for_bounded_free_plan_pilot",
+  "funding_gate": "GO_BOUNDED_FREE_PLAN_PILOT",
+  "source_sha256": {
+    "deployment/reconcile_funding.py": "da6b2f3bbcd1978c54a3ec99cbc4bed6203758d9fa5d97d4de8bebb83b3e162b",
+    "tests/test_funding_reconciliation.py": "15098afb7ca965d02db7a8bf1b5b0b73f90dccb04d3c887c3828793d0feff116",
+    "docs/evidence/t39-funding-closure.json": "2dacb476c1ca56e05b1c74baad8d16ceb7536503e93e0ff974d58e860b2feb51",
+    "docs/evidence/t39-billing-query-approval.json": "00e5318158d9c4500982bd3e26a8962b00509fd90dc3646e77f529423029054a",
+    "docs/evidence/t39-cost-explorer.json": "9fadc48312d060ac1d250eded60bc4595236c41a862ca4678360ba7ac8abb744",
+    "docs/evidence/t39-followup-observations.json": "c241f65323af684c80f0ec948145fc2ff71d63f950745f8d3b39a1bc8417f65f",
+    "README.md": "89bfe905ea655346aa7027f4cb3ff0df8b549944fd283edf8c2dfa6e43309ffa",
+    "docs/development-roadmap.md": "ddaf551a765ae157f70ae67a2a041de92233ce821e24e384c1770f8f5b554bc9",
+    "docs/remaining-release-tasks.md": "96f0e634fd963c2f17b79ee1a8b2bd6b788b41a5d927b269e5b785657c6ced7b",
+    "docs/operating-guide.md": "fa72d1256045710f969741e219313974319a72cf30800784c46d4b69072a862b",
+    "docs/hosted-credentials.md": "d7e5c74dd93174069a4a1ee4c34cac19bbb06838e27fc4274cefa591e0720c8a",
+    "docs/hosted-model-admission.md": "6e1046366821c4ea2506d8c3f4057c8991a83e3014db10ce1aff9b7ece9ef17c",
+    "docs/funding-decision.md": "bcb651951554dc27c25aa97d0b6b6c201d8e985e9771f983528a3806504f83d4"
+  },
+  "tests_run": 5,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "local_documentation_links_verified": 120,
+  "credential_scan": "passed",
+  "application_or_infrastructure_changes": false,
+  "committed": false,
+  "pushed": false
+}

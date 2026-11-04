@@ -1,0 +1,781 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "T41 retained live authority, reference queue and isolated text-only model stage; no automatic admission.",
+  "Metadata": {
+    "AWSToolsMetrics": {
+      "AWSAgentToolkit": "aws-cloudformation@3"
+    }
+  },
+  "Parameters": {
+    "CodeBucket": {
+      "Type": "String",
+      "AllowedPattern": "personal-dev-agent-artifacts-runtimepackages-[a-z0-9]+"
+    },
+    "CodeKey": {
+      "Type": "String",
+      "AllowedPattern": "runtime/[a-f0-9]{64}\\.zip"
+    },
+    "CodeVersion": {
+      "Type": "String"
+    },
+    "CodeSha256": {
+      "Type": "String",
+      "AllowedPattern": "[A-Za-z0-9+/]{43}="
+    },
+    "RuntimeTable": {
+      "Type": "String",
+      "AllowedPattern": "personal-dev-agent-login-State-[A-Za-z0-9]+"
+    }
+  },
+  "Conditions": {
+    "AgentEnvironment": {
+      "Fn::And": [
+        {
+          "Fn::Equals": [
+            {
+              "Ref": "AWS::AccountId"
+            },
+            "145305170734"
+          ]
+        },
+        {
+          "Fn::Equals": [
+            {
+              "Ref": "AWS::Region"
+            },
+            "ap-southeast-2"
+          ]
+        }
+      ]
+    }
+  },
+  "Resources": {
+    "Authority": {
+      "Type": "AWS::DynamoDB::Table",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "TableName": "personal-dev-agent-live-control",
+        "BillingMode": "PAY_PER_REQUEST",
+        "AttributeDefinitions": [
+          {
+            "AttributeName": "pk",
+            "AttributeType": "S"
+          },
+          {
+            "AttributeName": "sk",
+            "AttributeType": "S"
+          }
+        ],
+        "KeySchema": [
+          {
+            "AttributeName": "pk",
+            "KeyType": "HASH"
+          },
+          {
+            "AttributeName": "sk",
+            "KeyType": "RANGE"
+          }
+        ],
+        "SSESpecification": {
+          "SSEEnabled": true
+        },
+        "StreamSpecification": {
+          "StreamViewType": "NEW_IMAGE"
+        }
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Never restore quotas or permits from conversation backups; stream filters deliver outbox references only; no TTL.",
+          "must": [
+            "Agent account and Sydney only",
+            "Mock default; explicit funded text stage only",
+            "No signing keys, generated-code execution or repository publication"
+          ],
+          "mutable": "review-required"
+        }
+      },
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain"
+    },
+    "Failed": {
+      "Type": "AWS::SQS::Queue",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "SqsManagedSseEnabled": true,
+        "MessageRetentionPeriod": 1209600
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Retain failed references; delivery alone grants no inference authority.",
+          "must": [
+            "Agent account and Sydney only",
+            "Mock default; explicit funded text stage only",
+            "No signing keys, generated-code execution or repository publication"
+          ],
+          "mutable": "review-required"
+        }
+      },
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain"
+    },
+    "Jobs": {
+      "Type": "AWS::SQS::Queue",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "QueueName": "personal-dev-agent-live-jobs",
+        "SqsManagedSseEnabled": true,
+        "VisibilityTimeout": 180,
+        "MessageRetentionPeriod": 86400,
+        "RedrivePolicy": {
+          "deadLetterTargetArn": {
+            "Fn::GetAtt": [
+              "Failed",
+              "Arn"
+            ]
+          },
+          "maxReceiveCount": 2
+        }
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Reference-only model delivery; outbox remains in the authority table.",
+          "must": [
+            "Agent account and Sydney only",
+            "Mock default; explicit funded text stage only",
+            "No signing keys, generated-code execution or repository publication"
+          ],
+          "mutable": "review-required"
+        }
+      },
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain"
+    },
+    "ModelLogs": {
+      "Type": "AWS::Logs::LogGroup",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "LogGroupName": "/aws/lambda/personal-dev-agent-live-model",
+        "RetentionInDays": 7
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Runtime metadata only; never log prompts, results or credentials.",
+          "must": [
+            "Agent account and Sydney only",
+            "Mock default; explicit funded text stage only",
+            "No signing keys, generated-code execution or repository publication"
+          ],
+          "mutable": "review-required"
+        }
+      },
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain"
+    },
+    "ModelBoundary": {
+      "Type": "AWS::IAM::ManagedPolicy",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "PolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Action": [
+                "dynamodb:GetItem",
+                "dynamodb:PutItem"
+              ],
+              "Resource": "arn:aws:dynamodb:ap-southeast-2:145305170734:table/personal-dev-agent-live-control",
+              "Condition": {
+                "ForAllValues:StringEquals": {
+                  "dynamodb:LeadingKeys": [
+                    "live#v1"
+                  ]
+                },
+                "Null": {
+                  "dynamodb:LeadingKeys": "false"
+                }
+              }
+            },
+            {
+              "Effect": "Allow",
+              "Action": "dynamodb:GetItem",
+              "Resource": {
+                "Fn::Sub": "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${RuntimeTable}"
+              },
+              "Condition": {
+                "ForAllValues:StringEquals": {
+                  "dynamodb:LeadingKeys": [
+                    "control#runtime"
+                  ]
+                },
+                "Null": {
+                  "dynamodb:LeadingKeys": "false"
+                }
+              }
+            },
+            {
+              "Effect": "Allow",
+              "Action": "bedrock:InvokeModel",
+              "Resource": "arn:aws:bedrock:ap-southeast-2::foundation-model/qwen.qwen3-coder-30b-a3b-v1:0",
+              "Condition": {
+                "StringEquals": {
+                  "aws:RequestedRegion": "ap-southeast-2"
+                }
+              }
+            },
+            {
+              "Effect": "Allow",
+              "Action": "sts:GetCallerIdentity",
+              "Resource": "*"
+            },
+            {
+              "Effect": "Allow",
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
+              "Resource": {
+                "Fn::GetAtt": [
+                  "ModelLogs",
+                  "Arn"
+                ]
+              }
+            },
+            {
+              "Effect": "Deny",
+              "Action": [
+                "secretsmanager:*",
+                "iam:*",
+                "sts:AssumeRole"
+              ],
+              "Resource": "*"
+            }
+          ]
+        }
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Purpose ceiling matches identity policy; no role chaining or secret access.",
+          "must": [
+            "Agent account and Sydney only",
+            "Mock default; explicit funded text stage only",
+            "No signing keys, generated-code execution or repository publication"
+          ],
+          "mutable": "review-required"
+        }
+      }
+    },
+    "ModelRole": {
+      "Type": "AWS::IAM::Role",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "RoleName": "personal-dev-agent-live-model",
+        "Path": "/personal-dev-agent/",
+        "PermissionsBoundary": {
+          "Ref": "ModelBoundary"
+        },
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "ExactStage",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "dynamodb:GetItem",
+                    "dynamodb:PutItem"
+                  ],
+                  "Resource": "arn:aws:dynamodb:ap-southeast-2:145305170734:table/personal-dev-agent-live-control",
+                  "Condition": {
+                    "ForAllValues:StringEquals": {
+                      "dynamodb:LeadingKeys": [
+                        "live#v1"
+                      ]
+                    },
+                    "Null": {
+                      "dynamodb:LeadingKeys": "false"
+                    }
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "dynamodb:GetItem",
+                  "Resource": {
+                    "Fn::Sub": "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${RuntimeTable}"
+                  },
+                  "Condition": {
+                    "ForAllValues:StringEquals": {
+                      "dynamodb:LeadingKeys": [
+                        "control#runtime"
+                      ]
+                    },
+                    "Null": {
+                      "dynamodb:LeadingKeys": "false"
+                    }
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "bedrock:InvokeModel",
+                  "Resource": "arn:aws:bedrock:ap-southeast-2::foundation-model/qwen.qwen3-coder-30b-a3b-v1:0",
+                  "Condition": {
+                    "StringEquals": {
+                      "aws:RequestedRegion": "ap-southeast-2"
+                    }
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "sts:GetCallerIdentity",
+                  "Resource": "*"
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "logs:CreateLogStream",
+                    "logs:PutLogEvents"
+                  ],
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "ModelLogs",
+                      "Arn"
+                    ]
+                  }
+                },
+                {
+                  "Effect": "Deny",
+                  "Action": [
+                    "secretsmanager:*",
+                    "iam:*",
+                    "sts:AssumeRole"
+                  ],
+                  "Resource": "*"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Dedicated Lambda-only execution identity; generated code never obtains its credentials.",
+          "must": [
+            "Agent account and Sydney only",
+            "Mock default; explicit funded text stage only",
+            "No signing keys, generated-code execution or repository publication"
+          ],
+          "mutable": "review-required"
+        }
+      }
+    },
+    "Model": {
+      "Type": "AWS::Lambda::Function",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "FunctionName": "personal-dev-agent-live-model",
+        "Runtime": "python3.14",
+        "Handler": "personal_dev_agent.live.hosted_runtime.model_handler",
+        "Role": {
+          "Fn::GetAtt": [
+            "ModelRole",
+            "Arn"
+          ]
+        },
+        "Timeout": 90,
+        "MemorySize": 512,
+        "ReservedConcurrentExecutions": 1,
+        "Code": {
+          "S3Bucket": {
+            "Ref": "CodeBucket"
+          },
+          "S3Key": {
+            "Ref": "CodeKey"
+          },
+          "S3ObjectVersion": {
+            "Ref": "CodeVersion"
+          }
+        },
+        "Tags": [
+          {
+            "Key": "AgentStackId",
+            "Value": {
+              "Ref": "AWS::StackId"
+            }
+          }
+        ]
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Immutable versioned source/config, bounded runtime and one concurrent invocation.",
+          "must": [
+            "Agent account and Sydney only",
+            "Mock default; explicit funded text stage only",
+            "No signing keys, generated-code execution or repository publication"
+          ],
+          "mutable": "review-required"
+        }
+      }
+    },
+    "ModelVersion": {
+      "Type": "AWS::Lambda::Version",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "FunctionName": {
+          "Ref": "Model"
+        },
+        "CodeSha256": {
+          "Ref": "CodeSha256"
+        }
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Coordinator invokes the exact published model version.",
+          "must": [
+            "Agent account and Sydney only",
+            "Mock default; explicit funded text stage only",
+            "No signing keys, generated-code execution or repository publication"
+          ],
+          "mutable": "review-required"
+        }
+      }
+    },
+    "RelayLogs": {
+      "Type": "AWS::Logs::LogGroup",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "LogGroupName": "/aws/lambda/personal-dev-agent-live-relay",
+        "RetentionInDays": 7
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Reference-delivery metadata only; no prompt or response logging.",
+          "must": [
+            "Agent account and Sydney only",
+            "Mock default; explicit funded text stage only",
+            "No signing keys, generated-code execution or repository publication"
+          ],
+          "mutable": "review-required"
+        }
+      },
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain"
+    },
+    "RelayBoundary": {
+      "Type": "AWS::IAM::ManagedPolicy",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "PolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Action": [
+                "dynamodb:DescribeStream",
+                "dynamodb:GetShardIterator",
+                "dynamodb:GetRecords"
+              ],
+              "Resource": {
+                "Fn::GetAtt": [
+                  "Authority",
+                  "StreamArn"
+                ]
+              }
+            },
+            {
+              "Effect": "Allow",
+              "Action": "dynamodb:ListStreams",
+              "Resource": "*",
+              "Condition": {
+                "StringEquals": {
+                  "aws:RequestedRegion": "ap-southeast-2"
+                }
+              }
+            },
+            {
+              "Effect": "Allow",
+              "Action": "sqs:SendMessage",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "Jobs",
+                  "Arn"
+                ]
+              }
+            },
+            {
+              "Effect": "Allow",
+              "Action": "sts:GetCallerIdentity",
+              "Resource": "*"
+            },
+            {
+              "Effect": "Allow",
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
+              "Resource": {
+                "Fn::GetAtt": [
+                  "RelayLogs",
+                  "Arn"
+                ]
+              }
+            },
+            {
+              "Effect": "Deny",
+              "Action": [
+                "secretsmanager:*",
+                "iam:*",
+                "sts:AssumeRole"
+              ],
+              "Resource": "*"
+            }
+          ]
+        }
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Purpose ceiling matches identity policy; no role chaining or secret access.",
+          "must": [
+            "Agent account and Sydney only",
+            "Mock default; explicit funded text stage only",
+            "No signing keys, generated-code execution or repository publication"
+          ],
+          "mutable": "review-required"
+        }
+      }
+    },
+    "RelayRole": {
+      "Type": "AWS::IAM::Role",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "RoleName": "personal-dev-agent-live-relay",
+        "Path": "/personal-dev-agent/",
+        "PermissionsBoundary": {
+          "Ref": "RelayBoundary"
+        },
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "ExactStage",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "dynamodb:DescribeStream",
+                    "dynamodb:GetShardIterator",
+                    "dynamodb:GetRecords"
+                  ],
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "Authority",
+                      "StreamArn"
+                    ]
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "dynamodb:ListStreams",
+                  "Resource": "*",
+                  "Condition": {
+                    "StringEquals": {
+                      "aws:RequestedRegion": "ap-southeast-2"
+                    }
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "sqs:SendMessage",
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "Jobs",
+                      "Arn"
+                    ]
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "sts:GetCallerIdentity",
+                  "Resource": "*"
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "logs:CreateLogStream",
+                    "logs:PutLogEvents"
+                  ],
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "RelayLogs",
+                      "Arn"
+                    ]
+                  }
+                },
+                {
+                  "Effect": "Deny",
+                  "Action": [
+                    "secretsmanager:*",
+                    "iam:*",
+                    "sts:AssumeRole"
+                  ],
+                  "Resource": "*"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Dedicated Lambda-only execution identity; generated code never obtains its credentials.",
+          "must": [
+            "Agent account and Sydney only",
+            "Mock default; explicit funded text stage only",
+            "No signing keys, generated-code execution or repository publication"
+          ],
+          "mutable": "review-required"
+        }
+      }
+    },
+    "Relay": {
+      "Type": "AWS::Lambda::Function",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "FunctionName": "personal-dev-agent-live-relay",
+        "Runtime": "python3.14",
+        "Handler": "personal_dev_agent.live.hosted_runtime.relay_handler",
+        "Role": {
+          "Fn::GetAtt": [
+            "RelayRole",
+            "Arn"
+          ]
+        },
+        "Timeout": 30,
+        "MemorySize": 256,
+        "ReservedConcurrentExecutions": 1,
+        "Code": {
+          "S3Bucket": {
+            "Ref": "CodeBucket"
+          },
+          "S3Key": {
+            "Ref": "CodeKey"
+          },
+          "S3ObjectVersion": {
+            "Ref": "CodeVersion"
+          }
+        },
+        "Tags": [
+          {
+            "Key": "AgentStackId",
+            "Value": {
+              "Ref": "AWS::StackId"
+            }
+          }
+        ]
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Immutable versioned source/config, bounded runtime and one concurrent invocation.",
+          "must": [
+            "Agent account and Sydney only",
+            "Mock default; explicit funded text stage only",
+            "No signing keys, generated-code execution or repository publication"
+          ],
+          "mutable": "review-required"
+        }
+      }
+    },
+    "OutboxDelivery": {
+      "Type": "AWS::Lambda::EventSourceMapping",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "FunctionName": {
+          "Ref": "Relay"
+        },
+        "EventSourceArn": {
+          "Fn::GetAtt": [
+            "Authority",
+            "StreamArn"
+          ]
+        },
+        "StartingPosition": "TRIM_HORIZON",
+        "BatchSize": 1,
+        "MaximumRetryAttempts": 2,
+        "FunctionResponseTypes": [
+          "ReportBatchItemFailures"
+        ],
+        "FilterCriteria": {
+          "Filters": [
+            {
+              "Pattern": "{\"eventName\": [\"INSERT\"], \"dynamodb\": {\"NewImage\": {\"pk\": {\"S\": [\"live#v1\"]}, \"sk\": {\"S\": [{\"prefix\": \"outbox#\"}]}}}}"
+            }
+          ]
+        }
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Deliver only committed outbox INSERT records. Original outbox remains for read-only recovery and explicit repair.",
+          "must": [
+            "Agent account and Sydney only",
+            "Mock default; explicit funded text stage only",
+            "No signing keys, generated-code execution or repository publication"
+          ],
+          "mutable": "review-required"
+        }
+      }
+    }
+  },
+  "Outputs": {
+    "ModelVersionArn": {
+      "Condition": "AgentEnvironment",
+      "Value": {
+        "Ref": "ModelVersion"
+      }
+    },
+    "Table": {
+      "Condition": "AgentEnvironment",
+      "Value": {
+        "Ref": "Authority"
+      }
+    },
+    "QueueUrl": {
+      "Condition": "AgentEnvironment",
+      "Value": {
+        "Ref": "Jobs"
+      }
+    },
+    "QueueArn": {
+      "Condition": "AgentEnvironment",
+      "Value": {
+        "Fn::GetAtt": [
+          "Jobs",
+          "Arn"
+        ]
+      }
+    }
+  }
+}

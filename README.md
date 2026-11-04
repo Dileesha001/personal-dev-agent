@@ -19,7 +19,8 @@ disposable workers and explicit approval boundaries.
 > verified encrypted backup/restore of seven hosted conversations, revocation,
 > worker recovery, rollback and disposable-stack removal. All 465 strict offline
 > checks passed. [The operating guide](docs/operating-guide.md) covers daily use
-> and shutdown. Hosted chat remains offline mock; automatic hosted live execution,
+> and shutdown. T41 adds verified explicit funded text chat, currently disabled;
+> mock remains the default. Hosted worker/publication integration,
 > physical-device acceptance and other [release limits](docs/development-roadmap.md)
 > remain open. Production owner data and hosting remain intact.
 
@@ -150,13 +151,14 @@ live-service integration checks are separate from this offline job.
 
 ## Execution and cost boundaries
 
-- **Chat stays mock-only.** `MODEL_PROVIDER=mock` and `MODEL_NAME=offline-mock`
+- **Ordinary chat stays mock by default.** `MODEL_PROVIDER=mock` and `MODEL_NAME=offline-mock`
   are the supported browser/CLI settings. Configuration flags cannot enable
   live models, generated-code execution or repository writes.
 - **Real operations use explicit owner interfaces.** GitHub publication is
   restricted to reviewed plans and the selected sandbox repository. Worker
   dispatch is separate from automatic chat tools.
-- **Live model evaluation is separate.** A bounded Bedrock coding pilot was
+- **Funded text chat needs explicit admission.** The [T41 panel](docs/hosted-model-admission.md)
+  was verified with a real saved browser reply, then disabled. A separate bounded Bedrock coding pilot was
   evaluated; live execution was disabled afterward. See
   [usage controls and evaluation](docs/live-usage-and-evaluation.md).
 - **Funding admission is not a billing cap.** The agent uses the verified
@@ -208,15 +210,16 @@ uv.lock                Exact dependency versions and distribution hashes
 See the [remaining task checklist (T38–T51)](docs/remaining-release-tasks.md)
 for the implementation order and acceptance criteria.
 T38's [hosted workflow design](docs/integrated-hosted-workflow.md) is complete;
-T39's [funding assessment](docs/funding-decision.md) is complete with the new
-hosted live funding gate **blocked** pending billing/coverage evidence. The owner
-approved the USD 12.89 monthly project allowance. T40's [scoped hosted credentials](docs/hosted-credentials.md) are complete, with real
-revocation and denial checks; T41 through T51 remain open. Hosted live execution
-remains disabled.
+T39's [funding assessment](docs/funding-decision.md) now reconciles available
+account charges and credits, and supports a bounded **Free-plan pilot** within
+the owner-approved USD 12.89/month allowance. T40's [scoped hosted credentials](docs/hosted-credentials.md) are complete, with real
+revocation and denial checks. T41's [funded hosted text chat](docs/hosted-model-admission.md)
+is complete: a real owner-assisted browser job saved a model reply. Admission
+was disabled after verification; mock remains the default. T42 through T51 remain open.
 
 The original **T01–T37 checklist is complete** for its documented scopes.
-Automatic authenticated hosted model/worker/publication integration,
-physical-phone/Safari acceptance, billing reconciliation and a funded
+Hosted repository/worker/publication integration,
+physical-phone/Safari acceptance, final billing review and a funded
 post-credit hosting decision remain broader product release work. Current
 DPAPI backups also do not establish off-device disaster recovery.
 

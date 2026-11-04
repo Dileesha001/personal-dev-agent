@@ -43,7 +43,8 @@ def handle(event, *, service, jobs, origin, subject, issuer, client_id, gateway_
         response = error(401, "authentication_required", "Owner login required")
     else:
         router = Router(origin=origin, auth=GatewayOwner(owner), service=service,
-                        settings=service.settings, browser_jobs=jobs)
+                        settings=service.settings, browser_jobs=jobs,
+                        live_jobs=getattr(service, 'live_jobs', None))
         try:
             context = event["requestContext"]
             if event.get("version") != "2.0" or event.get("rawQueryString", ""):

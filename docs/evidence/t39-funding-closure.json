@@ -1,0 +1,94 @@
+{
+  "task": "T39",
+  "completed_at": "2026-11-04T14:10:39.663333+00:00",
+  "assessment_complete": true,
+  "funding_gate": "GO_BOUNDED_FREE_PLAN_PILOT",
+  "account_id": "145305170734",
+  "plan": {
+    "accountId": "145305170734",
+    "accountPlanType": "FREE",
+    "accountPlanStatus": "ACTIVE",
+    "accountPlanRemainingCredits": {
+      "amount": 199.97,
+      "unit": "USD"
+    },
+    "accountPlanExpirationDate": "2027-04-20 20:43:30.642000+00:00"
+  },
+  "plan_observed_at": "2026-11-04T14:06:05.228996+00:00",
+  "monthly_project_allowance_usd": "12.89",
+  "monthly_account_costs": [
+    {
+      "period": {
+        "Start": "2026-10-01",
+        "End": "2026-11-01"
+      },
+      "estimated": false,
+      "totals_by_record_type_usd": {
+        "Usage": "0.0155740424",
+        "Credit": "-0.0155740443",
+        "Tax": "0"
+      },
+      "net_raw_usd": "-1.9E-9",
+      "net_at_currency_precision_usd": "0.00"
+    },
+    {
+      "period": {
+        "Start": "2026-11-01",
+        "End": "2026-11-05"
+      },
+      "estimated": true,
+      "totals_by_record_type_usd": {
+        "Usage": "0.0128057575",
+        "Credit": "-0.0128057657",
+        "Tax": "0"
+      },
+      "net_raw_usd": "-8.2E-9",
+      "net_at_currency_precision_usd": "0.00"
+    }
+  ],
+  "billing_reconciled_scope": "Available account-scoped Cost Explorer data; November is estimated, not a final invoice or real-time reading",
+  "final_invoice_reconciled": false,
+  "individual_promotional_grant_terms_verified": false,
+  "coverage_basis": "Verified FREE/ACTIVE account plan, observed credit offsets and AWS Free-plan no-charge contract for permitted services; not assumed individual promotional-grant terms",
+  "bedrock_reported_tokens_matched": {
+    "input": "6087.000",
+    "output": "1009.000"
+  },
+  "bedrock_estimated_usage_charge_usd": "0.0015640035",
+  "bedrock_estimated_credit_offset_usd": "-0.0015640035",
+  "t35_reserved_or_measured_usd_preserved": "0.003107",
+  "t35_unknown_call_reservation_released": false,
+  "t35_unknown_usage_calls": 1,
+  "arithmetic_components_verified": 25,
+  "scenario_monthly_usd": "12.89",
+  "scenario_price_observation_date": "2026-11-03",
+  "unvalidated_overhead_reserve_usd": "5",
+  "cost_explorer_requests_attempted": 3,
+  "query_fee_reserved_usd": "0.03",
+  "query_fee_ceiling_usd": "0.04",
+  "query_fees_final_billed_amount_verified": false,
+  "fixed_shutdown_utc": "2027-04-13T20:43:30+00:00",
+  "effective_funding_stop_utc": "2027-04-13T20:43:30+00:00",
+  "dispatch_funding_max_age_seconds": 900,
+  "hard_aws_billing_cap": false,
+  "account_plan_upgrade_authorized": false,
+  "full_hosted_live_activation_authorized": false,
+  "runtime_or_infrastructure_changed": false,
+  "conditions": [
+    "Remain FREE/ACTIVE with fresh sufficient credit observations",
+    "Only services/features usable without upgrading the plan or changing organization controls",
+    "Stay within the approved USD 12.89/month project allowance and existing stage limits",
+    "Verify new-stage eligibility, runtime permissions and measured usage before activating each stage",
+    "Stop on stale funding, plan drift, exhaustion or the earlier funding/fixed deadline",
+    "Keep post-expiry local/offline fallback and export recovery data before expiry"
+  ],
+  "sources_sha256": {
+    "t39-followup-observations.json": "c241f65323af684c80f0ec948145fc2ff71d63f950745f8d3b39a1bc8417f65f",
+    "t39-cost-explorer.json": "9fadc48312d060ac1d250eded60bc4595236c41a862ca4678360ba7ac8abb744",
+    "t39-cost-model.json": "9efe2bf66cd564c56a65f18733f2e9421fdd1ff8e71092bfcf7351b0f3962a63",
+    "t35-model-usage.json": "979de290dc27f00f1f0e6113ac89a53a9b71a442d14f08117019e312e7aa1931",
+    "t39-owner-approval.json": "04ef74db369c91e0a928160abd7eef1bda6d1fc46e34631c7d338999d80e8896",
+    "t39-billing-query-approval.json": "00e5318158d9c4500982bd3e26a8962b00509fd90dc3646e77f529423029054a"
+  },
+  "reconciler_sha256": "da6b2f3bbcd1978c54a3ec99cbc4bed6203758d9fa5d97d4de8bebb83b3e162b"
+}

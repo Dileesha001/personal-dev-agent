@@ -1,0 +1,16 @@
+{
+  "task": "T41",
+  "owner_browser_attestation": "Owner pasted the funded-panel queued status and T41-browser-ready prompt; completion independently verified in DynamoDB",
+  "browser_automation_used": false,
+  "independent_saved_job_verified": true,
+  "job_id": "c78951c07c77b2a0987bed706cefc76b4cd1592379107d8fb7bf1dea102f1b4e",
+  "status": "completed",
+  "source": "Real owner-authenticated browser submission plus independent DynamoDB readback",
+  "provider_permits_for_job": 1,
+  "reserved_or_measured_units": 4561,
+  "reserved_or_measured_microusd": 765,
+  "response_sha256": "fc0fe2f03e163c2612c5454aa8c336240a6fc0a97a54f711ec5642a57b614c27",
+  "usage_source": "reported_with_reservation_floor",
+  "total_test_provider_permits": 2,
+  "test_total_reserved_or_measured_microusd": 1528
+}

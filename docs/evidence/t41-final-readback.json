@@ -1,0 +1,107 @@
+{
+  "task": "T41",
+  "observed_at": "2026-11-04T20:31:41.432159+00:00",
+  "read_only": true,
+  "stacks": {
+    "model": {
+      "status": "CREATE_COMPLETE",
+      "template_matches": true,
+      "template_sha256": "8d9e64b71e03127bd78f06870d644ad9e3d00771fca190fd092d3365d628c57c"
+    },
+    "controller": {
+      "status": "UPDATE_COMPLETE",
+      "template_matches": true,
+      "template_sha256": "eba218f9ca822280a785953610ebfec596d80efbdbd51cc424f9089b7c94f5b2"
+    },
+    "application": {
+      "status": "UPDATE_COMPLETE",
+      "template_matches": true,
+      "template_sha256": "692b078703fad60810e5238906fff50f761b80278118c5cfc240cf60649895b0"
+    }
+  },
+  "functions": {
+    "model": {
+      "code_sha256": "fbbcd93552c65d3481fcf35c0424e8f3ce3b4a8bfc4eb00a7d39ca5abc3636ee",
+      "version": "1",
+      "reserved_concurrency": 1
+    },
+    "relay": {
+      "code_sha256": "fbbcd93552c65d3481fcf35c0424e8f3ce3b4a8bfc4eb00a7d39ca5abc3636ee",
+      "version": "$LATEST",
+      "reserved_concurrency": 1
+    },
+    "controller": {
+      "code_sha256": "dce71c3eb89a0d8e6c832175f33ac90d27d964417d946452540893acaee7ba64",
+      "version": "2",
+      "reserved_concurrency": 1,
+      "durable_config": {
+        "RetentionPeriodInDays": 7,
+        "ExecutionTimeout": 300
+      }
+    },
+    "starter": {
+      "code_sha256": "dce71c3eb89a0d8e6c832175f33ac90d27d964417d946452540893acaee7ba64",
+      "version": "$LATEST",
+      "reserved_concurrency": 1
+    }
+  },
+  "roles": {
+    "model": {
+      "lambda_only_trust_and_matching_boundary": true,
+      "boundary_arn": "arn:aws:iam::145305170734:policy/personal-dev-agent-live-model-stage-ModelBoundary-zfImUYypTQuq"
+    },
+    "relay": {
+      "lambda_only_trust_and_matching_boundary": true,
+      "boundary_arn": "arn:aws:iam::145305170734:policy/personal-dev-agent-live-model-stage-RelayBoundary-NvPJj5UO48fA"
+    },
+    "controller": {
+      "lambda_only_trust_and_matching_boundary": true,
+      "boundary_arn": "arn:aws:iam::145305170734:policy/personal-dev-agent-live-controller-stage-ControllerBoundary-DQJV9HSZgXfo"
+    },
+    "starter": {
+      "lambda_only_trust_and_matching_boundary": true,
+      "boundary_arn": "arn:aws:iam::145305170734:policy/personal-dev-agent-live-controller-stage-StarterBoundary-2h85CEsKunba"
+    }
+  },
+  "jobs": {
+    "automated-live": {
+      "phase": "completed",
+      "state": "closed",
+      "pending": "",
+      "cost": "763"
+    },
+    "browser-live": {
+      "phase": "completed",
+      "state": "closed",
+      "pending": "",
+      "cost": "765"
+    }
+  },
+  "authority": {
+    "enabled": false,
+    "active_job": "",
+    "ttl_status": "DISABLED",
+    "table_status": "ACTIVE"
+  },
+  "provider_permits": 2,
+  "checks": {
+    "stack_model": true,
+    "stack_controller": true,
+    "stack_application": true,
+    "code_model": true,
+    "role_model": true,
+    "code_relay": true,
+    "role_relay": true,
+    "code_controller": true,
+    "role_controller": true,
+    "code_starter": true,
+    "pinned_controller": true,
+    "role_starter": true,
+    "retained_authority": true,
+    "admission_closed": true,
+    "saved_automated-live": true,
+    "saved_browser-live": true,
+    "bounded_calls": true
+  },
+  "all_passed": true
+}

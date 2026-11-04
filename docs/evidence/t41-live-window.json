@@ -1,0 +1,14 @@
+{
+  "intent_at": "2026-11-04T19:59:00.807989+00:00",
+  "max_model_test_calls": 3,
+  "daily_window_microusd": 20000,
+  "account_id": "145305170734",
+  "region": "ap-southeast-2",
+  "funding_basis": "T39 verified active Free-plan contract and current plan/model reads",
+  "funding_observed_at": 1793822340.8079836,
+  "enabled_confirmed": true,
+  "resumed_with_existing_charges_preserved": true,
+  "live_enabled_after_operation": false,
+  "latest_funding_observed_at": 1793823573.8678584,
+  "last_disabled_at": "2026-11-04T20:24:25.280502+00:00"
+}

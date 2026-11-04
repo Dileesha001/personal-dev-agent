@@ -118,7 +118,9 @@ model invocation, repository mutation or generated-code worker was needed.
 The four roles and retained signing secret remain for subsequent integration;
 hosted browser chat remains mock-only. Secret storage is estimated at USD 0.40
 per month plus requests, within the approved project allowance. Actual billing
-and the broader T39 coverage/accounting gaps remain explicit.
+was not reconciled during T40. The subsequent [T39 closure](funding-decision.md)
+supports a bounded Free-plan pilot using available charges/credit offsets and
+the active Free-plan contract; it does not enable this integration automatically.
 
 ## Rotation, revocation and recovery
 

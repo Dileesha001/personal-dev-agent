@@ -1,209 +1,149 @@
 # T39 cost and funding decision
 
-**Owner update after this assessment:** the owner approved the quoted amount
-and requested continuation. Record the approved monthly project allowance as
-**USD 12.89**, not the earlier USD 15 candidate. The
-[owner approval record](evidence/t39-owner-approval.json) preserves that scope.
-Continue the staged work within this allowance and existing account controls.
-Fresh funding checks and exact resource/action scope still precede live work;
-the historical billing/individual-grant gaps below remain unverified, and the
-full integrated hosted execution path remains disabled until its release gates
-pass. The approval does not create an AWS hard billing cap or permit a paid-plan
-upgrade. This update supersedes only the previous lack of an owner allowance.
+**Completed 4 November 2026. Funding decision: GO for a bounded, staged pilot
+while the account remains FREE/ACTIVE.** The owner-approved project allowance is
+**USD 12.89/month**, not the previous unapproved USD 15 candidate. This resolves
+the earlier T39 funding stop for this scope; it does not enable automatic hosted
+live execution or complete T41 through T51.
 
-**Assessment completed on 3 November 2026. Funding gate for new integrated
-hosted live execution: BLOCKED.** Continue local/offline implementation and
-design; this assessment authorizes no new cloud deployment, signing secret,
-inference allowance or billing-plan change. Existing mock hosting and its
-previously verified funding/shutdown controls were not changed.
+The [closure receipt](evidence/t39-funding-closure.json) binds the authenticated
+observations, Cost Explorer responses, owner approvals and deterministic
+reconciliation. The [original assessment](evidence/t39-funding-assessment.json)
+and [original completion receipt](evidence/t39-completion.json) retain the
+3 November stop decision as historical evidence, superseded by this follow-up.
 
-T39's acceptance allows a stop decision when zero-out-of-pocket hosting cannot
-be established. The assessment is complete; billing reconciliation and the
-unverified coverage below are unresolved release gates, not successful checks.
-See [authenticated observations](evidence/t39-funding-assessment.json) and the
-[deterministic workload model](evidence/t39-cost-model.json).
+## Actual account costs and credit application
 
-## What was verified
+The account-pinned setup session read only account `145305170734`. The owner
+separately [approved up to four Cost Explorer requests / USD 0.04](evidence/t39-billing-query-approval.json).
+Three requests succeeded without pagination, enrollment, permission changes or
+a plan upgrade. Query fees are conservatively reserved as **USD 0.03**; their
+final billed/credited treatment is not yet verified. Do not repeat these paid
+queries under the already consumed one-time approval.
 
-The account-pinned setup session read only account `145305170734`; workload
-reads used Sydney, while funding, invoicing and public pricing used their
-documented global control-plane endpoints. No Greenfield reads, Cost Explorer
-calls, inference, subscriptions, account-plan upgrades or resource mutations
-were performed.
+[Saved Cost Explorer responses](evidence/t39-cost-explorer.json) are filtered to
+the exact account and grouped by service/record type. The latest request covers
+October and November through 4 November, with an exclusive end of 5 November.
+These are account costs, not resource-tag attribution to individual project jobs.
 
-| Observation | Result at 13:37 UTC on 3 November 2026 |
-| --- | --- |
-| Account plan | `FREE`, `ACTIVE` |
-| Aggregate remaining credits | USD **199.98** |
-| Account-plan expiry | **20 April 2027 20:43:30.642 UTC** |
-| Earlier application shutdown | **13 April 2027 20:43:30 UTC**; earlier real funding/authorization expiry still wins |
-| Selected model | `qwen.qwen3-coder-30b-a3b-v1:0`, `ACTIVE`, on-demand, Sydney |
-| Model access | Authorized; agreement, entitlement and region availability returned available |
-| Existing stacks | All five exact production stacks were stable |
-| Owned workers | No active owned worker returned; inventory was not truncated |
-| Free Tier offer usage | Empty list; this does not establish zero usage or universal service coverage |
-| Invoice summaries | No entries for October or November 2026; no final/service-level cost was established |
+| Period | Usage charges USD | Credits USD | Tax USD | Net at USD cent precision |
+| --- | ---: | ---: | ---: | ---: |
+| October 2026; Cost Explorer not estimated | 0.0155740424 | -0.0155740443 | 0 | 0.00 |
+| November 1-4; estimated as reported on November 4 | 0.0128057575 | -0.0128057657 | 0 | 0.00 |
 
-Funding observations are dated evidence, not reusable dispatch permits. Live
-admission requires a fresh observation at dispatch; current controls expire
-funding observations after 15 minutes. Model access is not proof that every
-grant covers model inference or a new orchestration feature.
+The raw sums contain tiny negative residuals: October `-0.0000000019` and
+November `-0.0000000082` USD. They are preserved in the receipt and round to zero
+at currency precision; they are not a claimed payment or withdrawable refund.
+November data can lag and change. Current-day missing rows are not proof of zero
+usage. This is reconciliation of the available Cost Explorer dataset, not a
+final November invoice, a payment statement or a real-time reading.
 
-## Actual costs and coverage: what remains unknown
+October and November invoice-summary reads still return no invoices. Empty
+invoice summaries are not the evidence for the amounts above; Cost Explorer is.
+The earlier aggregate balance was not subtracted from the new balance to infer
+spend. [Fresh funding observations](evidence/t39-followup-observations.json)
+confirm **FREE/ACTIVE**, **USD 199.97** remaining credits, expiry
+**20 April 2027 20:43:30.642 UTC**, and authorized/available Sydney model access.
+These dated observations are not reusable runtime dispatch permits.
 
-The initial invoice request timed out. A subsequent explicit bounded read of
-`ListInvoiceSummaries` succeeded for both months and returned no records. The
-API supplies invoice summaries rather than service line items; an empty result
-is not a zero-dollar bill. Browser billing inspection was stopped by the
-computer-use guard because it could not verify the current browser URL. No
-bill or grant-detail page was read, and browser automation was stopped.
+## Reconciliation of the T35 model evaluation
 
-Therefore actual service charges, credit applications, taxes, current unbilled
-usage and individual grant terms remain **unknown**. The assessment records
-these as null/unverified, not zero. Do not subtract a past credit balance from
-the current one to infer project spend: grants, timing and eligibility can
-change. The T35 reservation/measured estimate of USD 0.003107 is application
-accounting with one unknown-usage request, not a matched provider invoice.
+The daily Bedrock query reports November 3 Sydney Qwen3 Coder usage of
+**6,087 input tokens and 1,009 output tokens**. Those quantities exactly match
+[T35's reported usage](evidence/t35-model-usage.json). The corresponding estimated
+provider charge is **USD 0.0015640035**, offset by **USD -0.0015640035** in credits.
+The token quantities and the existing input/output rates independently recompute
+that charge using Decimal arithmetic.
 
-AWS documents [how credits apply to eligible services and where to view grant details](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/useconsolidatedbilling-credits.html).
-The [Free Tier FAQ](https://aws.amazon.com/free/free-tier-faqs/) describes the
-Free-plan boundary and expiry behavior. [Secrets Manager pricing](https://aws.amazon.com/secrets-manager/pricing/)
-explicitly lists eligible Free Tier credit use, but that is not an individual
-grant statement for this account or proof that all new components are covered.
+T35 retained **USD 0.003107** in reported/reserved application accounting,
+including **one unknown-usage request**. The larger conservative charge is kept.
+An aggregate provider report does not identify the outcome of that individual
+request or authorize refunding its reservation. No usage ledger, unknown-call
+state or admission record was reset or changed by T39.
 
-No paid Cost Explorer query was used to fill the gap; its
-[API pricing](https://aws.amazon.com/aws-cost-management/aws-cost-explorer/pricing/)
-requires a separate budget decision. Available approved invoice exports or a
-verified owner billing-console review can provide the missing evidence without
-automatically enabling a new billing service.
+## Why a Free-plan pilot is supportable
 
-## Integrated workload estimate
+The attempted `billing:GetCredits` read was denied by an organization service
+control policy. No IAM change can override that explicit deny. Individual
+promotional-grant terms remain **unread**, and browser access was unavailable.
+The new decision does not relabel those failed reads as successful verification.
 
-This is a **planning scenario**, not observed production usage or an AWS quote
-for the whole account. The model uses current Sydney Price List API dimensions
-and Decimal arithmetic; each component's quantity, rate, source and subtotal
-are retained in the JSON model. No free allowances, promotional discounts or
-credits are subtracted. Taxes and currency conversion are excluded.
+Instead, the funding basis is the authenticated **FREE/ACTIVE** plan, observed
+credit offsets on actual account usage, and AWS's explicit Free-plan contract:
+[AWS Settings billing documentation](https://docs.aws.amazon.com/accounts/latest/reference/view-billing-information.html)
+states that usage on the Free plan is covered by Free Tier credits. The
+[account-plan comparison](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html)
+confirms no usage charges on the Free plan and restricted access to some services.
+This establishes a basis for services/features permitted on this plan; it is not
+verification of an individual promotional grant or eligibility on a Paid plan.
 
-Scenario: **100 development jobs over 30 days**. Model input/output assumptions
-are 1 million/200,000 tokens. Each job can require three sequential worker
-hosts, each at its existing 15-minute ceiling, with 8 GiB gp3 and one public
-IPv4 while alive. This avoids assuming the future implementation reuses one
-host across all three checks. Actual T43 lifecycle measurements may reduce or
-increase the cost and must replace these assumptions.
+New stages must verify that their intended feature is usable **without upgrading
+or enrolling in a paid-only offering**. API/pricing availability alone does not
+prove feature eligibility. If an operation requires a plan upgrade or a service
+control-policy change, stop; neither is authorized. Model access is currently
+available, but no new inference or deployment was performed in this follow-up.
 
-Compute includes 10,000 API requests at 256 MiB/one second, the existing
-minute guard at 512 MiB/three seconds, and two active 300-second controller
-segments per development job at 512 MiB. The durable model assumes 200
-operations/job, 4 KiB reference data per operation and a full month of retained
-checkpoint bytes. Additional wakeups/relay invocations are within the reserve,
-not proven to be zero. [Lambda pricing](https://aws.amazon.com/lambda/pricing/)
-separately charges compute, requests, durable operations, data writes and
-retention. The API returned Sydney durable rates of USD 0.0000087/operation,
-USD 0.28/GB written and USD 0.17/GB-month retained; US-region example rates must
-not be substituted for Sydney.
+## Approved allowance and workload estimate
 
-State assumptions are 1 GiB DynamoDB state and 1 GiB-month on-demand backup,
-one million billed write units and one million billed read units. These are
-billed units including size/transaction factors, not counts of logical tool
-calls. S3 includes 10 GiB-month runtime/artifact versions plus 5 GiB-month
-recovery-copy storage. Recovery-copy pricing is not proof of off-device/key
-recovery; T50 must verify that arrangement and update any external costs.
+The [owner approval](evidence/t39-owner-approval.json) adopts **USD 12.89/month**.
+The [dated cost model](evidence/t39-cost-model.json) remains a planning scenario:
+100 development jobs over 30 days, one active job, up to three sequential
+15-minute workers per job, 8 GiB gp3/host, model input/output assumptions of
+1 million/200,000 tokens, bounded controller/API compute, state, retained
+artifacts, recovery storage, queue/log/alarm usage and one signing secret.
 
-Other assumptions: one candidate hosted secret, 10,000 secret reads, 100,000
-billed SQS units, 10,000 S3 writes, 100,000 S3 reads, 1 GiB log ingest, 1
-GiB-month log retention and four standard alarms. The existing
-[Bedrock pricing table](https://aws.amazon.com/bedrock/pricing/) was rechecked:
-Sydney Qwen3 Coder 30B A3B Standard remains USD 0.1545/million input and
-USD 0.6180/million output tokens. No inference call was needed to verify access.
+All **25 priced components** were independently recomputed. Their subtotal is
+**USD 7.884086294979666095890410959**. An explicitly **unvalidated USD 5.00
+overhead reserve** produces **USD 12.89 rounded upward to cents**. The source
+rates were observed on 3 November; this is not a new tariff quote or measured
+integrated workload. No free allowances or credits are subtracted from this
+gross estimate. Taxes, exchange fees, unrelated resources, external backup
+subscriptions, NAT gateways, always-on workers and extra regions remain excluded.
 
-The detailed component table follows. Amounts are shown to six decimal places
-for auditability; the final planning total is rounded upward to cents.
+The reserve covers unmeasured CloudFront/transfer, identity, notifications,
+outbox/stream/relay effects, optional KMS needs and other listed variance. It is
+not a guaranteed upper bound. The old JSON's USD 15 candidate and `authorized:
+false` describe the original assessment, not a new allowance; the separate owner
+approval and this closure are the current decision. A monthly planning allowance
+is not an AWS hard spending cap. T41/T43 must measure actual integrated usage and
+implement shared model/resource accounting before enabling their live stages.
 
-| Component | Modeled monthly USD |
-| --- | ---: |
-| Model input | 0.154500 |
-| Model output | 0.123600 |
-| Worker EC2 | 1.980000 |
-| Worker IPv4 | 0.375000 |
-| Worker root disks | 0.078904 |
-| Lambda compute | 1.621670 |
-| Lambda requests | 0.010680 |
-| Durable operations | 0.174000 |
-| Checkpoint writes | 0.021362 |
-| Checkpoint retention | 0.012970 |
-| DynamoDB writes | 0.710000 |
-| DynamoDB reads | 0.142500 |
-| DynamoDB state | 0.285000 |
-| DynamoDB backup | 0.114000 |
-| S3 runtime and artifacts | 0.250000 |
-| S3 recovery copy | 0.125000 |
-| S3 writes | 0.055000 |
-| S3 reads | 0.044000 |
-| SQS | 0.040000 |
-| Hosted signing secret | 0.400000 |
-| Secret reads | 0.050000 |
-| HTTP API | 0.012900 |
-| Log ingest | 0.670000 |
-| Retained logs | 0.033000 |
-| Standard alarms | 0.400000 |
+## Continue-or-stop rules
 
-The quoted-component subtotal is **USD 7.884086**. Add an explicitly
-**unvalidated USD 5.00 overhead reserve** for CloudFront/transfer, Cognito,
-notifications, stream/outbox effects, extra invocations, optional KMS needs,
-build downloads and other listed control-plane variance. The resulting scenario
-total is **USD 12.89 per modeled month**. This reserve is a planning assumption,
-not measured spend, a complete tariff inventory or a guaranteed upper bound.
-Unrelated resources, taxes, external backup subscriptions, NAT gateways,
-always-on workers, extra regions and additional services are excluded.
+Continue staged implementation and bounded verification within the approved
+allowance, account `145305170734`, Sydney, selected sandbox and existing limits.
+Full hosted live execution remains disabled until its integration/release gates
+pass. T39 changes no runtime flag, IAM policy, deployment or account setting.
 
-## Candidate allowance and go/no-go
+At each live stage, require fresh FREE/ACTIVE and sufficient-credit observations,
+model/service eligibility, exact stage permissions and the existing quotas.
+Funding observations expire after **15 minutes**. Preserve the existing
+**1,024 output tokens/call, 32,768 units/job, 100,000 units/day, one active job and
+USD 0.02/day/authorization-window model controls**; retain unknown usage and
+stop on overruns, stale funding, cancellation, disabled admission or plan drift.
+Do not introduce a provider fallback or retry an uncertain external effect.
 
-If the missing funding gates are later satisfied, the candidate pilot envelope
-is **100 jobs/month and USD 15/month gross planning allowance**, one active live
-job, no more than three sequential 15-minute worker hosts/job, and the existing
-USD 0.02 model daily/authorization-window limit. Preserve all existing token,
-iteration, deadline and unknown-usage controls. This candidate is **not approved
-or installed** by T39. T41/T43 must implement distributed admission and worker
-resource accounting; a model token ledger alone cannot enforce this envelope.
-All controllers must share effective accounting rather than separate local
-ledgers. A monthly planning allowance is not an AWS hard spending cap.
+The fixed application shutdown stays **13 April 2027 20:43:30 UTC**. Earlier real
+funding expiry/exhaustion or authorization expiry wins. No automatic plan upgrade,
+Organizations/Control Tower enrollment, paid-only feature, commitment or new
+subscription is authorized. The no-charge Free-plan basis stops applying if the
+plan changes; a new funding decision is then required.
 
-**Decision: do not activate or provision the new integrated hosted live path.**
-Positive aggregate credits and an affordable-looking scenario do not close:
+Before the stop date, export and verify recovery data and explicitly decide the
+retention/removal of exact owned resources. Retained storage may continue to
+consume credits after execution stops. Follow [recovery and teardown](recovery-and-teardown.md).
+There is still **no verified continuously hosted zero-out-of-pocket option after
+Free-plan eligibility/credits end**. The approved fallback is local/offline use;
+do not depend on a paid upgrade to recover the only backup after expiry.
 
-1. Reconciliation of available service bills, current unbilled usage and credit
-   application, including the historical unknown model usage.
-2. Eligibility/coverage of the actual grant for new durable operations/data,
-   hosted credential storage and every added service; API availability alone
-   does not establish coverage.
-3. Measurements confirming the integrated workflow's operation counts, billed
-   units, retained bytes, worker lifetime and acceptable variance/reserve.
-4. A verified zero-out-of-pocket decision for the intended funding window and
-   an owner decision on any cost outside the proposed covered envelope.
+## Reproduce the local reconciliation
 
-T40 and later work can continue locally/offline. Any necessary live provisioning
-or evaluation must first pass its own fresh funding and exact scope approval;
-T39 is not blanket permission to incur the candidate allowance. Preserve the
-existing mock deployment's controls and retained owner data while those gates
-remain open. This task did not disable or restore production admission.
+```powershell
+.\.venv\Scripts\python.exe -m deployment.reconcile_funding
+.\.venv\Scripts\python.exe -m unittest tests.test_funding_reconciliation -v
+```
 
-## Funding exhaustion and expiry
-
-Do not extrapolate the current balance into guaranteed months of operation.
-Stop new and active controlled execution by the earlier real funding expiry or
-**13 April 2027 20:43:30 UTC**. Do not upgrade the plan, extend the deadline or
-activate advanced features automatically. Existing storage can continue to
-consume credits after execution stops.
-
-Before expiry, export/verify protected recovery copies and explicitly decide
-which exact retained resources/data to preserve or remove using
-[recovery and teardown](recovery-and-teardown.md). The Free Tier FAQ describes
-account suspension and later data deletion after Free-plan expiry; do not rely
-on post-expiry access or a paid upgrade to retrieve the only backup. There is
-currently **no verified continuously hosted zero-out-of-pocket option after
-credits/eligibility end**. The supported fallback is local/offline use, with
-hosted resources retired only under explicit data-disposition authorization.
-
-The assessment receipt binds the observations and calculations. Runtime code,
-IAM, feature flags, account settings and deployed templates were unchanged.
+These commands read saved evidence only and make no AWS or paid API calls.
+The verifier checks account/query scope, approval/fee bounds, credit offsets,
+model quantities/rates, retained reservations and all scenario arithmetic. It
+preserves the distinction between estimated Cost Explorer data and final invoices.

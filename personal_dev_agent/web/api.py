@@ -10,13 +10,14 @@ from personal_dev_agent.agent.loop import reply
 from personal_dev_agent.config import ConfigurationError
 from personal_dev_agent.state import StateConflict, StateError
 from personal_dev_agent.web.jobs import BrowserJobs, JobCapacity
+from personal_dev_agent.live.limits import LimitError
 
 
 MAX_BODY = 16_384
 MAX_HEADERS = 32_768
 MAX_RESPONSE = 1_048_576
 ASSETS = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
-          "/style.css": ("style.css", "text/css")}
+          "/style.css": ("style.css", "text/css"), "/live-chat.js": ("live-chat.js", "text/javascript")}
 SECURITY_HEADERS = (
     ("cache-control", "no-store"), ("x-content-type-options", "nosniff"),
     ("x-frame-options", "DENY"), ("referrer-policy", "no-referrer"),
@@ -84,10 +85,11 @@ class Request:
 
 
 class Router:
-    def __init__(self, *, origin, auth, service=None, settings=None, secure=True, browser_jobs=None):
+    def __init__(self, *, origin, auth, service=None, settings=None, secure=True, browser_jobs=None, live_jobs=None):
         self.host = validate_origin(origin, secure=secure)
         self.origin, self.auth, self.service = origin, auth, service
         self.settings, self.secure = settings, secure
+        self.live_jobs = live_jobs
         concurrency = service.settings.max_concurrent_jobs if service is not None else 1
         self._jobs = threading.BoundedSemaphore(concurrency)
         self.browser_jobs = (browser_jobs if browser_jobs is not None else
@@ -155,6 +157,11 @@ class Router:
                 raise RequestError(400, "length_mismatch", "Request body length does not match Content-Length")
             if request.path.startswith("/api/") and not (request.method == "POST" and request.path == "/api/login"):
                 self.require_owner(request)
+            admission = getattr(self.service, 'admission', None)
+            if (request.method == 'POST' and admission is not None
+                    and not request.path.endswith('/cancel')
+                    and request.path not in {'/api/login', '/api/logout'} and admission() is not True):
+                return error(503, 'hosted_disabled', 'Hosted execution is disabled; saved state is readable')
             return self._route(request, body, cancel)
         except RequestError as failure:
             return failure.response
@@ -164,6 +171,12 @@ class Router:
             return error(409, "state_conflict", "Request conflicts with saved job state")
         except StateError:
             return error(503, "state_unavailable", "Local state is unavailable")
+        except LimitError as failure:
+            code = str(failure)
+            status = 404 if code == 'job_unavailable' else 409 if code in {
+                'request_binding_mismatch', 'concurrency_limit', 'authority_conflict'} else 400 if code in {
+                'invalid_job', 'invalid_request', 'invalid_request_key'} else 503
+            return error(status, 'live_request_unavailable', 'Live request unavailable; refresh saved state before retrying')
         except ValueError:
             return error(503, "model_unavailable", "Configured model is unavailable")
         except Exception:
@@ -196,6 +209,25 @@ class Router:
 
     def _route(self, request, body, cancel):
         method, path = request.method, request.path
+        if path.startswith('/api/live/'):
+            if self.live_jobs is None:
+                return error(503, 'live_disabled', 'Funded live chat is not enabled')
+            if method == 'GET' and path == '/api/live/jobs' and not body:
+                return result(200, self.live_jobs.list())
+            if method == 'POST' and path == '/api/live/jobs':
+                payload = self._json(request, body)
+                if set(payload) - {'message', 'request_id', 'conversation_id'} or not {'message', 'request_id'} <= set(payload):
+                    return error(400, 'invalid_fields', 'Use message and a stable request identifier')
+                return result(202, self.live_jobs.submit(**payload))
+            parts = path.strip('/').split('/')
+            if method == 'GET' and len(parts) == 4 and parts[:3] == ['api', 'live', 'requests'] and not body:
+                return result(200, self.live_jobs.find(parts[3]))
+            if len(parts) >= 4 and parts[:3] == ['api', 'live', 'jobs']:
+                if method == 'GET' and len(parts) == 4 and not body:
+                    return result(200, self.live_jobs.get(parts[3]))
+                if method == 'POST' and len(parts) == 5 and parts[4] == 'cancel' and not body:
+                    return result(200, self.live_jobs.cancel(parts[3]))
+            return error(404, 'not_found', 'Not found')
         if method == "GET" and path in ASSETS:
             if body:
                 return error(400, "unexpected_body", "This route does not accept a body")

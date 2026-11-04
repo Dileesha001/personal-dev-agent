@@ -12,7 +12,7 @@ def package(destination, *, domain, client_id):
     page = page.replace('<script src="/app.js" defer>',
                         '<script src="/hosted-auth.js" defer></script><script src="/app.js" defer>')
     (destination / "index.html").write_text(page, encoding="utf-8")
-    for name in ("app.js", "style.css", "hosted-auth.js"):
+    for name in ("app.js", "style.css", "hosted-auth.js", "live-chat.js"):
         shutil.copyfile(source / name, destination / name)
     (destination / "auth-config.json").write_text(json.dumps({"domain": domain, "clientId": client_id}), encoding="utf-8")
 

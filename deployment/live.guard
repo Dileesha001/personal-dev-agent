@@ -1,0 +1,26 @@
+let tables = Resources.*[ Type == 'AWS::DynamoDB::Table' ]
+let roles = Resources.*[ Type == 'AWS::IAM::Role' ]
+let functions = Resources.*[ Type == 'AWS::Lambda::Function' ]
+
+rule retained_authority when %tables !empty {
+    %tables.DeletionPolicy == 'Retain'
+    %tables.UpdateReplacePolicy == 'Retain'
+    %tables.Properties.SSESpecification.SSEEnabled == true
+    %tables.Properties.TimeToLiveSpecification !exists
+}
+
+rule bounded_roles when %roles !empty {
+    %roles.Properties.PermissionsBoundary exists
+    %roles.Properties.AssumeRolePolicyDocument.Statement[*].Principal.Service == 'lambda.amazonaws.com'
+}
+
+rule fixed_environment {
+    Conditions.AgentEnvironment exists
+    Resources.*.Condition == 'AgentEnvironment'
+}
+
+rule bounded_functions when %functions !empty {
+    %functions.Properties.Runtime == 'python3.14'
+    %functions.Properties.Timeout <= 300
+    %functions.Properties.Code.S3ObjectVersion exists
+}

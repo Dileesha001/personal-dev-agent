@@ -40,18 +40,19 @@ Greenfield exclusion and fixed shutdown deadline.
   **Acceptance:** dated funding/cost evidence, workload allowance and a clear
   continue-or-stop decision. If zero out-of-pocket operation cannot be supported,
   keep the hosted live release blocked and preserve a local/offline option.
-  **Completed assessment; new hosted live funding gate BLOCKED.** Fresh reads
-  verify FREE/ACTIVE and USD 199.98 aggregate credits. Available invoice
-  summaries do not establish actual spend or individual grant coverage.
-  The [funding decision](funding-decision.md) records a deterministic USD 12.89
-  monthly planning scenario and an unapproved candidate allowance, with a
-  clear stop decision, missing billing/coverage gates and expiry fallback.
-  [Assessment evidence](evidence/t39-funding-assessment.json) and
-  [cost model](evidence/t39-cost-model.json). No paid API, inference, deployment
-  or account-plan change was performed.
-  **Owner follow-up:** USD 12.89/month approved and continuation requested;
-  [approval scope](evidence/t39-owner-approval.json). Billing/coverage gaps remain
-  explicit, and integrated hosted live activation stays gated.
+  **Completed 4 November 2026; bounded Free-plan pilot GO.** Available
+  account charges and credit offsets are reconciled in the
+  [funding decision](funding-decision.md) and
+  [closure receipt](evidence/t39-funding-closure.json). Current reads confirm
+  FREE/ACTIVE and USD 199.97 credits. October/November charges round to a net
+  USD 0.00; November is estimated, not a final invoice. Bedrock token quantities
+  match T35, while its unknown-call reservation remains intact.
+  The owner approved USD 12.89/month and up to USD 0.04 for billing queries;
+  three queries were used with USD 0.03 conservatively reserved. Coverage is
+  based on the active Free-plan contract and observed offsets, not unread
+  individual promotional-grant terms. [Original cost model](evidence/t39-cost-model.json)
+  remains a dated estimate with an unvalidated overhead reserve. No plan upgrade,
+  enrollment, permission change or automatic hosted live activation occurred.
 
 - [x] **T40 — Provide scoped hosted connector credentials.** Establish how the
   trusted hosted controller obtains temporary Bedrock, GitHub and AWS-tool
@@ -68,19 +69,27 @@ Greenfield exclusion and fixed shutdown deadline.
   [live receipt](evidence/t40-live-credentials.json) confirms exact probe cleanup.
   [Template validation](evidence/t40-template-validation.json) and
   [deployment readback](evidence/t40-deployed-readback.json) passed. Hosted live
-  chat remains disabled; T41 through T51 are open.
+  chat was disabled at T40 closure; see the subsequent T41 result below.
   [Completion receipt](evidence/t40-completion.json): 482 strict offline tests,
   no failures, errors or skips.
 
 ## 2. Connect the existing capabilities to hosted jobs
 
-- [ ] **T41 — Connect the live model to persisted hosted chat.** Route explicitly
+- [x] **T41 — Connect the live model to persisted hosted chat.** Route explicitly
   enabled jobs through the approved adapter and durable usage admission. Share
   effective quotas across hosted instances; a local SQLite ledger per instance
   is not a global limit. Preserve mock mode as the safe default.
   **Acceptance:** one browser job gets a real model response with measured or
   conservatively reserved usage. Concurrent requests, stale funding, disabled
   admission, cancellation and restart cannot bypass limits or duplicate calls.
+  **Completed 5 November 2026:** [persisted hosted live text chat](hosted-model-admission.md)
+  connects owner-bound API submission, transactional outbox, durable coordinator
+  and a separate bounded model stage. The owner-assisted real browser job saved
+  a model reply with one permit; an independent service test also completed.
+  Native DynamoDB race/cancel/uncertainty checks and duplicate-delivery readback
+  passed. Two calls conservatively reserved/measured USD 0.001528. Live admission
+  is disabled after verification, mock remains the default, and T42-T51 remain
+  open. [Completion and evidence](evidence/t41-completion.json).
 
 - [ ] **T42 — Connect scoped GitHub reads to hosted chat.** Let live jobs inspect
   only approved repository/code/issue/PR context using the existing identity,

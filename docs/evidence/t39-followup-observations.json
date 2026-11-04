@@ -1,0 +1,41 @@
+{
+  "observed_at": "2026-11-04T13:58:03.226728+00:00",
+  "account_id": "145305170734",
+  "mutations": false,
+  "cost_explorer_calls": 0,
+  "plan": {
+    "accountId": "145305170734",
+    "accountPlanType": "FREE",
+    "accountPlanStatus": "ACTIVE",
+    "accountPlanRemainingCredits": {
+      "amount": 199.97,
+      "unit": "USD"
+    },
+    "accountPlanExpirationDate": "2027-04-20 20:43:30.642000+00:00"
+  },
+  "free_tier_usage": {
+    "freeTierUsages": []
+  },
+  "credits": {
+    "error_code": "AccessDeniedException"
+  },
+  "invoices_2026_10": {
+    "InvoiceSummaries": []
+  },
+  "invoices_2026_11": {
+    "InvoiceSummaries": []
+  },
+  "plan_observed_at": "2026-11-04T14:06:05.228996+00:00",
+  "model_availability": {
+    "modelId": "qwen.qwen3-coder-30b-a3b-v1",
+    "agreementAvailability": {
+      "status": "AVAILABLE"
+    },
+    "authorizationStatus": "AUTHORIZED",
+    "entitlementAvailability": "AVAILABLE",
+    "regionAvailability": "AVAILABLE"
+  },
+  "credit_details_denial_basis": "Explicit deny in an organization service control policy, confirmed in provider error",
+  "browser_inspection": "Unavailable: native/browser access hosts missing; no billing page read",
+  "collection_scope": "Non-Cost-Explorer observations only; the three approved paid reads are recorded separately in t39-cost-explorer.json"
+}

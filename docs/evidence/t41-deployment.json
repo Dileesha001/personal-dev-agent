@@ -1,0 +1,77 @@
+{
+  "task": "T41",
+  "stages": {
+    "model": {
+      "stack_name": "personal-dev-agent-live-model-stage",
+      "template_sha256": "8d9e64b71e03127bd78f06870d644ad9e3d00771fca190fd092d3365d628c57c",
+      "code_sha256": "fbbcd93552c65d3481fcf35c0424e8f3ce3b4a8bfc4eb00a7d39ca5abc3636ee",
+      "intent_at": "2026-11-04T19:42:28.410926+00:00",
+      "code_bucket": "personal-dev-agent-artifacts-runtimepackages-nckfokdcbyvv",
+      "code_key": "runtime/fbbcd93552c65d3481fcf35c0424e8f3ce3b4a8bfc4eb00a7d39ca5abc3636ee.zip",
+      "code_version": "gLA6bZUQwsvm2WnHuGJwdqYPHMtMS3eC",
+      "stack_id": "arn:aws:cloudformation:ap-southeast-2:145305170734:stack/personal-dev-agent-live-model-stage/e4fe6d60-d887-11f1-9271-02ffeb401cff",
+      "operation_id": "e4ffccf0-d887-11f1-9271-02ffeb401cff",
+      "status": "CREATE_COMPLETE",
+      "outputs": {
+        "Table": "personal-dev-agent-live-control",
+        "ModelVersionArn": "arn:aws:lambda:ap-southeast-2:145305170734:function:personal-dev-agent-live-model:1",
+        "QueueArn": "arn:aws:sqs:ap-southeast-2:145305170734:personal-dev-agent-live-jobs",
+        "QueueUrl": "https://sqs.ap-southeast-2.amazonaws.com/145305170734/personal-dev-agent-live-jobs"
+      }
+    },
+    "controller": {
+      "stack_name": "personal-dev-agent-live-controller-stage",
+      "template_sha256": "eba218f9ca822280a785953610ebfec596d80efbdbd51cc424f9089b7c94f5b2",
+      "code_sha256": "dce71c3eb89a0d8e6c832175f33ac90d27d964417d946452540893acaee7ba64",
+      "intent_at": "2026-11-04T20:01:16.391965+00:00",
+      "code_bucket": "personal-dev-agent-artifacts-runtimepackages-nckfokdcbyvv",
+      "code_key": "runtime/dce71c3eb89a0d8e6c832175f33ac90d27d964417d946452540893acaee7ba64.zip",
+      "code_version": "ADYqwkK2lzOck0kWoofbw7G.sBsZgR_F",
+      "stack_id": "arn:aws:cloudformation:ap-southeast-2:145305170734:stack/personal-dev-agent-live-controller-stage/9a107e00-d888-11f1-a058-0afffbfa07b3",
+      "operation_id": "8469aac0-d88a-11f1-8ca0-0affcb6cb811",
+      "status": "UPDATE_COMPLETE",
+      "outputs": {
+        "ControllerVersionArn": "arn:aws:lambda:ap-southeast-2:145305170734:function:personal-dev-agent-live-controller:2"
+      }
+    },
+    "application": {
+      "stack_name": "personal-dev-agent-login",
+      "template_sha256": "692b078703fad60810e5238906fff50f761b80278118c5cfc240cf60649895b0",
+      "code_sha256": "fbbcd93552c65d3481fcf35c0424e8f3ce3b4a8bfc4eb00a7d39ca5abc3636ee",
+      "intent_at": "2026-11-04T19:51:26.627267+00:00",
+      "code_bucket": "personal-dev-agent-artifacts-runtimepackages-nckfokdcbyvv",
+      "code_key": "runtime/fbbcd93552c65d3481fcf35c0424e8f3ce3b4a8bfc4eb00a7d39ca5abc3636ee.zip",
+      "code_version": "cCXbH8hfpUbmNHv6yoeIsqFJdEmSUh4F",
+      "stack_id": "arn:aws:cloudformation:ap-southeast-2:145305170734:stack/personal-dev-agent-login/1f62f980-d423-11f1-9d9f-06ffc613c9c5",
+      "operation_id": "25242140-d889-11f1-9c8c-0affda2f4161",
+      "status": "UPDATE_COMPLETE",
+      "outputs": {
+        "Origin": "https://d342p3wbtny2ux.cloudfront.net",
+        "StateTable": "personal-dev-agent-login-State-14ZPURNP9EXQW",
+        "PoolId": "ap-southeast-2_5xGfiiB7V",
+        "Bucket": "personal-dev-agent-login-assets-impgz1oma0lc",
+        "ClientId": "4uv77n7kjg6qg8ofdj3muc23s",
+        "AuthDomain": "https://personal-dev-agent-login-145305170734.auth.ap-southeast-2.amazoncognito.com",
+        "QueueArn": "arn:aws:sqs:ap-southeast-2:145305170734:personal-dev-agent-login-Jobs-mDGslaeDccZ1",
+        "QueueUrl": "https://sqs.ap-southeast-2.amazonaws.com/145305170734/personal-dev-agent-login-Jobs-mDGslaeDccZ1"
+      }
+    }
+  },
+  "prior_controller_deployments": [
+    {
+      "stack_name": "personal-dev-agent-live-controller-stage",
+      "template_sha256": "eba218f9ca822280a785953610ebfec596d80efbdbd51cc424f9089b7c94f5b2",
+      "code_sha256": "7eaf9eb7621be9fd7cd355c62ee5581f94649de392fb292e7711c5b329464711",
+      "intent_at": "2026-11-04T19:47:33.535638+00:00",
+      "code_bucket": "personal-dev-agent-artifacts-runtimepackages-nckfokdcbyvv",
+      "code_key": "runtime/7eaf9eb7621be9fd7cd355c62ee5581f94649de392fb292e7711c5b329464711.zip",
+      "code_version": "XeZXhIgUDZCjhpoJfIqwSmY9yc.r9wDk",
+      "stack_id": "arn:aws:cloudformation:ap-southeast-2:145305170734:stack/personal-dev-agent-live-controller-stage/9a107e00-d888-11f1-a058-0afffbfa07b3",
+      "operation_id": "9a116860-d888-11f1-a058-0afffbfa07b3",
+      "status": "CREATE_COMPLETE",
+      "outputs": {
+        "ControllerVersionArn": "arn:aws:lambda:ap-southeast-2:145305170734:function:personal-dev-agent-live-controller:1"
+      }
+    }
+  ]
+}

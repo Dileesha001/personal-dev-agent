@@ -1,0 +1,1485 @@
+{
+  "account_id": "145305170734",
+  "observed_at": "2026-11-04T14:02:31.854595+00:00",
+  "approved_max_requests": 4,
+  "approved_fee_ceiling_usd": "0.04",
+  "requests_attempted": 3,
+  "pages": [
+    {
+      "GroupDefinitions": [
+        {
+          "Type": "DIMENSION",
+          "Key": "SERVICE"
+        },
+        {
+          "Type": "DIMENSION",
+          "Key": "RECORD_TYPE"
+        }
+      ],
+      "ResultsByTime": [
+        {
+          "TimePeriod": {
+            "Start": "2026-10-01",
+            "End": "2026-11-01"
+          },
+          "Total": {},
+          "Groups": [
+            {
+              "Keys": [
+                "AWS CloudFormation",
+                "Usage"
+              ],
+              "Metrics": {
+                "UnblendedCost": {
+                  "Amount": "0",
+                  "Unit": "USD"
+                }
+              }
+            },
+            {
+              "Keys": [
+                "AWS Data Transfer",
+                "Credit"
+              ],
+              "Metrics": {
+                "UnblendedCost": {
+                  "Amount": "-0.0005100429",
+                  "Unit": "USD"
+                }
+              }
+            },
+            {
+              "Keys": [
+                "AWS Key Management Service",
+                "Usage"
+              ],
+              "Metrics": {
+                "UnblendedCost": {
+                  "Amount": "0",
+                  "Unit": "USD"
+                }
+              }
+            },
+            {
+              "Keys": [
+                "AWS Lambda",
+                "Usage"
+              ],
+              "Metrics": {
+                "UnblendedCost": {
+                  "Amount": "0.0005068475",
+                  "Unit": "USD"
+                }
+              }
+            },
+            {
+              "Keys": [
+                "AWS Secrets Manager",
+                "Credit"
+              ],
+              "Metrics": {
+                "UnblendedCost": {
+                  "Amount": "-0.000005",
+                  "Unit": "USD"
+                }
+              }
+            },
+            {
+              "Keys": [
+                "AWS Secrets Manager",
+                "Usage"
+              ],
+              "Metrics": {
+                "UnblendedCost": {
+                  "Amount": "0.000005",
+                  "Unit": "USD"
+                }
+              }
+            },
+            {
+              "Keys": [
+                "Amazon API Gateway",
+                "Credit"
+              ],
+              "Metrics": {
+                "UnblendedCost": {
+                  "Amount": "-0.00008514",
+                  "Unit": "USD"
+                }
+              }
+            },
+            {
+              "Keys": [
+                "Amazon API Gateway",
+                "Usage"
+              ],
+              "Metrics": {
+                "UnblendedCost": {
+                  "Amount": "0.00008514",
+                  "Unit": "USD"
+                }
+              }
+            },
+            {
+              "Keys": [
+                "Amazon Bedrock",
+                "Credit"
+              ],
+              "Metrics": {
+                "UnblendedCost": {
+                  "Amount": "-0.0035389955",
+                  "Unit": "USD"
+                }
+              }
+            },
+            {
+              "Keys": [
+                "Amazon Bedrock",
+                "Usage"
+              ],
+              "Metrics": {
+                "UnblendedCost": {
+                  "Amount": "0.0035389955",
+                  "Unit": "USD"
+                }
+              }
+            },
+            {
+              "Keys": [
+                "Amazon CloudFront",
+                "Credit"
+              ],
+              "Metrics": {
+                "UnblendedCost": {
+                  "Amount": "-0.0000000338",
+                  "Unit": "USD"
+                }
+              }
+            },
+            {
+              "Keys": [
+                "Amazon CloudFront",
+                "Usage"
+              ],
+              "Metrics": {
+                "UnblendedCost": {
+                  "Amount": "0.0000000337",
+                  "Unit": "USD"
+                }
+              }
+            },
+            {
+              "Keys": [
+                "Amazon Cognito",
+                "Usage"
+              ],
+              "Metrics": {
+                "UnblendedCost": {
+                  "Amount": "0",
+                  "Unit": "USD"
+                }
+              }
+            },
+            {
+              "Keys": [
+                "Amazon DynamoDB",
+                "Credit"
+              ],
+              "Metrics": {
+                "UnblendedCost": {
+                  "Amount": "-0.0016757275",
+                  "Unit": "USD"
+                }
+              }
+            },
+            {
+              "Keys": [
+                "Amazon DynamoDB",
+                "Usage"
+              ],
+              "Metrics": {
+                "UnblendedCost": {
+                  "Amount": "0.0016757275",
+                  "Unit": "USD"
+                }
+              }
+            },
+            {
+              "Keys": [
+                "EC2 - Other",
+                "Credit"
+              ],
+              "Metrics": {
+                "UnblendedCost": {
+                  "Amount": "-0.000196416",
+                  "Unit": "USD"
+                }
+              }
+            },
+            {
+              "Keys": [
+                "EC2 - Other",
+                "Usage"
+              ],
+              "Metrics": {
+                "UnblendedCost": {
+                  "Amount": "0.0001996104",
+                  "Unit": "USD"
+                }
+              }
+            },
+            {
+              "Keys": [
+                "Amazon Elastic Compute Cloud - Compute",
+                "Credit"
+              ],
+              "Metrics": {
+                "UnblendedCost": {
+                  "Amount": "-0.0042863568",
+                  "Unit": "USD"
+                }
+              }
+            },
+            {
+              "Keys": [
+                "Amazon Elastic Compute Cloud - Compute",
+                "Usage"
+              ],
+              "Metrics": {
+                "UnblendedCost": {
+                  "Amount": "0.0042863568",
+                  "Unit": "USD"
+                }
+              }
+            },
+            {
+              "Keys": [
+                "Amazon Relational Database Service",
+                "Credit"
+              ],
+              "Metrics": {
+                "UnblendedCost": {
+                  "Amount": "-0.0040113475",
+                  "Unit": "USD"
+                }
+              }
+            },
+            {
+              "Keys": [
+                "Amazon Relational Database Service",
+                "Usage"
+              ],
+              "Metrics": {
+                "UnblendedCost": {
+                  "Amount": "0.0040113469",
+                  "Unit": "USD"
+                }
+              }
+            },
+            {
+              "Keys": [
+                "Amazon Simple Notification Service",
+                "Usage"
+              ],
+              "Metrics": {
+                "UnblendedCost": {
+                  "Amount": "0",
+                  "Unit": "USD"
+                }
+              }
+            },
+            {
+              "Keys": [
+                "Amazon Simple Queue Service",
+                "Usage"
+              ],
+              "Metrics": {
+                "UnblendedCost": {
+                  "Amount": "0",
+                  "Unit": "USD"
+                }
+              }
+            },
+            {
+              "Keys": [
+                "Amazon Simple Storage Service",
+                "Credit"
+              ],
+              "Metrics": {
+                "UnblendedCost": {
+                  "Amount": "-0.0003994243",
+                  "Unit": "USD"
+                }
+              }
+            },
+            {
+              "Keys": [
+                "Amazon Simple Storage Service",
+                "Usage"
+              ],
+              "Metrics": {
+                "UnblendedCost": {
+                  "Amount": "0.0003994241",
+                  "Unit": "USD"
+                }
+              }
+            },
+            {
+              "Keys": [
+                "Amazon Virtual Private Cloud",
+                "Credit"
+              ],
+              "Metrics": {
+                "UnblendedCost": {
+                  "Amount": "-0.00080556",
+                  "Unit": "USD"
+                }
+              }
+            },
+            {
+              "Keys": [
+                "Amazon Virtual Private Cloud",
+                "Usage"
+              ],
+              "Metrics": {
+                "UnblendedCost": {
+                  "Amount": "0.00080556",
+                  "Unit": "USD"
+                }
+              }
+            },
+            {
+              "Keys": [
+                "AmazonCloudWatch",
+                "Credit"
+              ],
+              "Metrics": {
+                "UnblendedCost": {
+                  "Amount": "-0.00006",
+                  "Unit": "USD"
+                }
+              }
+            },
+            {
+              "Keys": [
+                "AmazonCloudWatch",
+                "Usage"
+              ],
+              "Metrics": {
+                "UnblendedCost": {
+                  "Amount": "0.00006",
+                  "Unit": "USD"
+                }
+              }
+            },
+            {
+              "Keys": [
+                "Tax",
+                "Tax"
+              ],
+              "Metrics": {
+                "UnblendedCost": {
+                  "Amount": "0",
+                  "Unit": "USD"
+                }
+              }
+            }
+          ],
+          "Estimated": false
+        },
+        {
+          "TimePeriod": {
+            "Start": "2026-11-01",
+            "End": "2026-11-04"
+          },
+          "Total": {},
+          "Groups": [
+            {
+              "Keys": [
+                "AWS CloudFormation",
+                "Usage"
+              ],
+              "Metrics": {
+                "UnblendedCost": {
+                  "Amount": "0",
+                  "Unit": "USD"
+                }
+              }
+            },
+            {
+              "Keys": [
+                "AWS Data Transfer",
+                "Credit"
+              ],
+              "Metrics": {
+                "UnblendedCost": {
+                  "Amount": "-0.001334614",
+                  "Unit": "USD"
+                }
+              }
+            },
+            {
+              "Keys": [
+                "AWS Key Management Service",
+                "Usage"
+              ],
+              "Metrics": {
+                "UnblendedCost": {
+                  "Amount": "0",
+                  "Unit": "USD"
+                }
+              }
+            },
+            {
+              "Keys": [
+                "AWS Lambda",
+                "Usage"
+              ],
+              "Metrics": {
+                "UnblendedCost": {
+                  "Amount": "0.0013346112",
+                  "Unit": "USD"
+                }
+              }
+            },
+            {
+              "Keys": [
+                "AWS Secrets Manager",
+                "Credit"
+              ],
+              "Metrics": {
+                "UnblendedCost": {
+                  "Amount": "-0.003350336",
+                  "Unit": "USD"
+                }
+              }
+            },
+            {
+              "Keys": [
+                "AWS Secrets Manager",
+                "Usage"
+              ],
+              "Metrics": {
+                "UnblendedCost": {
+                  "Amount": "0.0033503331",
+                  "Unit": "USD"
+                }
+              }
+            },
+            {
+              "Keys": [
+                "Amazon Bedrock",
+                "Credit"
+              ],
+              "Metrics": {
+                "UnblendedCost": {
+                  "Amount": "-0.0015640035",
+                  "Unit": "USD"
+                }
+              }
+            },
+            {
+              "Keys": [
+                "Amazon Bedrock",
+                "Usage"
+              ],
+              "Metrics": {
+                "UnblendedCost": {
+                  "Amount": "0.0015640035",
+                  "Unit": "USD"
+                }
+              }
+            },
+            {
+              "Keys": [
+                "Amazon CloudFront",
+                "Usage"
+              ],
+              "Metrics": {
+                "UnblendedCost": {
+                  "Amount": "0",
+                  "Unit": "USD"
+                }
+              }
+            },
+            {
+              "Keys": [
+                "Amazon DynamoDB",
+                "Credit"
+              ],
+              "Metrics": {
+                "UnblendedCost": {
+                  "Amount": "-0.0037800625",
+                  "Unit": "USD"
+                }
+              }
+            },
+            {
+              "Keys": [
+                "Amazon DynamoDB",
+                "Usage"
+              ],
+              "Metrics": {
+                "UnblendedCost": {
+                  "Amount": "0.0037800625",
+                  "Unit": "USD"
+                }
+              }
+            },
+            {
+              "Keys": [
+                "Amazon Simple Notification Service",
+                "Usage"
+              ],
+              "Metrics": {
+                "UnblendedCost": {
+                  "Amount": "0",
+                  "Unit": "USD"
+                }
+              }
+            },
+            {
+              "Keys": [
+                "Amazon Simple Queue Service",
+                "Usage"
+              ],
+              "Metrics": {
+                "UnblendedCost": {
+                  "Amount": "0",
+                  "Unit": "USD"
+                }
+              }
+            },
+            {
+              "Keys": [
+                "Amazon Simple Storage Service",
+                "Credit"
+              ],
+              "Metrics": {
+                "UnblendedCost": {
+                  "Amount": "-0.000170709",
+                  "Unit": "USD"
+                }
+              }
+            },
+            {
+              "Keys": [
+                "Amazon Simple Storage Service",
+                "Usage"
+              ],
+              "Metrics": {
+                "UnblendedCost": {
+                  "Amount": "0.000170709",
+                  "Unit": "USD"
+                }
+              }
+            },
+            {
+              "Keys": [
+                "AmazonCloudWatch",
+                "Credit"
+              ],
+              "Metrics": {
+                "UnblendedCost": {
+                  "Amount": "-0.00004",
+                  "Unit": "USD"
+                }
+              }
+            },
+            {
+              "Keys": [
+                "AmazonCloudWatch",
+                "Usage"
+              ],
+              "Metrics": {
+                "UnblendedCost": {
+                  "Amount": "0.00004",
+                  "Unit": "USD"
+                }
+              }
+            },
+            {
+              "Keys": [
+                "Tax",
+                "Tax"
+              ],
+              "Metrics": {
+                "UnblendedCost": {
+                  "Amount": "0",
+                  "Unit": "USD"
+                }
+              }
+            }
+          ],
+          "Estimated": true
+        }
+      ],
+      "DimensionValueAttributes": []
+    }
+  ],
+  "mutations": false,
+  "plan_upgrade": false,
+  "enrollment": false,
+  "request": {
+    "TimePeriod": {
+      "Start": "2026-10-01",
+      "End": "2026-11-04"
+    },
+    "Granularity": "MONTHLY",
+    "Metrics": [
+      "UnblendedCost"
+    ],
+    "GroupBy": [
+      {
+        "Type": "DIMENSION",
+        "Key": "SERVICE"
+      },
+      {
+        "Type": "DIMENSION",
+        "Key": "RECORD_TYPE"
+      }
+    ],
+    "Filter": {
+      "Dimensions": {
+        "Key": "LINKED_ACCOUNT",
+        "Values": [
+          "145305170734"
+        ]
+      }
+    }
+  },
+  "complete": true,
+  "additional_reads": [
+    {
+      "name": "latest_monthly",
+      "request": {
+        "TimePeriod": {
+          "Start": "2026-10-01",
+          "End": "2026-11-05"
+        },
+        "Granularity": "MONTHLY",
+        "Metrics": [
+          "UnblendedCost"
+        ],
+        "GroupBy": [
+          {
+            "Type": "DIMENSION",
+            "Key": "SERVICE"
+          },
+          {
+            "Type": "DIMENSION",
+            "Key": "RECORD_TYPE"
+          }
+        ],
+        "Filter": {
+          "Dimensions": {
+            "Key": "LINKED_ACCOUNT",
+            "Values": [
+              "145305170734"
+            ]
+          }
+        }
+      },
+      "attempt_intent": true,
+      "response": {
+        "GroupDefinitions": [
+          {
+            "Type": "DIMENSION",
+            "Key": "SERVICE"
+          },
+          {
+            "Type": "DIMENSION",
+            "Key": "RECORD_TYPE"
+          }
+        ],
+        "ResultsByTime": [
+          {
+            "TimePeriod": {
+              "Start": "2026-10-01",
+              "End": "2026-11-01"
+            },
+            "Total": {},
+            "Groups": [
+              {
+                "Keys": [
+                  "AWS CloudFormation",
+                  "Usage"
+                ],
+                "Metrics": {
+                  "UnblendedCost": {
+                    "Amount": "0",
+                    "Unit": "USD"
+                  }
+                }
+              },
+              {
+                "Keys": [
+                  "AWS Data Transfer",
+                  "Credit"
+                ],
+                "Metrics": {
+                  "UnblendedCost": {
+                    "Amount": "-0.0005100429",
+                    "Unit": "USD"
+                  }
+                }
+              },
+              {
+                "Keys": [
+                  "AWS Key Management Service",
+                  "Usage"
+                ],
+                "Metrics": {
+                  "UnblendedCost": {
+                    "Amount": "0",
+                    "Unit": "USD"
+                  }
+                }
+              },
+              {
+                "Keys": [
+                  "AWS Lambda",
+                  "Usage"
+                ],
+                "Metrics": {
+                  "UnblendedCost": {
+                    "Amount": "0.0005068475",
+                    "Unit": "USD"
+                  }
+                }
+              },
+              {
+                "Keys": [
+                  "AWS Secrets Manager",
+                  "Credit"
+                ],
+                "Metrics": {
+                  "UnblendedCost": {
+                    "Amount": "-0.000005",
+                    "Unit": "USD"
+                  }
+                }
+              },
+              {
+                "Keys": [
+                  "AWS Secrets Manager",
+                  "Usage"
+                ],
+                "Metrics": {
+                  "UnblendedCost": {
+                    "Amount": "0.000005",
+                    "Unit": "USD"
+                  }
+                }
+              },
+              {
+                "Keys": [
+                  "Amazon API Gateway",
+                  "Credit"
+                ],
+                "Metrics": {
+                  "UnblendedCost": {
+                    "Amount": "-0.00008514",
+                    "Unit": "USD"
+                  }
+                }
+              },
+              {
+                "Keys": [
+                  "Amazon API Gateway",
+                  "Usage"
+                ],
+                "Metrics": {
+                  "UnblendedCost": {
+                    "Amount": "0.00008514",
+                    "Unit": "USD"
+                  }
+                }
+              },
+              {
+                "Keys": [
+                  "Amazon Bedrock",
+                  "Credit"
+                ],
+                "Metrics": {
+                  "UnblendedCost": {
+                    "Amount": "-0.0035389955",
+                    "Unit": "USD"
+                  }
+                }
+              },
+              {
+                "Keys": [
+                  "Amazon Bedrock",
+                  "Usage"
+                ],
+                "Metrics": {
+                  "UnblendedCost": {
+                    "Amount": "0.0035389955",
+                    "Unit": "USD"
+                  }
+                }
+              },
+              {
+                "Keys": [
+                  "Amazon CloudFront",
+                  "Credit"
+                ],
+                "Metrics": {
+                  "UnblendedCost": {
+                    "Amount": "-0.0000000338",
+                    "Unit": "USD"
+                  }
+                }
+              },
+              {
+                "Keys": [
+                  "Amazon CloudFront",
+                  "Usage"
+                ],
+                "Metrics": {
+                  "UnblendedCost": {
+                    "Amount": "0.0000000337",
+                    "Unit": "USD"
+                  }
+                }
+              },
+              {
+                "Keys": [
+                  "Amazon Cognito",
+                  "Usage"
+                ],
+                "Metrics": {
+                  "UnblendedCost": {
+                    "Amount": "0",
+                    "Unit": "USD"
+                  }
+                }
+              },
+              {
+                "Keys": [
+                  "Amazon DynamoDB",
+                  "Credit"
+                ],
+                "Metrics": {
+                  "UnblendedCost": {
+                    "Amount": "-0.0016757275",
+                    "Unit": "USD"
+                  }
+                }
+              },
+              {
+                "Keys": [
+                  "Amazon DynamoDB",
+                  "Usage"
+                ],
+                "Metrics": {
+                  "UnblendedCost": {
+                    "Amount": "0.0016757275",
+                    "Unit": "USD"
+                  }
+                }
+              },
+              {
+                "Keys": [
+                  "EC2 - Other",
+                  "Credit"
+                ],
+                "Metrics": {
+                  "UnblendedCost": {
+                    "Amount": "-0.000196416",
+                    "Unit": "USD"
+                  }
+                }
+              },
+              {
+                "Keys": [
+                  "EC2 - Other",
+                  "Usage"
+                ],
+                "Metrics": {
+                  "UnblendedCost": {
+                    "Amount": "0.0001996104",
+                    "Unit": "USD"
+                  }
+                }
+              },
+              {
+                "Keys": [
+                  "Amazon Elastic Compute Cloud - Compute",
+                  "Credit"
+                ],
+                "Metrics": {
+                  "UnblendedCost": {
+                    "Amount": "-0.0042863568",
+                    "Unit": "USD"
+                  }
+                }
+              },
+              {
+                "Keys": [
+                  "Amazon Elastic Compute Cloud - Compute",
+                  "Usage"
+                ],
+                "Metrics": {
+                  "UnblendedCost": {
+                    "Amount": "0.0042863568",
+                    "Unit": "USD"
+                  }
+                }
+              },
+              {
+                "Keys": [
+                  "Amazon Relational Database Service",
+                  "Credit"
+                ],
+                "Metrics": {
+                  "UnblendedCost": {
+                    "Amount": "-0.0040113475",
+                    "Unit": "USD"
+                  }
+                }
+              },
+              {
+                "Keys": [
+                  "Amazon Relational Database Service",
+                  "Usage"
+                ],
+                "Metrics": {
+                  "UnblendedCost": {
+                    "Amount": "0.0040113469",
+                    "Unit": "USD"
+                  }
+                }
+              },
+              {
+                "Keys": [
+                  "Amazon Simple Notification Service",
+                  "Usage"
+                ],
+                "Metrics": {
+                  "UnblendedCost": {
+                    "Amount": "0",
+                    "Unit": "USD"
+                  }
+                }
+              },
+              {
+                "Keys": [
+                  "Amazon Simple Queue Service",
+                  "Usage"
+                ],
+                "Metrics": {
+                  "UnblendedCost": {
+                    "Amount": "0",
+                    "Unit": "USD"
+                  }
+                }
+              },
+              {
+                "Keys": [
+                  "Amazon Simple Storage Service",
+                  "Credit"
+                ],
+                "Metrics": {
+                  "UnblendedCost": {
+                    "Amount": "-0.0003994243",
+                    "Unit": "USD"
+                  }
+                }
+              },
+              {
+                "Keys": [
+                  "Amazon Simple Storage Service",
+                  "Usage"
+                ],
+                "Metrics": {
+                  "UnblendedCost": {
+                    "Amount": "0.0003994241",
+                    "Unit": "USD"
+                  }
+                }
+              },
+              {
+                "Keys": [
+                  "Amazon Virtual Private Cloud",
+                  "Credit"
+                ],
+                "Metrics": {
+                  "UnblendedCost": {
+                    "Amount": "-0.00080556",
+                    "Unit": "USD"
+                  }
+                }
+              },
+              {
+                "Keys": [
+                  "Amazon Virtual Private Cloud",
+                  "Usage"
+                ],
+                "Metrics": {
+                  "UnblendedCost": {
+                    "Amount": "0.00080556",
+                    "Unit": "USD"
+                  }
+                }
+              },
+              {
+                "Keys": [
+                  "AmazonCloudWatch",
+                  "Credit"
+                ],
+                "Metrics": {
+                  "UnblendedCost": {
+                    "Amount": "-0.00006",
+                    "Unit": "USD"
+                  }
+                }
+              },
+              {
+                "Keys": [
+                  "AmazonCloudWatch",
+                  "Usage"
+                ],
+                "Metrics": {
+                  "UnblendedCost": {
+                    "Amount": "0.00006",
+                    "Unit": "USD"
+                  }
+                }
+              },
+              {
+                "Keys": [
+                  "Tax",
+                  "Tax"
+                ],
+                "Metrics": {
+                  "UnblendedCost": {
+                    "Amount": "0",
+                    "Unit": "USD"
+                  }
+                }
+              }
+            ],
+            "Estimated": false
+          },
+          {
+            "TimePeriod": {
+              "Start": "2026-11-01",
+              "End": "2026-11-05"
+            },
+            "Total": {},
+            "Groups": [
+              {
+                "Keys": [
+                  "AWS CloudFormation",
+                  "Usage"
+                ],
+                "Metrics": {
+                  "UnblendedCost": {
+                    "Amount": "0",
+                    "Unit": "USD"
+                  }
+                }
+              },
+              {
+                "Keys": [
+                  "AWS Data Transfer",
+                  "Credit"
+                ],
+                "Metrics": {
+                  "UnblendedCost": {
+                    "Amount": "-0.0014226807",
+                    "Unit": "USD"
+                  }
+                }
+              },
+              {
+                "Keys": [
+                  "AWS Key Management Service",
+                  "Usage"
+                ],
+                "Metrics": {
+                  "UnblendedCost": {
+                    "Amount": "0",
+                    "Unit": "USD"
+                  }
+                }
+              },
+              {
+                "Keys": [
+                  "AWS Lambda",
+                  "Usage"
+                ],
+                "Metrics": {
+                  "UnblendedCost": {
+                    "Amount": "0.001422677",
+                    "Unit": "USD"
+                  }
+                }
+              },
+              {
+                "Keys": [
+                  "AWS Secrets Manager",
+                  "Credit"
+                ],
+                "Metrics": {
+                  "UnblendedCost": {
+                    "Amount": "-0.00557256",
+                    "Unit": "USD"
+                  }
+                }
+              },
+              {
+                "Keys": [
+                  "AWS Secrets Manager",
+                  "Usage"
+                ],
+                "Metrics": {
+                  "UnblendedCost": {
+                    "Amount": "0.0055725555",
+                    "Unit": "USD"
+                  }
+                }
+              },
+              {
+                "Keys": [
+                  "Amazon Bedrock",
+                  "Credit"
+                ],
+                "Metrics": {
+                  "UnblendedCost": {
+                    "Amount": "-0.0015640035",
+                    "Unit": "USD"
+                  }
+                }
+              },
+              {
+                "Keys": [
+                  "Amazon Bedrock",
+                  "Usage"
+                ],
+                "Metrics": {
+                  "UnblendedCost": {
+                    "Amount": "0.0015640035",
+                    "Unit": "USD"
+                  }
+                }
+              },
+              {
+                "Keys": [
+                  "Amazon CloudFront",
+                  "Usage"
+                ],
+                "Metrics": {
+                  "UnblendedCost": {
+                    "Amount": "0",
+                    "Unit": "USD"
+                  }
+                }
+              },
+              {
+                "Keys": [
+                  "Amazon DynamoDB",
+                  "Credit"
+                ],
+                "Metrics": {
+                  "UnblendedCost": {
+                    "Amount": "-0.0040358125",
+                    "Unit": "USD"
+                  }
+                }
+              },
+              {
+                "Keys": [
+                  "Amazon DynamoDB",
+                  "Usage"
+                ],
+                "Metrics": {
+                  "UnblendedCost": {
+                    "Amount": "0.0040358125",
+                    "Unit": "USD"
+                  }
+                }
+              },
+              {
+                "Keys": [
+                  "Amazon Simple Notification Service",
+                  "Usage"
+                ],
+                "Metrics": {
+                  "UnblendedCost": {
+                    "Amount": "0",
+                    "Unit": "USD"
+                  }
+                }
+              },
+              {
+                "Keys": [
+                  "Amazon Simple Queue Service",
+                  "Usage"
+                ],
+                "Metrics": {
+                  "UnblendedCost": {
+                    "Amount": "0",
+                    "Unit": "USD"
+                  }
+                }
+              },
+              {
+                "Keys": [
+                  "Amazon Simple Storage Service",
+                  "Credit"
+                ],
+                "Metrics": {
+                  "UnblendedCost": {
+                    "Amount": "-0.000170709",
+                    "Unit": "USD"
+                  }
+                }
+              },
+              {
+                "Keys": [
+                  "Amazon Simple Storage Service",
+                  "Usage"
+                ],
+                "Metrics": {
+                  "UnblendedCost": {
+                    "Amount": "0.000170709",
+                    "Unit": "USD"
+                  }
+                }
+              },
+              {
+                "Keys": [
+                  "AmazonCloudWatch",
+                  "Credit"
+                ],
+                "Metrics": {
+                  "UnblendedCost": {
+                    "Amount": "-0.00004",
+                    "Unit": "USD"
+                  }
+                }
+              },
+              {
+                "Keys": [
+                  "AmazonCloudWatch",
+                  "Usage"
+                ],
+                "Metrics": {
+                  "UnblendedCost": {
+                    "Amount": "0.00004",
+                    "Unit": "USD"
+                  }
+                }
+              },
+              {
+                "Keys": [
+                  "Tax",
+                  "Tax"
+                ],
+                "Metrics": {
+                  "UnblendedCost": {
+                    "Amount": "0",
+                    "Unit": "USD"
+                  }
+                }
+              }
+            ],
+            "Estimated": true
+          }
+        ],
+        "DimensionValueAttributes": []
+      }
+    },
+    {
+      "name": "bedrock_daily",
+      "request": {
+        "TimePeriod": {
+          "Start": "2026-11-01",
+          "End": "2026-11-05"
+        },
+        "Granularity": "DAILY",
+        "Metrics": [
+          "UnblendedCost",
+          "UsageQuantity"
+        ],
+        "GroupBy": [
+          {
+            "Type": "DIMENSION",
+            "Key": "USAGE_TYPE"
+          },
+          {
+            "Type": "DIMENSION",
+            "Key": "RECORD_TYPE"
+          }
+        ],
+        "Filter": {
+          "And": [
+            {
+              "Dimensions": {
+                "Key": "LINKED_ACCOUNT",
+                "Values": [
+                  "145305170734"
+                ]
+              }
+            },
+            {
+              "Dimensions": {
+                "Key": "SERVICE",
+                "Values": [
+                  "Amazon Bedrock"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "attempt_intent": true,
+      "response": {
+        "GroupDefinitions": [
+          {
+            "Type": "DIMENSION",
+            "Key": "USAGE_TYPE"
+          },
+          {
+            "Type": "DIMENSION",
+            "Key": "RECORD_TYPE"
+          }
+        ],
+        "ResultsByTime": [
+          {
+            "TimePeriod": {
+              "Start": "2026-11-01",
+              "End": "2026-11-02"
+            },
+            "Total": {
+              "UnblendedCost": {
+                "Amount": "0",
+                "Unit": "USD"
+              },
+              "UsageQuantity": {
+                "Amount": "0",
+                "Unit": "1K tokens"
+              }
+            },
+            "Groups": [],
+            "Estimated": true
+          },
+          {
+            "TimePeriod": {
+              "Start": "2026-11-02",
+              "End": "2026-11-03"
+            },
+            "Total": {
+              "UnblendedCost": {
+                "Amount": "0",
+                "Unit": "USD"
+              },
+              "UsageQuantity": {
+                "Amount": "0",
+                "Unit": "1K tokens"
+              }
+            },
+            "Groups": [],
+            "Estimated": true
+          },
+          {
+            "TimePeriod": {
+              "Start": "2026-11-03",
+              "End": "2026-11-04"
+            },
+            "Total": {},
+            "Groups": [
+              {
+                "Keys": [
+                  "APS2-Qwen3Coder-30B-A3B-input-tokens",
+                  "Credit"
+                ],
+                "Metrics": {
+                  "UnblendedCost": {
+                    "Amount": "-0.0009404415",
+                    "Unit": "USD"
+                  },
+                  "UsageQuantity": {
+                    "Amount": "0",
+                    "Unit": "1K tokens"
+                  }
+                }
+              },
+              {
+                "Keys": [
+                  "APS2-Qwen3Coder-30B-A3B-input-tokens",
+                  "Usage"
+                ],
+                "Metrics": {
+                  "UnblendedCost": {
+                    "Amount": "0.0009404415",
+                    "Unit": "USD"
+                  },
+                  "UsageQuantity": {
+                    "Amount": "6.087",
+                    "Unit": "1K tokens"
+                  }
+                }
+              },
+              {
+                "Keys": [
+                  "APS2-Qwen3Coder-30B-A3B-output-tokens",
+                  "Credit"
+                ],
+                "Metrics": {
+                  "UnblendedCost": {
+                    "Amount": "-0.000623562",
+                    "Unit": "USD"
+                  },
+                  "UsageQuantity": {
+                    "Amount": "0",
+                    "Unit": "1K tokens"
+                  }
+                }
+              },
+              {
+                "Keys": [
+                  "APS2-Qwen3Coder-30B-A3B-output-tokens",
+                  "Usage"
+                ],
+                "Metrics": {
+                  "UnblendedCost": {
+                    "Amount": "0.000623562",
+                    "Unit": "USD"
+                  },
+                  "UsageQuantity": {
+                    "Amount": "1.009",
+                    "Unit": "1K tokens"
+                  }
+                }
+              }
+            ],
+            "Estimated": true
+          },
+          {
+            "TimePeriod": {
+              "Start": "2026-11-04",
+              "End": "2026-11-05"
+            },
+            "Total": {
+              "UnblendedCost": {
+                "Amount": "0",
+                "Unit": "USD"
+              },
+              "UsageQuantity": {
+                "Amount": "0",
+                "Unit": "1K tokens"
+              }
+            },
+            "Groups": [],
+            "Estimated": true
+          }
+        ],
+        "DimensionValueAttributes": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "browser": "Chrome headless",
+  "simulated_provider": true,
+  "real_aws_calls": 0,
+  "explicit_submission_only": true,
+  "saved_result": true,
+  "reload_does_not_repeat_model": true,
+  "untrusted_result_rendered_as_text": true
+}

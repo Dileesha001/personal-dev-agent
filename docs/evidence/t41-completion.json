@@ -1,0 +1,133 @@
+{
+  "task": "T41",
+  "completed_at": "2026-11-04T20:34:52.245896+00:00",
+  "status": "complete_for_text_only_scope",
+  "account_id": "145305170734",
+  "region": "ap-southeast-2",
+  "owner_assisted_real_browser_acceptance": true,
+  "automated_authenticated_browser_acceptance": false,
+  "real_model_calls": 2,
+  "approved_max_model_test_calls": 3,
+  "conservative_ledger_microusd": 1528,
+  "conservative_ledger_usd": "0.001528",
+  "final_aws_bill_claimed": false,
+  "live_admission_enabled": false,
+  "active_job": "",
+  "pending_test_permits": 0,
+  "mock_composer_is_default": true,
+  "main_suite": {
+    "tests_run": 408,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "expected_failures": 0,
+    "unexpected_successes": 0,
+    "successful": true,
+    "duration_seconds": 158.498
+  },
+  "main_suite_timing": "Before final starter-name correction and static UI polish; subsequent focused tests and real pipeline acceptance cover the correction.",
+  "final_focused_tests": {
+    "run": 39,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "command": "python -m unittest tests.test_cloud_usage tests.test_hosted_model_jobs tests.test_live_api tests.test_live_deployment -q"
+  },
+  "template_validation": {
+    "task": "T41",
+    "templates": {
+      "model": {
+        "cfn_lint_exit": 0,
+        "guard_exit": 0
+      },
+      "controller": {
+        "cfn_lint_exit": 0,
+        "guard_exit": 0
+      },
+      "application": {
+        "cfn_lint_exit": 0,
+        "guard_exit": 0
+      }
+    },
+    "negative_controls": {
+      "missing_boundary": {
+        "rejected": true,
+        "exit": 19
+      },
+      "enabled_ttl": {
+        "rejected": true,
+        "exit": 19
+      },
+      "excessive_timeout": {
+        "rejected": true,
+        "exit": 19
+      }
+    },
+    "all_passed": true
+  },
+  "native_dynamodb_checks": 6,
+  "native_test_cleanup_confirmed": true,
+  "new_resource_count": 23,
+  "new_stack_count": 2,
+  "total_project_stack_count": 8,
+  "commit_performed": false,
+  "push_performed": false,
+  "known_limits": [
+    "One-turn advisory text only; no repository, worker, publication or AWS tools",
+    "T42-T51 remain open",
+    "Uncertain external outcomes retain reservations and require manual reconciliation; broader integrated recovery is T47",
+    "No physical-phone acceptance; simulated mobile viewport only",
+    "Only CloudTrail Event history verified; organization/shadow audit coverage unverified",
+    "IAM Autopilot service-reference enrichment unavailable; official-documentation fallback used"
+  ],
+  "credential_pattern_scan": {
+    "files_checked": 42,
+    "findings": 0
+  },
+  "source_sha256": {
+    "deployment/README.md": "2f970c059b959429ea6229e9a1a80e1d0a496c7c52990aed9e2139735e83700b",
+    "deployment/deploy_live_model.py": "98aef4fa27b6d1f58520fb80f4a74210097deda827892dca26984ea6cc832889",
+    "deployment/live-application.json": "692b078703fad60810e5238906fff50f761b80278118c5cfc240cf60649895b0",
+    "deployment/live-controller.json": "eba218f9ca822280a785953610ebfec596d80efbdbd51cc424f9089b7c94f5b2",
+    "deployment/live-model.json": "8d9e64b71e03127bd78f06870d644ad9e3d00771fca190fd092d3365d628c57c",
+    "deployment/live-sdk-pins.json": "cb11d3b9ae8aee9afe8ccf0238554a6125b15a1951cbfc54fa1fd53abb06290e",
+    "deployment/live.guard": "ab4e5a383b518adf100c705d5b4cd3b13c929fba9d80020cb716430bfd10ab8c",
+    "deployment/live_model.py": "be0bd0a961851562544bc334501344e7427e3b7e9af873b2947d412a64893925",
+    "deployment/manage_live_model.py": "6bc5007c601058835bc74f4bd11c0e67a39d2f507f8e104408f55ea58da9f2b8",
+    "deployment/package_application.py": "48f2d3af3e2924fa797d7ef0f50c49ec7dcfc5163c542d652012adf222f15d33",
+    "deployment/package_live.py": "50054f1040601570454761224398de3fe94d41bfa34fd6615cda01dd52b556fd",
+    "deployment/publish_live_frontend.py": "6657b8f420f3b02bc8898080fff2be7fb1179a44ffe11267cc0c9d6086be11fb",
+    "deployment/verify_live_admission.py": "0910ac6909dfcc236a5840417a855ac14ded48f2959a60531365ff9b130b63b5",
+    "deployment/verify_live_model.py": "1413b1847a288517e237ad27e1f645a61fbc5c7cd22071cd2900fe0edb401127",
+    "deployment/verify_live_readback.py": "ce59df93a57f892ff729d9f296c9e55059e957e422280dc5fb12b540cbbdee6f",
+    "personal_dev_agent/live/cloud_usage.py": "3a51e11d589d8ac7701c00c9c166e8d643318c5e8455ab8e169b9e37ba9860d6",
+    "personal_dev_agent/live/hosted_jobs.py": "3f83cce85fcab5895f2e7f3e0fe5a0a432c3af0ed1a53f416e929e17a48241c5",
+    "personal_dev_agent/live/hosted_runtime.py": "49cd382e71836d062478ccce9e0923dc19c101162df845261f9adb7da8f818fc",
+    "personal_dev_agent/web/api.py": "56ceb707a8de5438c6607252c493433fd6fedfc8beff462c3e293f7ebf4b4e7b",
+    "personal_dev_agent/web/cloud_runtime.py": "b32d157b194feafa8e2bd63dfb943b2aabb3ad57bc4898e017b164875454b890",
+    "personal_dev_agent/web/index.html": "cd4c18e7ffef2e199705c349a4da4b74c392197579a2c07f90899cf888a24ab5",
+    "personal_dev_agent/web/lambda_api.py": "eb853fd8b0e98f3cf6deb827cd17bfeb4d3abebe9e87b3373650bcbe4d526dcc",
+    "personal_dev_agent/web/live-chat.js": "6dec6c7f79ee082934af1c99bd8365374e6e2bb5b8b1e32c48d5e367ec1d8ad6",
+    "personal_dev_agent/web/style.css": "f67cd1847c0a65f9cd55c06cc2d6784020768cc70f131a4b72849873b617fb2f",
+    "tests/integration/live_browser_fixture.py": "b4b43a369df60f8720d3d0bee3c054c4d41133794e50303d01799de33a7fcc6a",
+    "tests/integration/live_chat.mjs": "c14e9e20565a4f6831415ecee6420f09697f6a17ce4fa96a44a91d87371ded0c",
+    "tests/test_cloud_usage.py": "6f565c264fd142ec0925a66c54df8145a58b1edb531fb666c6062724b1fc6509",
+    "tests/test_hosted_model_jobs.py": "d73a5297991f08a3380f86846db24b174593c31e0526f6c2883bbf6fcecfbd21",
+    "tests/test_live_api.py": "6545392a2b62c39fd96813b7010cd7826537c6af2d2f9a61496749b0c29457e5",
+    "tests/test_live_deployment.py": "a0f0a91eabb0eed267507e03db6f4d73c99222f9ac15b52c96185984e6bca771"
+  },
+  "evidence_sha256": {
+    "docs\\evidence\\t41-automated-live.json": "31ccfc430d1e651aed74d36f96cdf2fcaa382b207bbaa7a0b214cae161214c66",
+    "docs\\evidence\\t41-browser-live.json": "95a193479916825fa90f67d113ee2204f857179f90c3a42d7606738ce67d426f",
+    "docs\\evidence\\t41-live-duplicate.json": "403bb9e7bf5c2f72df6d8e2f5336c9258556df9cff84ada32264847e4dc0f76f",
+    "docs\\evidence\\t41-native-admission.json": "a39829c48c72f1e23642f07eff3b69ee39aa0c80f55aaf439da1ea436a809bdb",
+    "docs\\evidence\\t41-frontend-publication.json": "85760eec9874a413fef6bf09b19c543f8c4bdd5e0abb666dde3fc371f4fd9906",
+    "docs\\evidence\\t41-public-http.json": "fcf907b4de0dd8b1dd6b936cab005e61fe20d43244b5fd17bd40ece7c3927569",
+    "docs\\evidence\\t41-final-readback.json": "f5adcd7204b61134e38c18a501faaee592d6b65784d5b999588de32d16af0731",
+    "docs\\evidence\\t41-deployment.json": "96ebea2fdd9fb379bd22e71d47d3b3ddd743f753f2e9f411b8d7da3b07a3f70c",
+    "docs\\evidence\\t41-template-validation.json": "754febcda534adb20d031da9dbb8ee8bb9c87799a6c99ae676b15fa574af564e",
+    "docs\\evidence\\t41-main-final.json": "cd1cdb6c327c295e52f9056f54ee9060172447f215ca0f2e8c5afc187f62f2ff",
+    "docs\\evidence\\t41-browser-fixture.json": "fe4b2b3dbe442fdbe09ab2458a9f0def609c7b7042ebfe0bf346f3c336422830",
+    "docs\\evidence\\t41-live-window.json": "0d775bd85214e4ed1daa703705b4dc5d1f240d1f2f9161eeb6885548044573d9"
+  }
+}

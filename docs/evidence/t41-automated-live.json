@@ -1,0 +1,20 @@
+{
+  "task": "T41",
+  "source": "Owner setup writes exact job/outbox; real stream, SQS and durable Lambda stages",
+  "through_authenticated_browser": false,
+  "request_id": "t41-service-29b598d24c0a465ab2716e236f6a1e05",
+  "intent_at": "2026-11-04T20:07:04.280172+00:00",
+  "model_test_request_intents": 1,
+  "job_id": "67e58cd3b013bbe74892dd3f3e8ae0e643fdfbaaf500d1dcf1b95b254faead2a",
+  "status": "completed",
+  "usage": {
+    "reserved_or_measured_units": 4553,
+    "reserved_or_measured_microusd": 763,
+    "source": "reported_with_reservation_floor",
+    "calls": 1
+  },
+  "response_saved": true,
+  "reconnect_same_record": true,
+  "one_provider_permit": true,
+  "all_passed": true
+}

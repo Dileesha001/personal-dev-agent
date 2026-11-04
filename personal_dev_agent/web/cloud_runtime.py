@@ -23,11 +23,12 @@ def components(env):
         raise ValueError("invalid_runtime_queue")
     session = boto3.Session(region_name="ap-southeast-2")
     table = runtime_table(session, env["AGENT_STATE_TABLE"])
-    if not admitted(table):
-        raise ValueError("hosted_admission_disabled")
     service = AgentService(Settings(workspace=Path("/tmp")),
                            CloudStateStore(table, owner_id=owner))
     service.admission = lambda: admitted(table)
+    if Path(__file__).parent.parent.joinpath('live', 'hosted-config.json').is_file():
+        from personal_dev_agent.live.hosted_runtime import api_jobs
+        service.live_jobs = api_jobs(owner)
     queue = session.client("sqs", region_name="ap-southeast-2", config=Config(
         connect_timeout=3, read_timeout=5, retries={"total_max_attempts": 1}))
     return service, CloudBrowserJobs(service, queue, queue_url)

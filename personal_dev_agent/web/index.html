@@ -2,10 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Personal Dev Agent</title><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script>
+<title>Personal Dev Agent</title><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script><script src="/live-chat.js" defer></script>
 </head>
 <body><a class="skip-link" href="#message">Skip to message</a><main>
-<header><div><p class="eyebrow">YOUR DEVELOPMENT WORKSPACE</p><h1>Personal Dev Agent</h1></div><span class="badge">Offline mode · $0 model usage</span></header>
+<header><div><p class="eyebrow">YOUR DEVELOPMENT WORKSPACE</p><h1>Personal Dev Agent</h1></div><span class="badge">Mock chat by default</span></header>
 <section aria-label="Owner access"><form id="login-form">
 <label for="owner-secret">Owner access secret</label><input id="owner-secret" type="password" autocomplete="current-password" required maxlength="512">
 <button id="login" type="submit">Log in</button><button id="logout" type="button" hidden>Log out</button>
@@ -26,9 +26,20 @@
 <p id="status" role="status">Messages and jobs are saved on the server.</p><p id="error" role="alert" hidden></p>
 <div class="recovery"><button id="retry" type="button" hidden>Retry saved message</button></div>
 </form>
+<details id="live-panel"><summary>Funded live chat · text only</summary>
+<p>Explicitly uses the funded Sydney model. Answers are advisory; this chat cannot inspect files, execute code or publish changes.</p>
+<form id="live-form"><label for="live-message">Message for the live model</label>
+<textarea id="live-message" rows="3" maxlength="4000" required></textarea>
+<button id="live-send" type="submit">Send funded live message</button></form>
+<p id="live-status" role="status" aria-atomic="true">No live message submitted.</p>
+<div id="live-result" aria-label="Saved live response"></div>
+<button id="live-refresh" type="button">Refresh saved live state</button>
+<button id="live-cancel" type="button" hidden>Cancel live job</button>
+<nav id="live-history" aria-label="Saved live jobs"></nav>
+</details>
 </section>
 </div>
-<footer>Single-owner workspace · Offline jobs · No external work is enabled</footer>
+<footer>Single-owner workspace · Mock by default · Live access requires authorization</footer>
 </main>
 <dialog id="action-review" aria-labelledby="review-title">
 <h2 id="review-title" tabindex="-1">Review proposed action</h2>
