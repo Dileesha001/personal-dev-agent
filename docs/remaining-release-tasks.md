@@ -49,8 +49,11 @@ Greenfield exclusion and fixed shutdown deadline.
   [Assessment evidence](evidence/t39-funding-assessment.json) and
   [cost model](evidence/t39-cost-model.json). No paid API, inference, deployment
   or account-plan change was performed.
+  **Owner follow-up:** USD 12.89/month approved and continuation requested;
+  [approval scope](evidence/t39-owner-approval.json). Billing/coverage gaps remain
+  explicit, and integrated hosted live activation stays gated.
 
-- [ ] **T40 — Provide scoped hosted connector credentials.** Establish how the
+- [x] **T40 — Provide scoped hosted connector credentials.** Establish how the
   trusted hosted controller obtains temporary Bedrock, GitHub and AWS-tool
   credentials. The current Windows DPAPI App vault cannot simply be copied into
   a cloud worker. Scope secret access and service roles, and define rotation,
@@ -58,6 +61,16 @@ Greenfield exclusion and fixed shutdown deadline.
   **Acceptance:** the exact controller can access only its approved credentials;
   browser assets, model input, logs and generated-code workers cannot retrieve
   them. Real revocation/denial is verified within an approved test scope.
+  **Completed 4 November 2026:** [scoped hosted credentials](hosted-credentials.md)
+  defines pinned secret versions, separate bounded execution roles, downscoped
+  GitHub tokens and rotation/recovery. Actual Lambda-role probes verified broker
+  access, token and session revocation, and model/AWS-read secret denials;
+  [live receipt](evidence/t40-live-credentials.json) confirms exact probe cleanup.
+  [Template validation](evidence/t40-template-validation.json) and
+  [deployment readback](evidence/t40-deployed-readback.json) passed. Hosted live
+  chat remains disabled; T41 through T51 are open.
+  [Completion receipt](evidence/t40-completion.json): 482 strict offline tests,
+  no failures, errors or skips.
 
 ## 2. Connect the existing capabilities to hosted jobs
 

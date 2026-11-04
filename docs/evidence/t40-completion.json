@@ -1,0 +1,31 @@
+{
+  "task": "T40",
+  "completed_date": "2026-11-04",
+  "offline_suites": {
+    "tests": 364,
+    "tests-github": 75,
+    "tests-aws": 36,
+    "tests-bedrock": 7
+  },
+  "total_tests": 482,
+  "validation_scope": "Four strict suite receipts; final affected main-suite rerun after narrowing template. GitHub/AWS/Bedrock runtime code unchanged since their passing runs.",
+  "live_drill_passed": true,
+  "probe_removed": true,
+  "hosted_live_chat_enabled": false,
+  "account_id": "145305170734",
+  "region": "ap-southeast-2",
+  "monthly_project_allowance_usd": "12.89",
+  "audit_limitation": "90-day Event history; no persistent Sydney trail observed",
+  "template_sha256": "ee4d36b404ba3ec21bb464071f6c35ab0f16226cf5b8db024d78142a90795b73",
+  "sha256": {
+    "personal_dev_agent/github/hosted.py": "0c5d6cf74f76af9e923fb13857deb9e382803204b70ecba92995684ab6fb3611",
+    "deployment/connectors.py": "cc002f0a9569033853f91268eea1eab10fe9f555fbf865057fb67503f786f33f",
+    "deployment/connectors.json": "ee4d36b404ba3ec21bb464071f6c35ab0f16226cf5b8db024d78142a90795b73",
+    "deployment/connectors.guard": "4291d69230185da4654a5a338e44948863e5c3d57a7002ff2551a36f1795ba83",
+    "deployment/connector_probe.py": "579a3fce166d7c6e1635b2d1b0e12b074541f9b9167f24aa6f69e91a663da492",
+    "deployment/verify_connector_credentials.py": "b80caaa48db06fdf42ec8e8e0658644ed5b784fe94980e06524a663f6a1fcf4a",
+    "deployment/verify_connector_lambda.py": "c29d65c1f9976a3c30e2b119e44da6d2c236fffbce40ca316e63c4f4d46bdf5f",
+    "tests/github/test_hosted_credentials.py": "28c3c91742be0d3e75d2565cf7ed5a936c0d7d0d96a312192d7d1ba664b39068",
+    "tests/test_connector_permissions.py": "effcc118e8e487f15e935561f0923c98ecee5dbc67511d7db770a68d9484e172"
+  }
+}

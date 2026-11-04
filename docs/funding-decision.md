@@ -1,5 +1,16 @@
 # T39 cost and funding decision
 
+**Owner update after this assessment:** the owner approved the quoted amount
+and requested continuation. Record the approved monthly project allowance as
+**USD 12.89**, not the earlier USD 15 candidate. The
+[owner approval record](evidence/t39-owner-approval.json) preserves that scope.
+Continue the staged work within this allowance and existing account controls.
+Fresh funding checks and exact resource/action scope still precede live work;
+the historical billing/individual-grant gaps below remain unverified, and the
+full integrated hosted execution path remains disabled until its release gates
+pass. The approval does not create an AWS hard billing cap or permit a paid-plan
+upgrade. This update supersedes only the previous lack of an owner allowance.
+
 **Assessment completed on 3 November 2026. Funding gate for new integrated
 hosted live execution: BLOCKED.** Continue local/offline implementation and
 design; this assessment authorizes no new cloud deployment, signing secret,

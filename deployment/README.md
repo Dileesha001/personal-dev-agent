@@ -40,3 +40,20 @@ docker run --rm --network none --read-only personal-dev-agent:local
 The smoke-test image does not define a hosted application. This is not a Telegram server. Verify Docker works before building. Image downloads use internet bandwidth. Pin a reviewed base-image digest before a hosted deployment.
 
 The separate `worker/` Dockerfile implements T12's pinned, minimal execution image. Build it with `deployment/worker` as the context, not the repository root. The [isolated worker guide](../docs/isolated-worker.md) documents its build/run commands, enforced controls and real isolation tests. The original application smoke-test image above is not accepted as a worker image.
+
+## T40 credential foundation
+
+`connectors.py` generates `connectors.json`; `connectors.guard` checks its four
+local rules. The separately deployed sixth stack, `personal-dev-agent-connectors`,
+contains one retained signing secret, four dedicated bounded roles and a private
+secret policy. It creates no permanent function or endpoint. The original five
+application/operations stacks are unchanged.
+
+The explicit owner bootstrap is `python -m deployment.verify_connector_credentials
+--apply-template-sha256 <reviewed digest>`; `--resume` reuses its recorded version.
+`python -m deployment.verify_connector_lambda --apply-template-sha256 <digest>`
+uses actual execution roles in an exactly owned disposable Lambda, records intent
+before creation, verifies revocation/denials and removes the function. No owner
+AssumeRole trust is added. See the [credential guide](../docs/hosted-credentials.md)
+for prerequisite wheel staging, uncertain creation recovery and retained-secret
+retirement. This does not enable integrated hosted execution.

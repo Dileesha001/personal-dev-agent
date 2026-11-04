@@ -26,7 +26,10 @@ with dependencies and acceptance criteria. T38's
 [integrated workflow design](integrated-hosted-workflow.md) is complete;
 T39's [cost/funding assessment](funding-decision.md) is complete with the funding
 gate for new hosted live execution **blocked**, pending actual billing and
-grant-coverage evidence. T40–T51 remain open. Hosted live execution is still disabled.
+grant-coverage evidence. The owner approved USD 12.89/month for continued work.
+T40's [scoped hosted credentials](hosted-credentials.md) are complete with real
+role/token revocation and secret-denial evidence. T41 through T51 remain open.
+Hosted live execution is still disabled.
 
 1. Integrate live models, workers and exact publication review into authenticated
    hosted jobs while preserving accounting, scope and non-replay boundaries.

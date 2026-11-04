@@ -209,7 +209,9 @@ See the [remaining task checklist (T38–T51)](docs/remaining-release-tasks.md)
 for the implementation order and acceptance criteria.
 T38's [hosted workflow design](docs/integrated-hosted-workflow.md) is complete;
 T39's [funding assessment](docs/funding-decision.md) is complete with the new
-hosted live funding gate **blocked**; T40–T51 remain open. Hosted live execution
+hosted live funding gate **blocked** pending billing/coverage evidence. The owner
+approved the USD 12.89 monthly project allowance. T40's [scoped hosted credentials](docs/hosted-credentials.md) are complete, with real
+revocation and denial checks; T41 through T51 remain open. Hosted live execution
 remains disabled.
 
 The original **T01–T37 checklist is complete** for its documented scopes.

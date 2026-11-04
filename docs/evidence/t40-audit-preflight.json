@@ -1,0 +1,8 @@
+{
+  "account_id": "145305170734",
+  "owned_sydney_trails": 0,
+  "logging_trails": 0,
+  "cloudformation_event_history_observed": true,
+  "audit_limit": "90-day Event history only unless a logging trail is observed; no trail provisioned by this task",
+  "mutations": false
+}

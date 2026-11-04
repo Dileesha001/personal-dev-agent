@@ -1,0 +1,11 @@
+{
+  "cfn_lint_version": "1.59.0",
+  "cfn_lint_exit": 0,
+  "guard_exit": 0,
+  "guard_rules": 4,
+  "negative_controls": [
+    "missing broker boundary rejected",
+    "public policy bypass rejected"
+  ],
+  "template_sha256": "ee4d36b404ba3ec21bb464071f6c35ab0f16226cf5b8db024d78142a90795b73"
+}

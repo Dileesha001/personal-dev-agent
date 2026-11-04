@@ -1,0 +1,781 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "T40 scoped connector credentials only; placeholder signing secret, separate stage roles, no functions or live activation.",
+  "Metadata": {
+    "AWSToolsMetrics": {
+      "AWSAgentToolkit": "aws-cloudformation@3"
+    }
+  },
+  "Conditions": {
+    "AgentEnvironment": {
+      "Fn::And": [
+        {
+          "Fn::Equals": [
+            {
+              "Ref": "AWS::AccountId"
+            },
+            "145305170734"
+          ]
+        },
+        {
+          "Fn::Equals": [
+            {
+              "Ref": "AWS::Region"
+            },
+            "ap-southeast-2"
+          ]
+        }
+      ]
+    }
+  },
+  "Resources": {
+    "AppSecret": {
+      "Type": "AWS::SecretsManager::Secret",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "Name": "personal-dev-agent/connectors/github",
+        "Description": "Pinned sandbox GitHub App signing material; trusted brokers only.",
+        "GenerateSecretString": {
+          "PasswordLength": 40,
+          "ExcludePunctuation": true
+        },
+        "Tags": [
+          {
+            "Key": "AgentPurpose",
+            "Value": "github-signing-broker"
+          }
+        ]
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Generated placeholder is intentionally invalid until owner privately bootstraps a reviewed immutable version.",
+          "must": [
+            "Pinned agent account and Sydney; hosted chat stays mock",
+            "No setup credentials or automatic activation"
+          ],
+          "mutable": "review-required"
+        }
+      },
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain"
+    },
+    "ReadBrokerBoundary": {
+      "Type": "AWS::IAM::ManagedPolicy",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "PolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Action": "secretsmanager:GetSecretValue",
+              "Resource": {
+                "Ref": "AppSecret"
+              }
+            },
+            {
+              "Effect": "Deny",
+              "Action": "secretsmanager:GetSecretValue",
+              "NotResource": {
+                "Ref": "AppSecret"
+              }
+            },
+            {
+              "Effect": "Allow",
+              "Action": "kms:Decrypt",
+              "Resource": {
+                "Fn::Sub": "arn:aws:kms:${AWS::Region}:${AWS::AccountId}:key/*"
+              },
+              "Condition": {
+                "StringEquals": {
+                  "kms:ViaService": {
+                    "Fn::Sub": "secretsmanager.${AWS::Region}.amazonaws.com"
+                  },
+                  "kms:EncryptionContext:SecretARN": {
+                    "Ref": "AppSecret"
+                  }
+                }
+              }
+            },
+            {
+              "Effect": "Allow",
+              "Action": "sts:GetCallerIdentity",
+              "Resource": "*"
+            },
+            {
+              "Effect": "Deny",
+              "NotAction": [
+                "kms:Decrypt",
+                "secretsmanager:GetSecretValue",
+                "sts:GetCallerIdentity"
+              ],
+              "Resource": "*"
+            }
+          ]
+        }
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Exact purpose ceiling; no role chaining, IAM mutation, worker launch or unrelated capabilities.",
+          "must": [
+            "Pinned agent account and Sydney; hosted chat stays mock",
+            "No setup credentials or automatic activation"
+          ],
+          "mutable": "review-required"
+        }
+      }
+    },
+    "ReadBrokerRole": {
+      "Type": "AWS::IAM::Role",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "RoleName": "personal-dev-agent-github-read-broker",
+        "Path": "/personal-dev-agent/",
+        "MaxSessionDuration": 3600,
+        "PermissionsBoundary": {
+          "Ref": "ReadBrokerBoundary"
+        },
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "ExactCapabilities",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": "secretsmanager:GetSecretValue",
+                  "Resource": {
+                    "Ref": "AppSecret"
+                  }
+                },
+                {
+                  "Effect": "Deny",
+                  "Action": "secretsmanager:GetSecretValue",
+                  "NotResource": {
+                    "Ref": "AppSecret"
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "kms:Decrypt",
+                  "Resource": {
+                    "Fn::Sub": "arn:aws:kms:${AWS::Region}:${AWS::AccountId}:key/*"
+                  },
+                  "Condition": {
+                    "StringEquals": {
+                      "kms:ViaService": {
+                        "Fn::Sub": "secretsmanager.${AWS::Region}.amazonaws.com"
+                      },
+                      "kms:EncryptionContext:SecretARN": {
+                        "Ref": "AppSecret"
+                      }
+                    }
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "sts:GetCallerIdentity",
+                  "Resource": "*"
+                },
+                {
+                  "Effect": "Deny",
+                  "NotAction": [
+                    "kms:Decrypt",
+                    "secretsmanager:GetSecretValue",
+                    "sts:GetCallerIdentity"
+                  ],
+                  "Resource": "*"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Dedicated future stage execution identity. Only owner setup may pass roles; no function is created here.",
+          "must": [
+            "Pinned agent account and Sydney; hosted chat stays mock",
+            "No setup credentials or automatic activation"
+          ],
+          "mutable": "review-required"
+        }
+      }
+    },
+    "PublishBrokerBoundary": {
+      "Type": "AWS::IAM::ManagedPolicy",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "PolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Action": "secretsmanager:GetSecretValue",
+              "Resource": {
+                "Ref": "AppSecret"
+              }
+            },
+            {
+              "Effect": "Deny",
+              "Action": "secretsmanager:GetSecretValue",
+              "NotResource": {
+                "Ref": "AppSecret"
+              }
+            },
+            {
+              "Effect": "Allow",
+              "Action": "kms:Decrypt",
+              "Resource": {
+                "Fn::Sub": "arn:aws:kms:${AWS::Region}:${AWS::AccountId}:key/*"
+              },
+              "Condition": {
+                "StringEquals": {
+                  "kms:ViaService": {
+                    "Fn::Sub": "secretsmanager.${AWS::Region}.amazonaws.com"
+                  },
+                  "kms:EncryptionContext:SecretARN": {
+                    "Ref": "AppSecret"
+                  }
+                }
+              }
+            },
+            {
+              "Effect": "Allow",
+              "Action": "sts:GetCallerIdentity",
+              "Resource": "*"
+            },
+            {
+              "Effect": "Deny",
+              "NotAction": [
+                "kms:Decrypt",
+                "secretsmanager:GetSecretValue",
+                "sts:GetCallerIdentity"
+              ],
+              "Resource": "*"
+            }
+          ]
+        }
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Exact purpose ceiling; no role chaining, IAM mutation, worker launch or unrelated capabilities.",
+          "must": [
+            "Pinned agent account and Sydney; hosted chat stays mock",
+            "No setup credentials or automatic activation"
+          ],
+          "mutable": "review-required"
+        }
+      }
+    },
+    "PublishBrokerRole": {
+      "Type": "AWS::IAM::Role",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "RoleName": "personal-dev-agent-github-publish-broker",
+        "Path": "/personal-dev-agent/",
+        "MaxSessionDuration": 3600,
+        "PermissionsBoundary": {
+          "Ref": "PublishBrokerBoundary"
+        },
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "ExactCapabilities",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": "secretsmanager:GetSecretValue",
+                  "Resource": {
+                    "Ref": "AppSecret"
+                  }
+                },
+                {
+                  "Effect": "Deny",
+                  "Action": "secretsmanager:GetSecretValue",
+                  "NotResource": {
+                    "Ref": "AppSecret"
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "kms:Decrypt",
+                  "Resource": {
+                    "Fn::Sub": "arn:aws:kms:${AWS::Region}:${AWS::AccountId}:key/*"
+                  },
+                  "Condition": {
+                    "StringEquals": {
+                      "kms:ViaService": {
+                        "Fn::Sub": "secretsmanager.${AWS::Region}.amazonaws.com"
+                      },
+                      "kms:EncryptionContext:SecretARN": {
+                        "Ref": "AppSecret"
+                      }
+                    }
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "sts:GetCallerIdentity",
+                  "Resource": "*"
+                },
+                {
+                  "Effect": "Deny",
+                  "NotAction": [
+                    "kms:Decrypt",
+                    "secretsmanager:GetSecretValue",
+                    "sts:GetCallerIdentity"
+                  ],
+                  "Resource": "*"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Dedicated future stage execution identity. Only owner setup may pass roles; no function is created here.",
+          "must": [
+            "Pinned agent account and Sydney; hosted chat stays mock",
+            "No setup credentials or automatic activation"
+          ],
+          "mutable": "review-required"
+        }
+      }
+    },
+    "ModelBoundary": {
+      "Type": "AWS::IAM::ManagedPolicy",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "PolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Action": "bedrock:InvokeModel",
+              "Resource": "arn:aws:bedrock:ap-southeast-2::foundation-model/qwen.qwen3-coder-30b-a3b-v1:0",
+              "Condition": {
+                "StringEquals": {
+                  "aws:RequestedRegion": "ap-southeast-2"
+                }
+              }
+            },
+            {
+              "Effect": "Deny",
+              "Action": "bedrock:InvokeModel",
+              "NotResource": "arn:aws:bedrock:ap-southeast-2::foundation-model/qwen.qwen3-coder-30b-a3b-v1:0"
+            },
+            {
+              "Effect": "Allow",
+              "Action": "sts:GetCallerIdentity",
+              "Resource": "*"
+            },
+            {
+              "Effect": "Deny",
+              "NotAction": [
+                "bedrock:InvokeModel",
+                "sts:GetCallerIdentity"
+              ],
+              "Resource": "*"
+            },
+            {
+              "Effect": "Deny",
+              "Action": "secretsmanager:*",
+              "Resource": "*"
+            }
+          ]
+        }
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Exact purpose ceiling; no role chaining, IAM mutation, worker launch or unrelated capabilities.",
+          "must": [
+            "Pinned agent account and Sydney; hosted chat stays mock",
+            "No setup credentials or automatic activation"
+          ],
+          "mutable": "review-required"
+        }
+      }
+    },
+    "ModelRole": {
+      "Type": "AWS::IAM::Role",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "RoleName": "personal-dev-agent-hosted-model",
+        "Path": "/personal-dev-agent/",
+        "MaxSessionDuration": 3600,
+        "PermissionsBoundary": {
+          "Ref": "ModelBoundary"
+        },
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "ExactCapabilities",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": "bedrock:InvokeModel",
+                  "Resource": "arn:aws:bedrock:ap-southeast-2::foundation-model/qwen.qwen3-coder-30b-a3b-v1:0",
+                  "Condition": {
+                    "StringEquals": {
+                      "aws:RequestedRegion": "ap-southeast-2"
+                    }
+                  }
+                },
+                {
+                  "Effect": "Deny",
+                  "Action": "bedrock:InvokeModel",
+                  "NotResource": "arn:aws:bedrock:ap-southeast-2::foundation-model/qwen.qwen3-coder-30b-a3b-v1:0"
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "sts:GetCallerIdentity",
+                  "Resource": "*"
+                },
+                {
+                  "Effect": "Deny",
+                  "NotAction": [
+                    "bedrock:InvokeModel",
+                    "sts:GetCallerIdentity"
+                  ],
+                  "Resource": "*"
+                },
+                {
+                  "Effect": "Deny",
+                  "Action": "secretsmanager:*",
+                  "Resource": "*"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Dedicated future stage execution identity. Only owner setup may pass roles; no function is created here.",
+          "must": [
+            "Pinned agent account and Sydney; hosted chat stays mock",
+            "No setup credentials or automatic activation"
+          ],
+          "mutable": "review-required"
+        }
+      }
+    },
+    "AwsReadBoundary": {
+      "Type": "AWS::IAM::ManagedPolicy",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "PolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Action": "cloudformation:ListStackResources",
+              "Resource": [
+                {
+                  "Fn::Sub": "arn:aws:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/personal-dev-agent-login/*"
+                },
+                {
+                  "Fn::Sub": "arn:aws:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/personal-dev-agent-worker/*"
+                },
+                {
+                  "Fn::Sub": "arn:aws:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/personal-dev-agent-operations/*"
+                },
+                {
+                  "Fn::Sub": "arn:aws:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/personal-dev-agent-alerts/*"
+                },
+                {
+                  "Fn::Sub": "arn:aws:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/personal-dev-agent-artifacts/*"
+                }
+              ],
+              "Condition": {
+                "StringEquals": {
+                  "aws:RequestedRegion": "ap-southeast-2"
+                }
+              }
+            },
+            {
+              "Effect": "Allow",
+              "Action": [
+                "freetier:GetAccountPlanState",
+                "freetier:GetFreeTierUsage"
+              ],
+              "Resource": "*",
+              "Condition": {
+                "StringEquals": {
+                  "aws:RequestedRegion": "us-east-1"
+                }
+              }
+            },
+            {
+              "Effect": "Allow",
+              "Action": "sts:GetCallerIdentity",
+              "Resource": "*"
+            },
+            {
+              "Effect": "Deny",
+              "NotAction": [
+                "cloudformation:ListStackResources",
+                "freetier:GetAccountPlanState",
+                "freetier:GetFreeTierUsage",
+                "sts:GetCallerIdentity"
+              ],
+              "Resource": "*"
+            },
+            {
+              "Effect": "Deny",
+              "Action": "secretsmanager:*",
+              "Resource": "*"
+            }
+          ]
+        }
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Exact purpose ceiling; no role chaining, IAM mutation, worker launch or unrelated capabilities.",
+          "must": [
+            "Pinned agent account and Sydney; hosted chat stays mock",
+            "No setup credentials or automatic activation"
+          ],
+          "mutable": "review-required"
+        }
+      }
+    },
+    "AwsReadRole": {
+      "Type": "AWS::IAM::Role",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "RoleName": "personal-dev-agent-hosted-aws-read",
+        "Path": "/personal-dev-agent/",
+        "MaxSessionDuration": 3600,
+        "PermissionsBoundary": {
+          "Ref": "AwsReadBoundary"
+        },
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "ExactCapabilities",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": "cloudformation:ListStackResources",
+                  "Resource": [
+                    {
+                      "Fn::Sub": "arn:aws:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/personal-dev-agent-login/*"
+                    },
+                    {
+                      "Fn::Sub": "arn:aws:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/personal-dev-agent-worker/*"
+                    },
+                    {
+                      "Fn::Sub": "arn:aws:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/personal-dev-agent-operations/*"
+                    },
+                    {
+                      "Fn::Sub": "arn:aws:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/personal-dev-agent-alerts/*"
+                    },
+                    {
+                      "Fn::Sub": "arn:aws:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/personal-dev-agent-artifacts/*"
+                    }
+                  ],
+                  "Condition": {
+                    "StringEquals": {
+                      "aws:RequestedRegion": "ap-southeast-2"
+                    }
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "freetier:GetAccountPlanState",
+                    "freetier:GetFreeTierUsage"
+                  ],
+                  "Resource": "*",
+                  "Condition": {
+                    "StringEquals": {
+                      "aws:RequestedRegion": "us-east-1"
+                    }
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "sts:GetCallerIdentity",
+                  "Resource": "*"
+                },
+                {
+                  "Effect": "Deny",
+                  "NotAction": [
+                    "cloudformation:ListStackResources",
+                    "freetier:GetAccountPlanState",
+                    "freetier:GetFreeTierUsage",
+                    "sts:GetCallerIdentity"
+                  ],
+                  "Resource": "*"
+                },
+                {
+                  "Effect": "Deny",
+                  "Action": "secretsmanager:*",
+                  "Resource": "*"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Dedicated future stage execution identity. Only owner setup may pass roles; no function is created here.",
+          "must": [
+            "Pinned agent account and Sydney; hosted chat stays mock",
+            "No setup credentials or automatic activation"
+          ],
+          "mutable": "review-required"
+        }
+      }
+    },
+    "SecretAccessBoundary": {
+      "Type": "AWS::SecretsManager::ResourcePolicy",
+      "Condition": "AgentEnvironment",
+      "Properties": {
+        "SecretId": {
+          "Ref": "AppSecret"
+        },
+        "BlockPublicPolicy": true,
+        "ResourcePolicy": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Deny",
+              "Principal": "*",
+              "Action": "secretsmanager:GetSecretValue",
+              "Resource": "*",
+              "Condition": {
+                "ArnNotEquals": {
+                  "aws:PrincipalArn": [
+                    {
+                      "Fn::GetAtt": [
+                        "ReadBrokerRole",
+                        "Arn"
+                      ]
+                    },
+                    {
+                      "Fn::GetAtt": [
+                        "PublishBrokerRole",
+                        "Arn"
+                      ]
+                    },
+                    "arn:aws:iam::145305170734:role/managed/AccountFullAccessRole"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Explicit secret-read denial for browser API, generated workers and other roles, even if later identity policy expands.",
+          "must": [
+            "Pinned agent account and Sydney; hosted chat stays mock",
+            "No setup credentials or automatic activation"
+          ],
+          "mutable": "review-required"
+        }
+      }
+    }
+  },
+  "Outputs": {
+    "SecretArn": {
+      "Value": {
+        "Ref": "AppSecret"
+      },
+      "Condition": "AgentEnvironment"
+    },
+    "ReadBrokerRoleArn": {
+      "Value": {
+        "Fn::GetAtt": [
+          "ReadBrokerRole",
+          "Arn"
+        ]
+      },
+      "Condition": "AgentEnvironment"
+    },
+    "PublishBrokerRoleArn": {
+      "Value": {
+        "Fn::GetAtt": [
+          "PublishBrokerRole",
+          "Arn"
+        ]
+      },
+      "Condition": "AgentEnvironment"
+    },
+    "ModelRoleArn": {
+      "Value": {
+        "Fn::GetAtt": [
+          "ModelRole",
+          "Arn"
+        ]
+      },
+      "Condition": "AgentEnvironment"
+    },
+    "AwsReadRoleArn": {
+      "Value": {
+        "Fn::GetAtt": [
+          "AwsReadRole",
+          "Arn"
+        ]
+      },
+      "Condition": "AgentEnvironment"
+    }
+  }
+}

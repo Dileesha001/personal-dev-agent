@@ -1,0 +1,25 @@
+# T40 project-specific rules; not a complete managed compliance ruleset.
+let roles = Resources.*[ Type == 'AWS::IAM::Role' ]
+
+rule agent_only {
+    Resources.*.Condition == 'AgentEnvironment'
+}
+rule bounded_service_roles {
+    %roles.Properties.Path == '/personal-dev-agent/'
+    %roles.Properties.MaxSessionDuration == 3600
+    %roles.Properties.PermissionsBoundary exists
+    %roles.Properties.ManagedPolicyArns !exists
+}
+rule retained_private_secret {
+    Resources.AppSecret.DeletionPolicy == 'Retain'
+    Resources.AppSecret.UpdateReplacePolicy == 'Retain'
+    Resources.AppSecret.Properties.SecretString !exists
+    Resources.AppSecret.Properties.GenerateSecretString.PasswordLength == 40
+    Resources.SecretAccessBoundary.Properties.BlockPublicPolicy == true
+    Resources.SecretAccessBoundary.Properties.ResourcePolicy.Statement[0].Effect == 'Deny'
+    Resources.SecretAccessBoundary.Properties.ResourcePolicy.Statement[0].Condition.ArnNotEquals.'aws:PrincipalArn' exists
+}
+rule no_execution_resources {
+    Resources.*.Type != 'AWS::Lambda::Function'
+    Resources.*.Type != 'AWS::EC2::Instance'
+}

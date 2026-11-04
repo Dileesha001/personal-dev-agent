@@ -308,3 +308,11 @@ release work includes automatic hosted model/worker/publication integration,
 physical-phone/Safari acceptance, billing reconciliation and a funded
 post-credit hosting decision. PWA installation, arbitrary provider switching,
 unrestricted shell/AWS tools and automatic merges are not implemented.
+
+### Scoped hosted credentials (T40)
+
+The [credential guide](hosted-credentials.md) documents the separate connector
+stack, pinned secret/version, bounded model/AWS-read/broker roles, rotation,
+revocation, compromise recovery and exact probe verification. This foundation
+does not enable hosted live chat. Preserve the retained signing secret and the
+recorded issued-before deny fence when reviewing recovery or teardown.
