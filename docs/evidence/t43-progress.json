@@ -1,0 +1,88 @@
+{
+    "task":  "T43",
+    "recorded_at":  "2026-11-05T08:13:36.0050158Z",
+    "status":  "in_progress_local_foundation_verified_runtime_and_live_acceptance_pending",
+    "complete":  false,
+    "live_resources_changed":  false,
+    "new_model_calls":  0,
+    "cloud_workers_launched":  0,
+    "production_development_routes_enabled":  false,
+    "t42_complete":  false,
+    "tests":  {
+                  "affected":  {
+                                   "tests_run":  139,
+                                   "failures":  0,
+                                   "errors":  0,
+                                   "skipped":  0,
+                                   "expected_failures":  0,
+                                   "unexpected_successes":  0,
+                                   "successful":  true,
+                                   "duration_seconds":  51.894
+                               },
+                  "focused":  {
+                                  "tests_run":  32,
+                                  "failures":  0,
+                                  "errors":  0,
+                                  "skipped":  0,
+                                  "expected_failures":  0,
+                                  "unexpected_successes":  0,
+                                  "successful":  true,
+                                  "duration_seconds":  0.113
+                              },
+                  "docker":  {
+                                 "tests_run":  2,
+                                 "failures":  0,
+                                 "errors":  0,
+                                 "skipped":  0,
+                                 "expected_failures":  0,
+                                 "unexpected_successes":  0,
+                                 "successful":  true,
+                                 "duration_seconds":  29.095
+                             },
+                  "github":  {
+                                 "tests_run":  75,
+                                 "failures":  0,
+                                 "errors":  0,
+                                 "skipped":  0,
+                                 "expected_failures":  0,
+                                 "unexpected_successes":  0,
+                                 "successful":  true,
+                                 "duration_seconds":  25.709
+                             }
+              },
+    "docker_image":  "sha256:cf0a63ebcf8d7dca84ad556ceeb77d05701998812c3ce6c503c7c3224caa702c",
+    "docker_source":  "Synthetic local source fixture; not a real hosted GitHub/EC2 job",
+    "main_suite_checkpoint":  {
+                                  "result":  {
+                                                 "tests_run":  452,
+                                                 "failures":  0,
+                                                 "errors":  1,
+                                                 "skipped":  1,
+                                                 "expected_failures":  0,
+                                                 "unexpected_successes":  0,
+                                                 "successful":  false,
+                                                 "duration_seconds":  179.699
+                                             },
+                                  "strict_pass":  false,
+                                  "explanation":  "One existing WinError 1314 symlink-creation error and one existing symlink-permission skip persisted outside the sandbox. Broader checkpoint preceded final source-stage separation; final affected suite covers the changed code."
+                              },
+    "credential_pattern_scan_findings":  0,
+    "remaining":  [
+                      "Scoped runtime factories and deployment/IAM review",
+                      "Development outbox relay, queue and durable coordinator wiring",
+                      "Explicit owner frontend development submission and saved results",
+                      "AWS authentication, current funding, deployment and independent permission readback",
+                      "Real hosted job and authenticated browser acceptance with exact EC2 cleanup",
+                      "Final evidence and disabled admission before checking off T43"
+                  ],
+    "source_sha256":  {
+                          "personal_dev_agent/worker/hosted_transport.py":  "3ba32175d6031b53f18fa45331c89322f9f976b5ec7a7cd05ec9fc0cbddd993e",
+                          "personal_dev_agent/github/development_reads.py":  "6a2181282577fef149e1b8d6b28de91fd5f86a2aeb531f8a7540459507a395b8",
+                          "personal_dev_agent/live/hosted_development.py":  "fd7444c0038f9bf9ea4ec07576a6bf6986cdb11c542da68e29b5a8cb09741944",
+                          "tests/integration/test_hosted_development_docker.py":  "205dd803fb6ec3ec84358852e1f8774f6aaeeed82172b8e2724a6e45573e12a4",
+                          "personal_dev_agent/worker/hosted_development.py":  "2aa063329f855866cf36dcebdc03ef7cf9041743e41002e2ae210a6d2a93ec50",
+                          "personal_dev_agent/web/api.py":  "6fffa63682c68a90b331e4c95e6d68ecc2ab989e698a94ea4fd0ebc14a3e25d3",
+                          "deployment/cloud_worker_host.py":  "1fc49455e871733da7db6f478ab0035579474b363b4dc98c64fe48de95f212ea",
+                          "tests/test_hosted_development.py":  "2c21d8e6d212c2e8f7dffb01f4b8718d231269e9e262675c8bf2206431de2fd3"
+                      }
+}

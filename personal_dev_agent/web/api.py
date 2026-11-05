@@ -85,11 +85,13 @@ class Request:
 
 
 class Router:
-    def __init__(self, *, origin, auth, service=None, settings=None, secure=True, browser_jobs=None, live_jobs=None):
+    def __init__(self, *, origin, auth, service=None, settings=None, secure=True, browser_jobs=None, live_jobs=None,
+                 development_jobs=None):
         self.host = validate_origin(origin, secure=secure)
         self.origin, self.auth, self.service = origin, auth, service
         self.settings, self.secure = settings, secure
         self.live_jobs = live_jobs
+        self.development_jobs = development_jobs
         concurrency = service.settings.max_concurrent_jobs if service is not None else 1
         self._jobs = threading.BoundedSemaphore(concurrency)
         self.browser_jobs = (browser_jobs if browser_jobs is not None else
@@ -209,6 +211,21 @@ class Router:
 
     def _route(self, request, body, cancel):
         method, path = request.method, request.path
+        if path.startswith('/api/development/'):
+            if self.development_jobs is None:
+                return error(503, 'development_disabled', 'Funded development is not enabled')
+            if method == 'POST' and path == '/api/development/jobs':
+                payload = self._json(request, body)
+                if set(payload) != {'request_id', 'parent_job_id', 'read_paths', 'write_paths', 'proposal'}:
+                    return error(400, 'invalid_fields', 'Use a saved model job, explicit file scope and stable request identifier')
+                return result(202, self.development_jobs.submit(**payload))
+            parts = path.strip('/').split('/')
+            if len(parts) >= 4 and parts[:3] == ['api', 'development', 'jobs']:
+                if method == 'GET' and len(parts) == 4 and not body:
+                    return result(200, self.development_jobs.get(parts[3]))
+                if method == 'POST' and len(parts) == 5 and parts[4] == 'cancel' and not body:
+                    return result(200, self.development_jobs.cancel(parts[3]))
+            return error(404, 'not_found', 'Not found')
         if path.startswith('/api/live/'):
             if self.live_jobs is None:
                 return error(503, 'live_disabled', 'Funded live chat is not enabled')

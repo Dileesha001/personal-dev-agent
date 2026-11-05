@@ -11,6 +11,7 @@ from urllib.request import Request, urlopen
 
 from personal_dev_agent.worker.docker import DockerWorker, WorkerLimits, _payload
 from personal_dev_agent.live.limits import SHUTDOWN
+from personal_dev_agent.worker.hosted_development import validate_manifest, run_checks as development_checks
 
 
 def command(arguments, *, timeout=60):
@@ -53,31 +54,44 @@ def main():
     if len(raw) > 1048576 or hashlib.sha256(raw).hexdigest() != expected:
         raise RuntimeError("host_input_integrity_failed")
     payload = json.loads(raw)
-    if set(payload) != {"files", "operation", "entrypoint"}:
-        raise RuntimeError("invalid_host_payload")
-    _payload(payload["files"], payload["entrypoint"], payload["operation"])
+    development = payload.get('operation') == 'hosted_development'
+    deadline = SHUTDOWN
+    if development:
+        # The host revalidates the complete saved proposal before any code runs.
+        if (set(payload) != {'operation', 'manifest', 'deadline_ms'}
+                or type(payload['deadline_ms']) is not int or payload['deadline_ms'] <= time.time() * 1000
+                or payload['deadline_ms'] > min(SHUTDOWN, time.time() + 900) * 1000):
+            raise RuntimeError('invalid_host_deadline')
+        deadline = min(SHUTDOWN, payload['deadline_ms'] / 1000)
+        validate_manifest(payload['manifest'])
+    else:
+        if set(payload) != {"files", "operation", "entrypoint"}:
+            raise RuntimeError("invalid_host_payload")
+        _payload(payload["files"], payload["entrypoint"], payload["operation"])
     context = root / "deployment" / "worker"
     # FROM is digest-pinned; build steps receive no network or host credentials.
     image = command(["docker", "build", "--network", "none", "--quiet", str(context)], timeout=300)
     if not re.fullmatch(r"sha256:[a-f0-9]{64}", image):
         raise RuntimeError("host_image_identity_failed")
-    remaining = min(30, math.floor(SHUTDOWN - time.time()))
+    remaining = min(30, math.floor(deadline - time.time()))
     if remaining < 1:
         raise RuntimeError("worker_expired")
     limits = WorkerLimits(timeout_seconds=remaining)
     worker = DockerWorker(image, limits=limits)
     class Expiry:
         def is_set(self):
-            return time.time() >= SHUTDOWN
+            return time.time() >= deadline
     started = time.monotonic()
-    if payload["operation"] == "python":
+    if development:
+        result = development_checks(payload['manifest'], worker, cancel=Expiry())
+    elif payload["operation"] == "python":
         result = worker.run(payload["files"], entrypoint=payload["entrypoint"], cancel=Expiry())
     elif payload["operation"] == "unittest":
         result = worker.run_checks(payload["files"], cancel=Expiry())
     else:
         raise RuntimeError("invalid_host_operation")
     receipt = {"transport": "disposable_ec2", "job_id": job_id, "instance_id": instance_id,
-        "payload_sha256": expected, "worker": asdict(result),
+        "payload_sha256": expected, **({'development': result} if development else {'worker': asdict(result)}),
         "worker_step_wall_seconds": round(time.monotonic() - started, 6),
         "enforced_limits": asdict(limits)}
     encoded = json.dumps(receipt, allow_nan=False).encode()

@@ -106,6 +106,12 @@ Greenfield exclusion and fixed shutdown deadline.
   **Acceptance:** a hosted job reproduces the sandbox defect, applies the fix
   and passes the required checks. Failed tests or uncertain cleanup prevent
   publication; generated code gets no controller credentials or host access.
+  **In progress:** [hosted development foundation](hosted-development-jobs.md)
+  adds owner-bound durable intent/resource reservations, pinned multi-file reads,
+  validated patch manifests, independent baseline/regression/final checks,
+  versioned artifacts and cleanup-gated results. Production runtime/outbox/UI
+  wiring, scoped deployment and real container/hosted acceptance remain open;
+  [progress receipt](evidence/t43-progress.json). T43 is not checked off.
 
 - [ ] **T44 — Add browser review for real changes.** Extend the current simulated
   review screen to show actual worker diffs, checks, repository/base/head,
