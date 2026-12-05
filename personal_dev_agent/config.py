@@ -52,6 +52,11 @@ class Settings:
     live_model_enabled: bool = False
     mutations_enabled: bool = False
     worker_enabled: bool = False
+    jarvis_ollama_url: str = "http://127.0.0.1:11434"
+    jarvis_ollama_model: str = "deepseek-v4-pro:latest"
+    jarvis_ollama_think: bool = False
+    jarvis_assistant_name: str = "JARVIS"
+    jarvis_user_title: str = "Sir"
 
     def __post_init__(self):
         # Validate direct construction too, not only environment parsing.
@@ -102,6 +107,18 @@ class Settings:
             value = getattr(self, name)
             if type(value) is not bool or value:
                 raise ConfigurationError(f"{variable} cannot be enabled before its execution controls exist")
+        if (not isinstance(self.jarvis_ollama_url, str) or len(self.jarvis_ollama_url) > 256
+                or any(ch.isspace() for ch in self.jarvis_ollama_url)
+                or not self.jarvis_ollama_url.startswith(("http://127.0.0.1:", "http://localhost:"))):
+            raise ConfigurationError("JARVIS_OLLAMA_URL must be a local loopback http://127.0.0.1: or http://localhost: URL")
+        if not isinstance(self.jarvis_ollama_model, str) or not self.jarvis_ollama_model.strip() or len(self.jarvis_ollama_model) > 128:
+            raise ConfigurationError("JARVIS_OLLAMA_MODEL must be a non-empty string up to 128 characters")
+        if type(self.jarvis_ollama_think) is not bool:
+            raise ConfigurationError("JARVIS_OLLAMA_THINK must be 0 or 1")
+        if not isinstance(self.jarvis_assistant_name, str) or not self.jarvis_assistant_name.strip() or len(self.jarvis_assistant_name) > 64:
+            raise ConfigurationError("JARVIS_ASSISTANT_NAME must be a non-empty string up to 64 characters")
+        if not isinstance(self.jarvis_user_title, str) or len(self.jarvis_user_title) > 64:
+            raise ConfigurationError("JARVIS_USER_TITLE must be a string up to 64 characters")
 
 
 def load_settings(environ: Mapping[str, str] | None = None, *, base_directory: Path | None = None) -> Settings:
@@ -118,6 +135,10 @@ def load_settings(environ: Mapping[str, str] | None = None, *, base_directory: P
                         *(entry[0] for entry in _LIMITS.values())}
     if any(key.startswith("AGENT_") and key not in known_agent_keys for key in env):
         raise ConfigurationError("Unknown AGENT_ configuration setting")
+    known_jarvis_keys = {"JARVIS_OLLAMA_URL", "JARVIS_OLLAMA_MODEL", "JARVIS_OLLAMA_THINK",
+                         "JARVIS_ASSISTANT_NAME", "JARVIS_USER_TITLE"}
+    if any(key.startswith("JARVIS_") and key not in known_jarvis_keys for key in env):
+        raise ConfigurationError("Unknown JARVIS_ configuration setting")
 
     def text(variable: str, default: str) -> str:
         value = env.get(variable, default)
@@ -154,8 +175,17 @@ def load_settings(environ: Mapping[str, str] | None = None, *, base_directory: P
             workspace = (Path.cwd() if base_directory is None else base_directory) / workspace
     except (OSError, ValueError):
         raise ConfigurationError("AGENT_WORKSPACE must resolve to an existing directory") from None
+    raw_jarvis_think = text("JARVIS_OLLAMA_THINK", "0")
+    if raw_jarvis_think not in {"0", "1"}:
+        raise ConfigurationError("JARVIS_OLLAMA_THINK must be 0 or 1")
     return Settings(
         model_provider=text("MODEL_PROVIDER", "mock"),
         model_name=text("MODEL_NAME", "offline-mock"),
-        repositories=frozenset(repositories), workspace=workspace, state_path=Path(raw_state_path), **values,
+        repositories=frozenset(repositories), workspace=workspace, state_path=Path(raw_state_path),
+        jarvis_ollama_url=text("JARVIS_OLLAMA_URL", Settings.jarvis_ollama_url),
+        jarvis_ollama_model=text("JARVIS_OLLAMA_MODEL", Settings.jarvis_ollama_model),
+        jarvis_ollama_think=(raw_jarvis_think == "1"),
+        jarvis_assistant_name=text("JARVIS_ASSISTANT_NAME", Settings.jarvis_assistant_name),
+        jarvis_user_title=text("JARVIS_USER_TITLE", Settings.jarvis_user_title),
+        **values,
     )
