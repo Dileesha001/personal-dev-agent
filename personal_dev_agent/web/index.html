@@ -18,7 +18,7 @@
 <button id="refresh" type="button">Refresh saved state</button>
 </aside>
 <section class="chat" aria-label="Chat">
-<div class="chat-heading"><div><h2 id="conversation-title">New conversation</h2><p>Offline replies. External tools and live models are not connected to this chat.</p></div></div>
+<div class="chat-heading"><div><h2 id="conversation-title">New conversation</h2><p>Offline replies. External tools and live models are not connected to this chat.</p></div><div class="model-setting"><label for="model-provider">Model</label><select id="model-provider"><option value="mock">Offline mock</option><option value="ollama">Local Ollama</option></select></div></div>
 <div id="job-progress" class="job-progress" hidden><p id="job-status" role="status"></p><progress id="job-running" aria-label="Job is running"></progress><button id="cancel-job" type="button">Cancel job</button></div>
 <div id="messages" role="log" aria-label="Saved messages" aria-live="polite" tabindex="0"></div>
 <form id="chat-form"><label for="message">What would you like to work on?</label>

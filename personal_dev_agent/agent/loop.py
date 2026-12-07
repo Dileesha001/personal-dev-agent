@@ -10,6 +10,7 @@ from personal_dev_agent.adapters.models.contract import (
     ProviderError, TokenUsage, ToolCall, ToolDefinition, json_object,
 )
 from personal_dev_agent.adapters.models.mock import MockModel
+from personal_dev_agent.adapters.models.ollama import OllamaModel
 from personal_dev_agent.agent.instructions import INSTRUCTIONS
 from personal_dev_agent.agent.runner import CallFailed, CallStopped, OfflineRunner
 from personal_dev_agent.agent.tools import CATALOGUE, FakeConnector
@@ -84,13 +85,14 @@ def run_job(message: str, *, settings: Settings | None = None,
     iterations = attempts = accounted = failures = 0
     runner = None
     in_flight = set()
+    job_mode = "simulation"
     deadline = time.monotonic() + settings.job_timeout_seconds
 
     def finish(status, *, answer=None, error_code=None):
         snapshot = JobResult(status, tuple(messages), tuple(executions), answer, iterations,
-                             attempts, accounted, tuple(usages), error_code)
+                             attempts, accounted, tuple(usages), error_code, mode=job_mode)
         report = build_report(asdict(snapshot), in_flight=in_flight)
-        if status == "completed" and (operations or type(provider) is not MockModel):
+        if status == "completed" and (operations or not isinstance(provider, (MockModel, OllamaModel))):
             answer = FinalAnswer(render_report(report),
                                  completed=tuple(item["call_id"] for item in report["completed"]),
                                  planned=tuple(item["call_id"] for item in report["proposed"]),
@@ -108,7 +110,7 @@ def run_job(message: str, *, settings: Settings | None = None,
     def save(intent=None):
         if checkpoint is not None:
             checkpoint(JobResult("running", tuple(messages), tuple(executions), None, iterations,
-                                 attempts, accounted, tuple(usages)), intent)
+                                 attempts, accounted, tuple(usages), mode=job_mode), intent)
 
     def check():
         if cancel is not None and cancel.is_set():
@@ -128,7 +130,9 @@ def run_job(message: str, *, settings: Settings | None = None,
         messages.extend((Message("system", INSTRUCTIONS), Message("user", message)))
         save()
         seen_ids = set()
-        provider = MockModel() if provider is None else provider
+        if provider is None:
+            provider = (OllamaModel.from_settings(settings, fallback_to_mock=True)
+                        if settings.model_provider == "ollama" else MockModel())
         connector = FakeConnector() if connector is None else connector
 
         while iterations < settings.max_tool_iterations:
@@ -148,13 +152,20 @@ def run_job(message: str, *, settings: Settings | None = None,
             if runner is None:
                 runner = OfflineRunner(provider, connector, deadline, cancel)
             response = runner.invoke("model", request, request.timeout_seconds)
-            if not isinstance(response, ModelResponse) or response.mode != "simulation":
+            if not isinstance(response, ModelResponse) or response.mode not in {"simulation", "local"}:
                 return finish("invalid_response", error_code="invalid_response")
+            if response.mode == "local":
+                job_mode = "local"
             usages.append(response.usage)
             if response.usage.source == "unknown":
                 return finish("invalid_response", error_code="invalid_response")
-            output_size = max(_response_size(response), response.usage.output_tokens)
-            accounted += max(input_size, response.usage.input_tokens) + output_size
+            if response.mode == "local" and response.usage.source == "local" and response.usage.output_tokens > 0:
+                output_size = response.usage.output_tokens
+                input_tokens = response.usage.input_tokens if response.usage.input_tokens > 0 else input_size
+                accounted += input_tokens + output_size
+            else:
+                output_size = max(_response_size(response), response.usage.output_tokens)
+                accounted += max(input_size, response.usage.input_tokens) + output_size
             save()
             check()
             if output_size > output_limit or accounted > settings.max_job_tokens:

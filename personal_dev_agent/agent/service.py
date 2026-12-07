@@ -1,10 +1,10 @@
 """Durable local jobs; repeated request IDs never dispatch another run."""
-from dataclasses import asdict
+from dataclasses import asdict, replace
 import time
 
 from personal_dev_agent.adapters.models.contract import ProviderError
 from personal_dev_agent.agent.loop import run_job
-from personal_dev_agent.config import Settings
+from personal_dev_agent.config import ConfigurationError, Settings
 from personal_dev_agent.state.store import StateStore
 from personal_dev_agent.state import StateConflict
 from personal_dev_agent.agent.runner import OfflineRunner, CallFailed, CallStopped
@@ -20,10 +20,24 @@ class AgentService:
         self.store.recover_interrupted()
         self.store.purge_expired(days=settings.history_retention_days)
 
+    def _default_adapter_name(self):
+        return "OllamaModel" if self.settings.model_provider == "ollama" else "MockModel"
+
+    def set_model_provider(self, provider: str) -> Settings:
+        if provider not in {"mock", "ollama"}:
+            raise ConfigurationError("MODEL_PROVIDER supports only mock or ollama")
+        self.settings = replace(
+            self.settings,
+            model_provider=provider,
+            model_name="offline-mock" if provider == "mock" else self.settings.jarvis_ollama_model,
+        )
+        return self.settings
+
     def _scope(self, operations, adapter):
+        mode = "local" if self.settings.model_provider == "ollama" and adapter == "OllamaModel" else "simulation"
         return {"repositories": sorted(self.settings.repositories), "operations": list(operations),
                 "model_provider": self.settings.model_provider, "model_name": self.settings.model_name,
-                "adapter": adapter, "mode": "simulation",
+                "adapter": adapter, "mode": mode,
                 "limits": {name: getattr(self.settings, name) for name in (
                     "max_tool_iterations", "max_tool_calls", "max_consecutive_tool_failures", "max_job_tokens",
                     "max_output_tokens", "tool_timeout_seconds", "job_timeout_seconds")}}
@@ -90,7 +104,7 @@ class AgentService:
             raise ProviderError("invalid_request")
         self.store.recover_interrupted()
         self.store.purge_expired(days=self.settings.history_retention_days)
-        scope = self._scope(operations, "MockModel" if provider is None else type(provider).__name__)
+        scope = self._scope(operations, self._default_adapter_name() if provider is None else type(provider).__name__)
         job, created = self.store.create_job(message, scope=scope, conversation_id=conversation_id, request_id=request_id)
         if not created:
             return self.store.get_job(job["id"])
@@ -100,14 +114,14 @@ class AgentService:
         """Persist an offline-only browser submission before returning its identity."""
         self.store.recover_interrupted()
         self.store.purge_expired(days=self.settings.history_retention_days)
-        return self.store.create_job(message, scope=self._scope((), "MockModel"),
+        return self.store.create_job(message, scope=self._scope((), self._default_adapter_name()),
                                      conversation_id=conversation_id, request_id=request_id)
 
     def run_browser_job(self, job_id, message, *, cancel):
         job = self.store.get_job(job_id)
         if job["status"] != "queued":
             return job
-        if job["scope"] != self._scope((), "MockModel"):
+        if job["scope"] != self._scope((), self._default_adapter_name()):
             raise StateConflict("Browser job scope changed")
         return self._execute(job, message, cancel=cancel)
 

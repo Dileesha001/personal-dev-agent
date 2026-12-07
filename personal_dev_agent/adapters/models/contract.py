@@ -163,10 +163,10 @@ class ModelRequest:
 class TokenUsage:
     input_tokens: int | None = None
     output_tokens: int | None = None
-    source: Literal["reported", "estimated", "simulated", "unknown"] = "unknown"
+    source: Literal["reported", "estimated", "simulated", "local", "unknown"] = "unknown"
 
     def __post_init__(self):
-        if not isinstance(self.source, str) or self.source not in {"reported", "estimated", "simulated", "unknown"}:
+        if not isinstance(self.source, str) or self.source not in {"reported", "estimated", "simulated", "local", "unknown"}:
             raise ContractError("Invalid token usage source")
         counts = (self.input_tokens, self.output_tokens)
         if any(value is not None and (type(value) is not int or value < 0) for value in counts):
@@ -202,17 +202,17 @@ class FinalAnswer:
 class ModelResponse:
     status: Literal["completed", "tool_calls", "incomplete"]
     usage: TokenUsage
-    mode: Literal["simulation", "live"]
+    mode: Literal["simulation", "local", "live"]
     answer: FinalAnswer | None = None
     tool_calls: tuple[ToolCall, ...] = ()
 
     def __post_init__(self):
         _tuple(self.tool_calls, ToolCall)
         if (not isinstance(self.usage, TokenUsage) or not isinstance(self.mode, str)
-                or self.mode not in {"simulation", "live"}):
+                or self.mode not in {"simulation", "local", "live"}):
             raise ContractError("Invalid response usage or execution mode")
-        if self.mode == "live" and self.usage.source == "simulated":
-            raise ContractError("Live responses cannot report simulated usage")
+        if self.mode in {"live", "local"} and self.usage.source == "simulated":
+            raise ContractError("Live or local responses cannot report simulated usage")
         if self.answer is not None and not isinstance(self.answer, FinalAnswer):
             raise ContractError("Invalid final answer")
         if self.status == "completed":

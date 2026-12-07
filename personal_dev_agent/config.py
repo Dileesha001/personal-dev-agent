@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 import os
 from pathlib import Path
 import re
+from urllib.parse import urlsplit
 
 
 class ConfigurationError(ValueError):
@@ -60,10 +61,17 @@ class Settings:
 
     def __post_init__(self):
         # Validate direct construction too, not only environment parsing.
-        if self.model_provider != "mock":
-            raise ConfigurationError("MODEL_PROVIDER supports only mock in this release")
-        if self.model_name != "offline-mock":
-            raise ConfigurationError("MODEL_NAME must be offline-mock for the mock provider")
+        if self.model_provider not in {"mock", "ollama"}:
+            raise ConfigurationError("MODEL_PROVIDER supports only mock or ollama")
+        if self.model_provider == "mock":
+            if self.model_name != "offline-mock":
+                raise ConfigurationError("MODEL_NAME must be offline-mock for the mock provider")
+        else:
+            if self.model_name == "offline-mock":
+                object.__setattr__(self, "model_name", self.jarvis_ollama_model)
+            if (not isinstance(self.model_name, str) or not self.model_name.strip() or len(self.model_name) > 128
+                    or any(ch.isspace() or ord(ch) < 32 or ord(ch) == 127 for ch in self.model_name)):
+                raise ConfigurationError("MODEL_NAME must be a valid local model name for the ollama provider")
         if not isinstance(self.repositories, frozenset) or len(self.repositories) > 20:
             raise ConfigurationError("AGENT_REPOSITORIES must contain at most 20 exact repositories")
         for repository in self.repositories:
@@ -107,11 +115,23 @@ class Settings:
             value = getattr(self, name)
             if type(value) is not bool or value:
                 raise ConfigurationError(f"{variable} cannot be enabled before its execution controls exist")
-        if (not isinstance(self.jarvis_ollama_url, str) or len(self.jarvis_ollama_url) > 256
-                or any(ch.isspace() for ch in self.jarvis_ollama_url)
-                or not self.jarvis_ollama_url.startswith(("http://127.0.0.1:", "http://localhost:"))):
+        if (not isinstance(self.jarvis_ollama_url, str) or not self.jarvis_ollama_url
+                or len(self.jarvis_ollama_url) > 256
+                or any(ch.isspace() or ord(ch) < 32 or ord(ch) == 127 for ch in self.jarvis_ollama_url)):
             raise ConfigurationError("JARVIS_OLLAMA_URL must be a local loopback http://127.0.0.1: or http://localhost: URL")
-        if not isinstance(self.jarvis_ollama_model, str) or not self.jarvis_ollama_model.strip() or len(self.jarvis_ollama_model) > 128:
+        try:
+            parsed_url = urlsplit(self.jarvis_ollama_url)
+            port = parsed_url.port
+        except ValueError:
+            raise ConfigurationError("JARVIS_OLLAMA_URL must be a local loopback http://127.0.0.1: or http://localhost: URL") from None
+        if (parsed_url.scheme != "http" or parsed_url.hostname not in {"127.0.0.1", "localhost"}
+                or port is None or not 1 <= port <= 65535
+                or parsed_url.username is not None or parsed_url.password is not None
+                or parsed_url.path not in {"", "/"} or parsed_url.query or parsed_url.fragment):
+            raise ConfigurationError("JARVIS_OLLAMA_URL must be a local loopback http://127.0.0.1: or http://localhost: URL")
+        if (not isinstance(self.jarvis_ollama_model, str) or not self.jarvis_ollama_model.strip()
+                or len(self.jarvis_ollama_model) > 128
+                or any(ch.isspace() or ord(ch) < 32 or ord(ch) == 127 for ch in self.jarvis_ollama_model)):
             raise ConfigurationError("JARVIS_OLLAMA_MODEL must be a non-empty string up to 128 characters")
         if type(self.jarvis_ollama_think) is not bool:
             raise ConfigurationError("JARVIS_OLLAMA_THINK must be 0 or 1")
@@ -178,12 +198,16 @@ def load_settings(environ: Mapping[str, str] | None = None, *, base_directory: P
     raw_jarvis_think = text("JARVIS_OLLAMA_THINK", "0")
     if raw_jarvis_think not in {"0", "1"}:
         raise ConfigurationError("JARVIS_OLLAMA_THINK must be 0 or 1")
+    provider = text("MODEL_PROVIDER", "mock")
+    jarvis_ollama_model = text("JARVIS_OLLAMA_MODEL", Settings.jarvis_ollama_model)
+    model_name = (text("MODEL_NAME", "") if "MODEL_NAME" in env
+                  else (jarvis_ollama_model if provider == "ollama" else "offline-mock"))
     return Settings(
-        model_provider=text("MODEL_PROVIDER", "mock"),
-        model_name=text("MODEL_NAME", "offline-mock"),
+        model_provider=provider,
+        model_name=model_name,
         repositories=frozenset(repositories), workspace=workspace, state_path=Path(raw_state_path),
         jarvis_ollama_url=text("JARVIS_OLLAMA_URL", Settings.jarvis_ollama_url),
-        jarvis_ollama_model=text("JARVIS_OLLAMA_MODEL", Settings.jarvis_ollama_model),
+        jarvis_ollama_model=jarvis_ollama_model,
         jarvis_ollama_think=(raw_jarvis_think == "1"),
         jarvis_assistant_name=text("JARVIS_ASSISTANT_NAME", Settings.jarvis_assistant_name),
         jarvis_user_title=text("JARVIS_USER_TITLE", Settings.jarvis_user_title),

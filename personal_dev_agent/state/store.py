@@ -327,7 +327,7 @@ class StateStore(ApprovalWorkflow):
         snapshot = row["snapshot"]
         snapshot["report_json"] = _json(report)
         if snapshot.get("answer") and (row["tools"] or row["scope"].get("operations")
-                or row["scope"].get("adapter", "MockModel") != "MockModel"):
+                or row["scope"].get("adapter", "MockModel") not in {"MockModel", "OllamaModel"}):
             original = snapshot["answer"]["text"]
             snapshot["answer"].update(text=render_report(report), completed=[])
             for message in reversed(snapshot.get("messages", [])):

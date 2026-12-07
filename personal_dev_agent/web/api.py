@@ -1,5 +1,5 @@
 """Transport-independent authenticated routing shared by preview and ASGI."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import json
 from pathlib import Path
 import re
@@ -7,7 +7,7 @@ import threading
 from urllib.parse import urlsplit
 
 from personal_dev_agent.agent.loop import reply
-from personal_dev_agent.config import ConfigurationError
+from personal_dev_agent.config import ConfigurationError, load_settings
 from personal_dev_agent.state import StateConflict, StateError
 from personal_dev_agent.web.jobs import BrowserJobs, JobCapacity
 from personal_dev_agent.live.limits import LimitError
@@ -100,6 +100,20 @@ class Router:
     def close(self):
         if self.browser_jobs is not None:
             self.browser_jobs.close()
+
+    def _model_settings(self):
+        if self.service is not None:
+            return self.service.settings
+        return self.settings if self.settings is not None else load_settings()
+
+    def _model_settings_payload(self):
+        settings = self._model_settings()
+        return {
+            "model_provider": settings.model_provider,
+            "model_name": settings.model_name,
+            "ollama_model": settings.jarvis_ollama_model,
+            "available_providers": ["mock", "ollama"],
+        }
 
     def prepare(self, method, path, headers, *, scheme):
         if not isinstance(path, str) or len(path) > 2048:
@@ -310,18 +324,20 @@ class Router:
                                                   request_id=payload["request_id"])
                 return result(202 if record["status"] in {"queued", "running"} else 200,
                               {"job_id": record["id"], "conversation_id": record["conversation_id"],
-                               "status": record["status"], "mode": "offline"})
+                               "status": record["status"],
+                               "mode": "local" if self._model_settings().model_provider == "ollama" else "offline"})
             if not self._jobs.acquire(blocking=False):
                 return error(429, "job_capacity", "Another job is active; retry with the same request identifier")
             try:
+                mode = "local" if self._model_settings().model_provider == "ollama" else "offline"
                 if self.service is None:
                     if self.secure:
                         return error(503, "state_unavailable", "Local state is unavailable")
-                    return result(200, {"reply": reply(message.strip(), settings=self.settings), "mode": "offline"})
+                    return result(200, {"reply": reply(message.strip(), settings=self.settings), "mode": mode})
                 record = self.service.submit(message.strip(), conversation_id=payload.get("conversation_id"),
                                              request_id=payload.get("request_id"), cancel=cancel)
                 payload = {"job_id": record["id"], "conversation_id": record["conversation_id"],
-                           "status": record["status"], "mode": "offline", "report": record["report"]}
+                           "status": record["status"], "mode": mode, "report": record["report"]}
                 if record["status"] == "completed":
                     payload["reply"] = record["snapshot"]["answer"]["text"]
                     return result(200, payload)
@@ -329,6 +345,33 @@ class Router:
                 return result(202 if record["status"] in {"queued", "running"} else 503, payload)
             finally:
                 self._jobs.release()
+        if path == "/api/settings/model":
+            if method == "GET":
+                if body:
+                    return error(400, "unexpected_body", "This route does not accept a body")
+                return result(200, self._model_settings_payload())
+            if method == "POST":
+                payload = self._json(request, body)
+                provider = payload.get("model_provider")
+                if set(payload) != {"model_provider"} or provider not in {"mock", "ollama"}:
+                    return error(400, "invalid_fields", "Model provider must be mock or ollama")
+                if not self._jobs.acquire(blocking=False):
+                    return error(429, "job_capacity", "Another job is active; wait before changing the model")
+                try:
+                    if self.service is not None:
+                        updated = self.service.set_model_provider(provider)
+                        if self.settings is not None:
+                            self.settings = updated
+                    else:
+                        base = self._model_settings()
+                        self.settings = replace(
+                            base,
+                            model_provider=provider,
+                            model_name="offline-mock" if provider == "mock" else base.jarvis_ollama_model,
+                        )
+                    return result(200, self._model_settings_payload())
+                finally:
+                    self._jobs.release()
         if body:
             return error(400, "unexpected_body", "This route does not accept a body")
         if method == "GET" and path == "/api/session":
@@ -372,8 +415,9 @@ class Router:
                 raise
             except StateError:
                 return error(404, "record_unavailable", "History record unavailable")
-        if path in {*ASSETS, "/api/login", "/api/logout", "/api/session", "/api/chat", "/api/jobs"} or history or job or request_lookup or cancel_job:
+        if path in {*ASSETS, "/api/login", "/api/logout", "/api/session", "/api/chat", "/api/jobs", "/api/settings/model"} or history or job or request_lookup or cancel_job:
             return result(405, {"error": "Method not allowed", "code": "method_not_allowed"},
-                          headers=[("allow", "GET, DELETE" if history and len(parts) == 3 else
+                          headers=[("allow", "GET, POST" if path == "/api/settings/model" else
+                                    "GET, DELETE" if history and len(parts) == 3 else
                                     "GET" if path in ASSETS or history or job or request_lookup or path == "/api/session" else "POST")])
         return error(404, "not_found", "Not found")

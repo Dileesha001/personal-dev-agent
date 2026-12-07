@@ -22,6 +22,7 @@ secrets.*
 *token*.txt
 # Environments, caches and generated files
 .venv/
+.venv-voice/
 venv/
 env/
 __pycache__/
