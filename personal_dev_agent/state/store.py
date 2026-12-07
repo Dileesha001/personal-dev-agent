@@ -327,7 +327,12 @@ class StateStore(ApprovalWorkflow):
         row["report"] = report
         snapshot = row["snapshot"]
         snapshot["report_json"] = _json(report)
-        if snapshot.get("answer") and (
+        preserve_memory = (
+            row["scope"].get("memory_enabled") is True
+            and not row["tools"]
+            and row["status"] == "completed"
+        )
+        if snapshot.get("answer") and not preserve_memory and (
                 (row["scope"].get("tool_registry") != "local" and (row["tools"] or row["scope"].get("operations")))
                 or row["scope"].get("adapter", "MockModel") not in {"MockModel", "OllamaModel"}
                 or (row["scope"].get("tool_registry") == "local" and row["status"] != "completed")):

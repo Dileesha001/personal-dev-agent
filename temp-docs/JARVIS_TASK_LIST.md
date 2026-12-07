@@ -33,13 +33,13 @@ Ids use `J` to avoid clashing with the existing `T01â€“T51` tasks.
 - [x] **J2-9** Tests for the schema, policy and approval path of every tool. *(Done 2026-12-07: offline test coverage across all 29 tools in `tests/test_tools_p2.py`.)*
 
 ## P3 â€” Memory and persona
-- [ ] **J3-1** Memory tables (facts, preferences, episodes) and migrations.
-- [ ] **J3-2** FTS5 search, then embeddings with Ollama.
-- [ ] **J3-3** Auto-summarise old conversations.
-- [ ] **J3-4** The "remember", "forget" and "what do you know about me" commands.
-- [ ] **J3-5** J.A.R.V.I.S. system prompt and tone, with a configurable name and user title.
-- [ ] **J3-6** Context builder: relevant memories plus recent chat, within token limits.
-- [ ] **J3-7** Tests for memory and redaction.
+- [x] **J3-1** Memory tables (facts, preferences, episodes) and migrations. *(Done 2026-12-07: implemented `MemoryStore` in `personal_dev_agent/memory/store.py` with `facts`, `preferences`, `episodes`, and `v0 -> v1 -> v2` schema migrations.)*
+- [x] **J3-2** FTS5 search, then embeddings with Ollama. *(Done 2026-12-07: added SQLite FTS5 indexing/search (`memory_fts`) and `OllamaEmbedder` (`/api/embed` + `/api/embeddings` fallback, `JARVIS_EMBED_MODEL`) with cosine fusion and FTS5-only fallback.)*
+- [x] **J3-3** Auto-summarise old conversations. *(Done 2026-12-07: implemented `summarise_conversation` and `auto_summarise_old_conversations` in `personal_dev_agent/memory/summarizer.py` with deterministic fallback and episode retention purging.)*
+- [x] **J3-4** The "remember", "forget" and "what do you know about me" commands. *(Done 2026-12-07: implemented `handle_memory_command` in `personal_dev_agent/memory/commands.py` and wired direct command handling into `agent/loop.py` and `agent/service.py`.)*
+- [x] **J3-5** J.A.R.V.I.S. system prompt and tone, with a configurable name and user title. *(Done 2026-12-07: added `build_jarvis_instructions` and `instructions_for_settings` in `personal_dev_agent/agent/instructions.py` honoring `JARVIS_ASSISTANT_NAME` and `JARVIS_USER_TITLE`.)*
+- [x] **J3-6** Context builder: relevant memories plus recent chat, within token limits. *(Done 2026-12-07: implemented `build_context_messages` and `estimate_tokens` in `personal_dev_agent/memory/context.py`, wired into `loop.py`, `service.py`, and `state/store.py`.)*
+- [x] **J3-7** Tests for memory and redaction. *(Done 2026-12-07: added 7 offline tests in `tests/test_memory_p3.py` covering migrations, FTS5/embeddings, summarization, commands, persona, context budgets, and end-to-end secret redaction.)*
 
 ## P4 â€” Voice
 - [ ] **J4-1** Voice service skeleton (local HTTP or WebSocket to the core).

@@ -11,7 +11,7 @@ from personal_dev_agent.adapters.models.contract import (
 )
 from personal_dev_agent.adapters.models.mock import MockModel
 from personal_dev_agent.adapters.models.ollama import OllamaModel
-from personal_dev_agent.agent.instructions import INSTRUCTIONS
+from personal_dev_agent.agent.instructions import INSTRUCTIONS, instructions_for_settings
 from personal_dev_agent.agent.runner import CallFailed, CallStopped, OfflineRunner
 from personal_dev_agent.agent.tools import CATALOGUE, FakeConnector
 from personal_dev_agent.agent.evidence import validate_result
@@ -75,7 +75,7 @@ def run_job(message: str, *, settings: Settings | None = None,
             provider: ModelAdapter | None = None, connector: FakeConnector | None = None,
             operations: tuple[str, ...] | None = None, cancel=None,
             checkpoint: Callable[[JobResult, ToolCall | None], None] | None = None,
-            registry=None) -> JobResult:
+            registry=None, memory_store=None, recent_messages: tuple[Message, ...] = ()) -> JobResult:
     """Run an offline job with validated tools and no live connector integration.
 
     Injected adapters/connectors are trusted application code, never repository
@@ -87,13 +87,15 @@ def run_job(message: str, *, settings: Settings | None = None,
     runner = None
     in_flight = set()
     job_mode = "simulation"
+    memory_handled = False
     deadline = time.monotonic() + settings.job_timeout_seconds
 
     def finish(status, *, answer=None, error_code=None):
         snapshot = JobResult(status, tuple(messages), tuple(executions), answer, iterations,
                              attempts, accounted, tuple(usages), error_code, mode=job_mode)
         report = build_report(asdict(snapshot), in_flight=in_flight)
-        if status == "completed" and ((operations and registry is None) or not isinstance(provider, (MockModel, OllamaModel))):
+        if (status == "completed" and not memory_handled
+                and ((operations and registry is None) or not isinstance(provider, (MockModel, OllamaModel)))):
             answer = FinalAnswer(render_report(report),
                                  completed=tuple(item["call_id"] for item in report["completed"]),
                                  planned=tuple(item["call_id"] for item in report["proposed"]),
@@ -141,7 +143,32 @@ def run_job(message: str, *, settings: Settings | None = None,
             tools = {name: registry.get(name) for name in operations}
             definitions = registry.definitions(operations)
             tool_context = ToolContext(workspace=settings.workspace, state_path=settings.state_path)
-        messages.extend((Message("system", INSTRUCTIONS), Message("user", message)))
+        if memory_store is not None:
+            from personal_dev_agent.memory.commands import handle_memory_command
+            from personal_dev_agent.memory.context import build_context_messages
+            cmd = handle_memory_command(
+                message,
+                memory_store,
+                user_title=settings.jarvis_user_title,
+                assistant_name=settings.jarvis_assistant_name,
+            )
+            if cmd.handled:
+                messages.append(Message("user", message))
+                memory_handled = True
+                return finish("completed", answer=FinalAnswer(cmd.reply))
+            system_prompt = instructions_for_settings(settings, capabilities=operations)
+            context_budget = max(512, settings.max_job_tokens - settings.max_output_tokens - 512)
+            messages.extend(build_context_messages(
+                message,
+                system_prompt=system_prompt,
+                memory_store=memory_store,
+                recent_messages=recent_messages,
+                max_context_tokens=context_budget,
+            ))
+        else:
+            system_prompt = (instructions_for_settings(settings, capabilities=operations)
+                             if settings.model_provider == "ollama" else INSTRUCTIONS)
+            messages.extend((Message("system", system_prompt), Message("user", message)))
         save()
         seen_ids = set()
         if provider is None:
