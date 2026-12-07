@@ -67,11 +67,11 @@ Ids use `J` to avoid clashing with the existing `T01â€“T51` tasks.
 - [x] **J6-6** Quiet hours and notification settings. *(Done 2026-12-07: implemented `JARVIS_QUIET_HOURS` config validation, `is_in_quiet_hours()` (including midnight wrap), muted categories, critical overrides, and `NotificationDispatcher` in `proactive/notifications.py` and `store.py`, verified in `tests/test_proactive_p6.py`.)*
 
 ## P7 â€” Dev copilot
-- [ ] **J7-1** Connect the local brain to the worker (Docker or host). Skip EC2.
-- [ ] **J7-2** The repo-inspect, edit, test, diff-review flow.
-- [ ] **J7-3** Draft-PR publication after exact approval, reusing `github/publication_*`.
-- [ ] **J7-4** Voice and text commands for dev tasks ("run the tests", "summarise the diff").
-- [ ] **J7-5** End-to-end acceptance on a throwaway repo.
+- [x] **J7-1** Connect the local brain to the worker (Docker or host). Skip EC2. *(Done 2026-12-07: implemented `HostSubprocessWorker` and `select_local_worker("host"|"docker")` in `personal_dev_agent/copilot/worker_bridge.py` with EC2 permanently rejected (`ec2_worker_disabled`).)*
+- [x] **J7-2** The repo-inspect, edit, test, diff-review flow. *(Done 2026-12-07: implemented `DevCopilot` (`inspect_repository`, `propose_fix`, `run_development_job`, `review_diff`, `inspect_edit_test_and_review`) in `personal_dev_agent/copilot/flow.py` connecting local Ollama/Mock models to `DurableDevelopmentService`.)*
+- [x] **J7-3** Draft-PR publication after exact approval, reusing `github/publication_*`. *(Done 2026-12-07: implemented `CopilotPublicationBridge`, `build_copilot_publication_plan()`, and offline `InMemoryDraftPRAPI` in `personal_dev_agent/copilot/publication.py` reusing `PublicationStore` and `OfflinePublicationAPI` with exact SHA-256 plan approval.)*
+- [x] **J7-4** Voice and text commands for dev tasks ("run the tests", "summarise the diff"). *(Done 2026-12-07: implemented `parse_dev_command()`, `handle_dev_command()`, and `python -m personal_dev_agent.copilot` CLI in `personal_dev_agent/copilot/commands.py` and `__main__.py`.)*
+- [x] **J7-5** End-to-end acceptance on a throwaway repo. *(Done 2026-12-07: verified end-to-end on real throwaway Git repos with baseline/regression/final worker checks, voice pipeline dispatch, and approved draft PR creation in `tests/test_copilot_p7.py`.)*
 
 ## P8 â€” Harden and release
 - [ ] **J8-1** Prompt-injection tests (tool output treated as untrusted).
