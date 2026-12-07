@@ -16,6 +16,159 @@
   let listeningActive = false;
   let voicePollTimer = null;
   let toolsLoaded = false;
+  let splashDismissed = false;
+  let splashExitTimer = null;
+
+  const prefersReducedMotion = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+
+  function stepDetailText(stepId, payload) {
+    if (stepId === 'kernel') return 'Initializing local zero-cost runtime…';
+    if (stepId === 'server') return 'Verifying loopback core API…';
+    if (stepId === 'ollama') {
+      return payload?.ollama_available
+        ? 'Local Ollama runtime online'
+        : 'Ollama offline — mock fallback ready';
+    }
+    if (stepId === 'tools') {
+      const count = Number(payload?.tool_count ?? 29);
+      return `Loaded ${count} policy-gated tools`;
+    }
+    if (stepId === 'voice') {
+      return payload?.voice_available
+        ? 'Voice service online'
+        : 'Voice sidecar offline — text ready';
+    }
+    return 'System online · ₹0 local workspace ready';
+  }
+
+  function setSplashProgress({percent, label, detail, activeStepId, steps} = {}) {
+    const splashEl = el('jarvis-splash');
+    if (!splashEl || splashDismissed) return;
+    const clamped = Math.max(0, Math.min(100, Math.round(Number(percent ?? 0))));
+    const bar = el('jarvis-splash-bar');
+    if (bar) bar.style.setProperty('--jarvis-boot-progress', String(clamped / 100));
+    const track = el('jarvis-splash-track');
+    if (track) track.setAttribute('aria-valuenow', String(clamped));
+    const percentEl = el('jarvis-splash-percent');
+    if (percentEl) percentEl.textContent = `${clamped}%`;
+    const stageEl = el('jarvis-splash-stage');
+    if (stageEl && typeof label === 'string' && label) stageEl.textContent = label;
+    const detailEl = el('jarvis-splash-detail');
+    if (detailEl && typeof detail === 'string') detailEl.textContent = detail;
+
+    const dotsWrap = el('jarvis-splash-dots');
+    if (dotsWrap) {
+      const statusById = new Map();
+      if (Array.isArray(steps)) {
+        for (const item of steps) {
+          if (item?.id) statusById.set(item.id, item.status);
+        }
+      }
+      const dots = Array.from(dotsWrap.querySelectorAll('.splash-dot'));
+      const activeIdx = activeStepId
+        ? dots.findIndex(dot => dot.dataset.step === activeStepId)
+        : -1;
+      dots.forEach((dot, idx) => {
+        const stepId = dot.dataset.step || '';
+        const srvStatus = statusById.get(stepId);
+        dot.classList.remove('is-done', 'is-active', 'is-fallback');
+        if (activeStepId && stepId === activeStepId) {
+          dot.classList.add('is-active');
+        } else if (activeIdx >= 0 && idx < activeIdx) {
+          dot.classList.add(srvStatus === 'fallback' || srvStatus === 'optional' ? 'is-fallback' : 'is-done');
+        } else if (srvStatus === 'done' && clamped === 100) {
+          dot.classList.add('is-done');
+        }
+      });
+    }
+  }
+
+  function dismissSplash(immediate = false) {
+    const splashEl = el('jarvis-splash');
+    if (!splashEl || splashDismissed) return;
+    setSplashProgress({
+      percent: 100,
+      label: 'SYSTEM ONLINE',
+      detail: 'System online · ₹0 local workspace ready',
+      activeStepId: 'ready',
+    });
+    splashDismissed = true;
+    clearTimeout(splashExitTimer);
+    splashEl.dataset.state = 'exiting';
+    if (immediate || prefersReducedMotion()) {
+      splashEl.classList.remove('is-exiting');
+      splashEl.hidden = true;
+      splashEl.dataset.state = 'done';
+      return;
+    }
+    splashEl.classList.add('is-exiting');
+    splashExitTimer = setTimeout(() => {
+      splashEl.hidden = true;
+      splashEl.dataset.state = 'done';
+    }, 350);
+  }
+
+  async function fetchBootHealth() {
+    if (typeof window.pywebview?.api?.get_boot_status === 'function') {
+      return {data: await window.pywebview.api.get_boot_status()};
+    }
+    const response = await fetch('/api/health/boot', {signal: AbortSignal.timeout(2500)});
+    if (response.status === 401) {
+      return {unauthorized: true};
+    }
+    if (!response.ok) {
+      throw new Error(`Boot health failed (${response.status})`);
+    }
+    return {data: await response.json()};
+  }
+
+  async function runBootSequence() {
+    const splashEl = el('jarvis-splash');
+    if (!splashEl || splashDismissed) return;
+    const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+    let payload = null;
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      if (splashDismissed) return;
+      try {
+        const res = await fetchBootHealth();
+        if (res?.unauthorized) {
+          dismissSplash(true);
+          return;
+        }
+        payload = res?.data || null;
+        if (payload) break;
+      } catch {
+        if (attempt < 3) await sleep(300);
+      }
+    }
+    if (splashDismissed) return;
+    const steps = Array.isArray(payload?.steps) && payload.steps.length
+      ? payload.steps
+      : [
+          {id: 'kernel', label: 'KERNEL INIT', percent: 15, status: 'done'},
+          {id: 'server', label: 'CALIBRATING', percent: 33, status: 'done'},
+          {id: 'ollama', label: 'NEURAL CORE', percent: 52, status: 'fallback'},
+          {id: 'tools', label: 'TOOL MATRIX', percent: 72, status: 'done'},
+          {id: 'voice', label: 'VOICE LINK', percent: 88, status: 'optional'},
+          {id: 'ready', label: 'SYSTEM ONLINE', percent: 100, status: 'done'},
+        ];
+    const stepDelay = prefersReducedMotion() ? 0 : 85;
+    for (let idx = 0; idx < steps.length; idx += 1) {
+      if (splashDismissed) return;
+      const step = steps[idx];
+      setSplashProgress({
+        percent: step.percent,
+        label: step.label,
+        detail: payload ? stepDetailText(step.id, payload) : 'Offline standby — local workspace ready',
+        activeStepId: step.id,
+        steps,
+      });
+      if (stepDelay > 0 && idx < steps.length - 1) {
+        await sleep(stepDelay);
+      }
+    }
+    dismissSplash();
+  }
 
   const ORB_LABELS = {
     idle: 'JARVIS Ready',
@@ -444,8 +597,17 @@
     }
   }
 
+  window.addEventListener('jarvis:boot', event => {
+    const detail = event.detail || {};
+    setSplashProgress(detail);
+    if (detail.ready && Number(detail.percent) >= 100) {
+      dismissSplash();
+    }
+  });
+
   window.addEventListener('jarvis:auth', event => {
     const authed = Boolean(event.detail?.authenticated);
+    if (authed) dismissSplash(true);
     clearInterval(voicePollTimer);
     voicePollTimer = null;
     if (!authed) {
@@ -484,5 +646,12 @@
     sendStreamingMessage,
     setOrbState,
     refreshVoiceStatus,
+    splash: {
+      getState: () => el('jarvis-splash')?.dataset.state || 'done',
+      setSplashProgress,
+      dismiss: dismissSplash,
+    },
   };
+
+  void runBootSequence();
 })();

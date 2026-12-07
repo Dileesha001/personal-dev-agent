@@ -2,10 +2,38 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Personal Dev Agent</title><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script><script src="/live-chat.js" defer></script>
-<link rel="stylesheet" href="/jarvis-ui.css"><script src="/jarvis-ui.js" defer></script>
+<title>Personal Dev Agent</title><link rel="icon" type="image/svg+xml" href="/jarvis-icon.svg"><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script><script src="/live-chat.js" defer></script>
+<link rel="stylesheet" href="/jarvis-ui.css"><link rel="stylesheet" href="/jarvis-splash.css"><script src="/jarvis-ui.js" defer></script>
 </head>
-<body><a class="skip-link" href="#message">Skip to message</a><main>
+<body><a class="skip-link" href="#message">Skip to message</a><div id="jarvis-splash" class="jarvis-splash" data-state="booting" role="status" aria-live="polite" aria-label="JARVIS startup sequence">
+  <div class="splash-inner">
+    <div id="jarvis-splash-logo" class="splash-logo" aria-label="J.A.R.V.I.S">J.A.R.V.I.S</div>
+    <p class="splash-subtitle">JUST A RATHER VERY INTELLIGENT SYSTEM</p>
+    <div class="splash-reactor-wrap" aria-hidden="true">
+      <svg class="splash-reactor" viewBox="0 0 100 100" focusable="false">
+        <circle class="reactor-track" cx="50" cy="50" r="38"></circle>
+        <circle class="reactor-arc" cx="50" cy="50" r="38"></circle>
+        <circle class="reactor-inner" cx="50" cy="50" r="27"></circle>
+        <circle class="reactor-core" cx="50" cy="50" r="5"></circle>
+      </svg>
+    </div>
+    <p id="jarvis-splash-stage" class="splash-stage">KERNEL INIT</p>
+    <p id="jarvis-splash-detail" class="splash-detail">Initializing local zero-cost runtime…</p>
+    <div id="jarvis-splash-track" class="splash-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="15" aria-label="Startup progress">
+      <div id="jarvis-splash-bar" class="splash-progress-bar"></div>
+    </div>
+    <p id="jarvis-splash-percent" class="splash-percent">15%</p>
+    <div id="jarvis-splash-dots" class="splash-dots" aria-hidden="true">
+      <span class="splash-dot is-active" data-step="kernel"></span>
+      <span class="splash-dot" data-step="server"></span>
+      <span class="splash-dot" data-step="ollama"></span>
+      <span class="splash-dot" data-step="tools"></span>
+      <span class="splash-dot" data-step="voice"></span>
+      <span class="splash-dot" data-step="ready"></span>
+    </div>
+    <p class="splash-foot">LOCAL LOOPBACK · COST ₹0 / $0 · OFFLINE-FIRST</p>
+  </div>
+</div><main>
 <header><div><p class="eyebrow">YOUR DEVELOPMENT WORKSPACE</p><h1>Personal Dev Agent</h1></div><span class="badge">Mock chat by default</span></header>
 <section aria-label="Owner access"><form id="login-form">
 <label for="owner-secret">Owner access secret</label><input id="owner-secret" type="password" autocomplete="current-password" required maxlength="512">
