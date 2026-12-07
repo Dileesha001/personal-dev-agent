@@ -66,6 +66,19 @@ def _validate_https_origin(origin: str, message: str) -> None:
         raise ConfigurationError(message) from None
 
 
+def _validate_quiet_hours(value: str, message: str) -> None:
+    if not isinstance(value, str):
+        raise ConfigurationError(message)
+    if not value:
+        return
+    match = re.fullmatch(r"([0-9]{2}):([0-9]{2})-([0-9]{2}):([0-9]{2})", value, re.ASCII)
+    if match is None:
+        raise ConfigurationError(message)
+    sh, sm, eh, em = (int(group) for group in match.groups())
+    if not (0 <= sh <= 23 and 0 <= sm <= 59 and 0 <= eh <= 23 and 0 <= em <= 59):
+        raise ConfigurationError(message)
+
+
 @dataclass(frozen=True)
 class Settings:
     model_provider: str = "mock"
@@ -94,6 +107,8 @@ class Settings:
     jarvis_user_title: str = "Sir"
     jarvis_voice_url: str = "http://127.0.0.1:8766"
     jarvis_remote_origin: str = ""
+    jarvis_briefing_location: str = ""
+    jarvis_quiet_hours: str = ""
 
     def __post_init__(self):
         # Validate direct construction too, not only environment parsing.
@@ -180,6 +195,14 @@ class Settings:
                 self.jarvis_remote_origin,
                 "JARVIS_REMOTE_ORIGIN must be an exact HTTPS origin without a path",
             )
+        if (not isinstance(self.jarvis_briefing_location, str)
+                or len(self.jarvis_briefing_location) > 100
+                or any(ord(ch) < 32 or ord(ch) == 127 for ch in self.jarvis_briefing_location)):
+            raise ConfigurationError("JARVIS_BRIEFING_LOCATION must be safe text up to 100 characters")
+        _validate_quiet_hours(
+            self.jarvis_quiet_hours,
+            "JARVIS_QUIET_HOURS must be empty or HH:MM-HH:MM",
+        )
 
 
 def load_settings(environ: Mapping[str, str] | None = None, *, base_directory: Path | None = None) -> Settings:
@@ -198,7 +221,8 @@ def load_settings(environ: Mapping[str, str] | None = None, *, base_directory: P
         raise ConfigurationError("Unknown AGENT_ configuration setting")
     known_jarvis_keys = {"JARVIS_OLLAMA_URL", "JARVIS_OLLAMA_MODEL", "JARVIS_OLLAMA_THINK",
                          "JARVIS_EMBED_MODEL", "JARVIS_ASSISTANT_NAME", "JARVIS_USER_TITLE",
-                         "JARVIS_VOICE_URL", "JARVIS_REMOTE_ORIGIN"}
+                         "JARVIS_VOICE_URL", "JARVIS_REMOTE_ORIGIN",
+                         "JARVIS_BRIEFING_LOCATION", "JARVIS_QUIET_HOURS", "JARVIS_GITHUB_TOKEN"}
     if any(key.startswith("JARVIS_") and key not in known_jarvis_keys for key in env):
         raise ConfigurationError("Unknown JARVIS_ configuration setting")
 
@@ -256,5 +280,7 @@ def load_settings(environ: Mapping[str, str] | None = None, *, base_directory: P
         jarvis_user_title=text("JARVIS_USER_TITLE", Settings.jarvis_user_title),
         jarvis_voice_url=text("JARVIS_VOICE_URL", Settings.jarvis_voice_url),
         jarvis_remote_origin=text("JARVIS_REMOTE_ORIGIN", Settings.jarvis_remote_origin),
+        jarvis_briefing_location=text("JARVIS_BRIEFING_LOCATION", Settings.jarvis_briefing_location),
+        jarvis_quiet_hours=text("JARVIS_QUIET_HOURS", Settings.jarvis_quiet_hours),
         **values,
     )

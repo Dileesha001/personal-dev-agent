@@ -14,6 +14,7 @@ def main():
     action.add_argument("--message")
     action.add_argument("--web", action="store_true", help="Start the local browser interface")
     action.add_argument("--tray", action="store_true", help="Start the JARVIS system-tray launcher and hotkey")
+    action.add_argument("--briefing", action="store_true", help="Print the local JARVIS morning briefing")
     action.add_argument("--history", action="store_true", help="List saved conversations or show one")
     action.add_argument("--delete-conversation", metavar="ID", help="Delete an inactive conversation")
     action.add_argument("--review-approval", metavar="ID", help="Display the exact stored simulated action")
@@ -35,7 +36,7 @@ def main():
     args = parser.parse_args()
     approval_action = args.review_approval or args.approve or args.reject or args.revoke or args.resume_approved
     deciding = args.approve or args.reject or args.revoke
-    if args.stream and (args.web or args.tray or args.history or args.delete_conversation or args.demo_proposal
+    if args.stream and (args.web or args.tray or args.briefing or args.history or args.delete_conversation or args.demo_proposal
                         or args.report or args.read_workspace is not None or approval_action
                         or args.conversation or args.request_id):
         parser.error("--stream is only supported for direct chat messages")
@@ -83,6 +84,21 @@ def main():
         except ConfigurationError as error:
             parser.exit(2, f"Tray configuration error: {error}\n")
         run_tray(tray_cfg)
+        return
+    if args.briefing:
+        if args.conversation or args.request_id:
+            parser.error("Briefing does not accept a conversation or request identifier")
+        from personal_dev_agent.proactive import build_morning_briefing, create_proactive_runtime
+        runtime = create_proactive_runtime(settings)
+        briefing = build_morning_briefing(
+            workspace=settings.workspace,
+            notes_store=runtime.notes_store,
+            proactive_store=runtime.store,
+            location=settings.jarvis_briefing_location,
+            assistant_name=settings.jarvis_assistant_name,
+            user_title=settings.jarvis_user_title,
+        )
+        print(briefing["summary_text"])
         return
     try:
         if args.read_workspace is not None:
