@@ -59,12 +59,12 @@ Ids use `J` to avoid clashing with the existing `T01â€“T51` tasks.
 - [x] **J5-6** Mobile layout check. *(Done 2026-12-07: added responsive CSS rules in `web/jarvis-ui.css` and verified zero horizontal overflow plus >=44px touch targets at 320px, 390px, 768px, and 1360px in real Chrome (`tests/integration/browser_chat.mjs` + P5 Chrome check) and `tests/test_ui_p5.py`.)*
 
 ## P6 â€” Proactive
-- [ ] **J6-1** Local scheduler and a jobs table.
-- [ ] **J6-2** Reminders and timers with Windows toast notifications.
-- [ ] **J6-3** Morning briefing (weather, tasks, reminders).
-- [ ] **J6-4** System alerts (battery, disk, high CPU).
-- [ ] **J6-5** Read-only GitHub digest using a free fine-grained token.
-- [ ] **J6-6** Quiet hours and notification settings.
+- [x] **J6-1** Local scheduler and a jobs table. *(Done 2026-12-07: implemented `ProactiveStore` (`scheduled_jobs`, `job_runs`, `notification_settings`, `notification_history`) in `personal_dev_agent/proactive/store.py` and `ProactiveScheduler` (`once`/`interval`/`daily`, `tick()`, daemon thread) in `scheduler.py`.)*
+- [x] **J6-2** Reminders and timers with Windows toast notifications. *(Done 2026-12-07: implemented `schedule_reminder()`, `schedule_timer()`, XML-escaped `build_toast_xml()`, and stdin-JSON `send_windows_toast()` in `scheduler.py` and `notifications.py`.)*
+- [x] **J6-3** Morning briefing (weather, tasks, reminders). *(Done 2026-12-07: implemented `build_morning_briefing()`, `schedule_morning_briefing()`, and `--briefing` CLI flag in `proactive/briefing.py` and `__main__.py` combining Open-Meteo weather with offline fallback, open todos, and 24h reminders.)*
+- [x] **J6-4** System alerts (battery, disk, high CPU). *(Done 2026-12-07: implemented `SystemMonitor` and `AlertThresholds` in `proactive/monitor.py` monitoring battery, disk, and CPU with duplicate-alert cooldown and recovery reset.)*
+- [x] **J6-5** Read-only GitHub digest using a free fine-grained token. *(Done 2026-12-07: implemented GET-only `fetch_github_digest()` in `proactive/github_digest.py` using `JARVIS_GITHUB_TOKEN` from process env with no-redirect SSRF guard, secret redaction, and `untrusted_data` labeling.)*
+- [x] **J6-6** Quiet hours and notification settings. *(Done 2026-12-07: implemented `JARVIS_QUIET_HOURS` config validation, `is_in_quiet_hours()` (including midnight wrap), muted categories, critical overrides, and `NotificationDispatcher` in `proactive/notifications.py` and `store.py`, verified in `tests/test_proactive_p6.py`.)*
 
 ## P7 â€” Dev copilot
 - [ ] **J7-1** Connect the local brain to the worker (Docker or host). Skip EC2.
