@@ -5,16 +5,17 @@ from pathlib import PurePosixPath
 from personal_dev_agent.adapters.models.contract import ContractError
 
 
-def validate_result(raw, call):
+def validate_result(raw, call, *, allow_local=False):
     """Validate trusted connector output before exposing it to a model or report.
 
     Artifact contents remain untrusted data. They never select host files to read
     or grant execution privileges. Live provenance must be implemented separately.
     """
+    prefixes = ("SIMULATION:", "LOCAL:") if allow_local else ("SIMULATION:",)
     try:
         if (not isinstance(raw, dict) or not {"ok", "evidence"} <= raw.keys()
                 or raw.keys() - {"ok", "evidence", "artifacts"} or type(raw["ok"]) is not bool
-                or not isinstance(raw["evidence"], str) or not raw["evidence"].startswith("SIMULATION:")
+                or not isinstance(raw["evidence"], str) or not raw["evidence"].startswith(prefixes)
                 or len(raw["evidence"].encode("utf-8")) > 16_384):
             raise ValueError
         artifacts = raw.get("artifacts", [])

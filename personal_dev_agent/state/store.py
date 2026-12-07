@@ -267,11 +267,12 @@ class StateStore(ApprovalWorkflow):
 
     def _pending_plan(self, db, job, steps, now, *, reviewable):
         plan_id, approval_id = uuid.uuid4().hex, uuid.uuid4().hex
-        payload = {"job_id": job["id"], "owner_id": self.owner_id, "mode": "simulation",
+        scope = json.loads(job["scope_json"])
+        payload = {"job_id": job["id"], "owner_id": self.owner_id, "mode": scope.get("mode", "simulation"),
                    "policy_version": 1, "version": 1, "reviewable": reviewable,
-                   "remaining_execution_seconds": max(0, json.loads(job["scope_json"])["limits"]["job_timeout_seconds"]
+                   "remaining_execution_seconds": max(0, scope["limits"]["job_timeout_seconds"]
                        - (datetime.fromisoformat(now) - datetime.fromisoformat(job["created_at"])).total_seconds()),
-                   "scope": json.loads(job["scope_json"]), "steps": steps}
+                   "scope": scope, "steps": steps}
         encoded = _json(payload)
         digest = hashlib.sha256(encoded.encode()).hexdigest()
         db.execute("INSERT INTO plans VALUES(?,?,1,?,?,?)", (plan_id, job["id"], digest, encoded, now))
@@ -326,8 +327,10 @@ class StateStore(ApprovalWorkflow):
         row["report"] = report
         snapshot = row["snapshot"]
         snapshot["report_json"] = _json(report)
-        if snapshot.get("answer") and (row["tools"] or row["scope"].get("operations")
-                or row["scope"].get("adapter", "MockModel") not in {"MockModel", "OllamaModel"}):
+        if snapshot.get("answer") and (
+                (row["scope"].get("tool_registry") != "local" and (row["tools"] or row["scope"].get("operations")))
+                or row["scope"].get("adapter", "MockModel") not in {"MockModel", "OllamaModel"}
+                or (row["scope"].get("tool_registry") == "local" and row["status"] != "completed")):
             original = snapshot["answer"]["text"]
             snapshot["answer"].update(text=render_report(report), completed=[])
             for message in reversed(snapshot.get("messages", [])):

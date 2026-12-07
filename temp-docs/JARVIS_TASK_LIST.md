@@ -22,15 +22,15 @@ Ids use `J` to avoid clashing with the existing `T01â€“T51` tasks.
 - [x] **J1-7** Add the CLI flag `--model ollama` and a web setting for it. *(Done 2026-12-07: added `--model mock|ollama` and `--stream` in `__main__.py`, `AgentService.set_model_provider()`, `/api/settings/model` in `web/api.py`, and the UI model selector in `web/index.html`, `web/app.js`, and `web/style.css`.)*
 
 ## P2 â€” Tools
-- [ ] **J2-1** Build the tool registry (name, schema, risk, approval mode, timeout).
-- [ ] **J2-2** Read-only tools: time, system status, battery, disk.
-- [ ] **J2-3** Web tools: DuckDuckGo search, Wikipedia, Open-Meteo weather, RSS news.
-- [ ] **J2-4** File tools: list, read and search inside the allow-listed workspace.
-- [ ] **J2-5** App tools: open an app or URL, volume, media keys, clipboard.
-- [ ] **J2-6** Notes and todo tools (SQLite).
-- [ ] **J2-7** Risky tools (approval required): write or delete file, run shell command, git commit or push.
-- [ ] **J2-8** Shell command allow-list and a deny-list with redaction of output.
-- [ ] **J2-9** Tests for the schema, policy and approval path of every tool.
+- [x] **J2-1** Build the tool registry (name, schema, risk, approval mode, timeout). *(Done 2026-12-07: implemented `ToolRegistry`, `ToolSpec`, `ToolContext`, and picklable `LocalToolConnector` in `personal_dev_agent/tools/registry.py`, wired into `loop.py`, `service.py`, `evidence.py`, `store.py`, and `approvals.py`.)*
+- [x] **J2-2** Read-only tools: time, system status, battery, disk. *(Done 2026-12-07: `get_time`, `get_system_status`, `get_battery`, and `get_disk_usage` in `personal_dev_agent/tools/system.py`.)*
+- [x] **J2-3** Web tools: DuckDuckGo search, Wikipedia, Open-Meteo weather, RSS news. *(Done 2026-12-07: `web_search`, `wikipedia_summary`, `get_weather`, and `fetch_rss` in `personal_dev_agent/tools/web.py` with HTTPS/SSRF/XXE protections.)*
+- [x] **J2-4** File tools: list, read and search inside the allow-listed workspace. *(Done 2026-12-07: `list_files`, `read_file`, and `search_files` in `personal_dev_agent/tools/files.py` with sensitive-path exclusion, symlink rejection, and secret redaction.)*
+- [x] **J2-5** App tools: open an app or URL, volume, media keys, clipboard. *(Done 2026-12-07: `open_app`, `open_url`, `set_volume`, `media_control`, `clipboard_read`, and `clipboard_write` in `personal_dev_agent/tools/apps.py`.)*
+- [x] **J2-6** Notes and todo tools (SQLite). *(Done 2026-12-07: `NotesTodoStore` and `note_list`/`note_add`/`note_delete`/`todo_list`/`todo_add`/`todo_complete`/`todo_delete` in `personal_dev_agent/tools/notes.py`.)*
+- [x] **J2-7** Risky tools (approval required): write or delete file, run shell command, git commit or push. *(Done 2026-12-07: `write_file`, `delete_file`, `run_shell`, `git_commit`, and `git_push` in `personal_dev_agent/tools/risky.py` gated via exact owner approval.)*
+- [x] **J2-8** Shell command allow-list and a deny-list with redaction of output. *(Done 2026-12-07: `ShellPolicy` allow-list/deny-list, metacharacter & subcommand guards, sanitized env, and output redaction in `personal_dev_agent/tools/risky.py`.)*
+- [x] **J2-9** Tests for the schema, policy and approval path of every tool. *(Done 2026-12-07: offline test coverage across all 29 tools in `tests/test_tools_p2.py`.)*
 
 ## P3 â€” Memory and persona
 - [ ] **J3-1** Memory tables (facts, preferences, episodes) and migrations.
