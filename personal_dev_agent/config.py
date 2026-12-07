@@ -49,6 +49,23 @@ def _validate_loopback_http_url(url: str, message: str) -> None:
         raise ConfigurationError(message)
 
 
+def _validate_https_origin(origin: str, message: str) -> None:
+    try:
+        if (not isinstance(origin, str) or len(origin) > 256 or origin != origin.lower()
+                or any(ch.isspace() or ord(ch) < 32 or ord(ch) == 127 for ch in origin)):
+            raise ValueError
+        parsed = urlsplit(origin)
+        port = parsed.port
+        if (parsed.scheme != "https" or parsed.path or parsed.query or parsed.fragment
+                or parsed.username is not None or parsed.password is not None
+                or not parsed.hostname or port == 0 or (port is not None and not 1 <= port <= 65535)
+                or not re.fullmatch(r"[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?(?::[0-9]{1,5})?", parsed.netloc)
+                or origin != f"{parsed.scheme}://{parsed.netloc}"):
+            raise ValueError
+    except (TypeError, ValueError, AttributeError):
+        raise ConfigurationError(message) from None
+
+
 @dataclass(frozen=True)
 class Settings:
     model_provider: str = "mock"
@@ -76,6 +93,7 @@ class Settings:
     jarvis_assistant_name: str = "JARVIS"
     jarvis_user_title: str = "Sir"
     jarvis_voice_url: str = "http://127.0.0.1:8766"
+    jarvis_remote_origin: str = ""
 
     def __post_init__(self):
         # Validate direct construction too, not only environment parsing.
@@ -155,6 +173,13 @@ class Settings:
             raise ConfigurationError("JARVIS_ASSISTANT_NAME must be a non-empty string up to 64 characters")
         if not isinstance(self.jarvis_user_title, str) or len(self.jarvis_user_title) > 64:
             raise ConfigurationError("JARVIS_USER_TITLE must be a string up to 64 characters")
+        if not isinstance(self.jarvis_remote_origin, str):
+            raise ConfigurationError("JARVIS_REMOTE_ORIGIN must be an exact HTTPS origin without a path")
+        if self.jarvis_remote_origin:
+            _validate_https_origin(
+                self.jarvis_remote_origin,
+                "JARVIS_REMOTE_ORIGIN must be an exact HTTPS origin without a path",
+            )
 
 
 def load_settings(environ: Mapping[str, str] | None = None, *, base_directory: Path | None = None) -> Settings:
@@ -173,7 +198,7 @@ def load_settings(environ: Mapping[str, str] | None = None, *, base_directory: P
         raise ConfigurationError("Unknown AGENT_ configuration setting")
     known_jarvis_keys = {"JARVIS_OLLAMA_URL", "JARVIS_OLLAMA_MODEL", "JARVIS_OLLAMA_THINK",
                          "JARVIS_EMBED_MODEL", "JARVIS_ASSISTANT_NAME", "JARVIS_USER_TITLE",
-                         "JARVIS_VOICE_URL"}
+                         "JARVIS_VOICE_URL", "JARVIS_REMOTE_ORIGIN"}
     if any(key.startswith("JARVIS_") and key not in known_jarvis_keys for key in env):
         raise ConfigurationError("Unknown JARVIS_ configuration setting")
 
@@ -230,5 +255,6 @@ def load_settings(environ: Mapping[str, str] | None = None, *, base_directory: P
         jarvis_assistant_name=text("JARVIS_ASSISTANT_NAME", Settings.jarvis_assistant_name),
         jarvis_user_title=text("JARVIS_USER_TITLE", Settings.jarvis_user_title),
         jarvis_voice_url=text("JARVIS_VOICE_URL", Settings.jarvis_voice_url),
+        jarvis_remote_origin=text("JARVIS_REMOTE_ORIGIN", Settings.jarvis_remote_origin),
         **values,
     )

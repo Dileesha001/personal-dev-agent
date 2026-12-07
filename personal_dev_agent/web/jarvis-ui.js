@@ -1,0 +1,488 @@
+/* JARVIS P5 UI: streaming chat, voice orb/mic controls, tool activity & approval cards, tunnel status. */
+(() => {
+  const el = id => document.getElementById(id);
+  const node = (tag, text, className) => {
+    const item = document.createElement(tag);
+    if (text !== undefined) item.textContent = text;
+    if (className) item.className = className;
+    return item;
+  };
+
+  let voiceAvailable = false;
+  let voiceMuted = false;
+  let orbState = 'idle';
+  let streamingController = null;
+  let recognition = null;
+  let listeningActive = false;
+  let voicePollTimer = null;
+  let toolsLoaded = false;
+
+  const ORB_LABELS = {
+    idle: 'JARVIS Ready',
+    listening: 'Listening',
+    thinking: 'Thinking',
+    speaking: 'Speaking',
+    muted: 'Mic Muted',
+  };
+
+  function setOrbState(state, detail = '') {
+    const next = voiceMuted && state === 'idle' ? 'muted' : (ORB_LABELS[state] ? state : 'idle');
+    orbState = next;
+    const orb = el('jarvis-orb');
+    if (orb) orb.dataset.state = next;
+    const title = el('jarvis-orb-label');
+    if (title) title.textContent = ORB_LABELS[next] || 'JARVIS Ready';
+    const sub = el('jarvis-orb-state');
+    if (sub) {
+      if (detail) {
+        sub.textContent = detail;
+      } else if (next === 'muted') {
+        sub.textContent = 'Muted · Voice and mic paused';
+      } else if (next === 'idle') {
+        sub.textContent = voiceAvailable ? 'Idle · Voice service online' : 'Idle · Voice offline (text ready)';
+      } else {
+        sub.textContent = `${ORB_LABELS[next]} · Active`;
+      }
+    }
+    const micBtn = el('mic-btn');
+    if (micBtn) micBtn.setAttribute('aria-pressed', String(next === 'listening'));
+    const muteBtn = el('voice-mute-btn');
+    if (muteBtn) {
+      muteBtn.setAttribute('aria-pressed', String(voiceMuted));
+      muteBtn.textContent = voiceMuted ? 'Unmute' : 'Mute';
+    }
+  }
+
+  function applyVoiceStatus(data) {
+    if (!data || typeof data !== 'object') return;
+    voiceAvailable = Boolean(data.available);
+    voiceMuted = Boolean(data.muted);
+    if (streamingController) return;
+    if (listeningActive) {
+      setOrbState('listening', 'Listening for voice input…');
+      return;
+    }
+    const srvState = typeof data.state === 'string' && ORB_LABELS[data.state] ? data.state : 'idle';
+    setOrbState(voiceMuted ? 'muted' : srvState);
+  }
+
+  async function refreshVoiceStatus() {
+    if (!window.jarvisApp?.isAuthenticated()) return;
+    try {
+      const data = await window.jarvisApp.api('/api/voice/status');
+      applyVoiceStatus(data);
+    } catch {}
+  }
+
+  async function loadTools() {
+    if (!window.jarvisApp?.isAuthenticated() || toolsLoaded) return;
+    try {
+      const data = await window.jarvisApp.api('/api/tools');
+      const tools = Array.isArray(data?.tools) ? data.tools : [];
+      toolsLoaded = true;
+      const countEl = el('available-tools-count');
+      if (countEl) countEl.textContent = String(tools.length);
+      const listEl = el('available-tools-list');
+      if (!listEl) return;
+      const fragment = document.createDocumentFragment();
+      for (const spec of tools) {
+        const card = node('div', undefined, 'tool-spec-item');
+        const head = node('div', undefined, 'tool-spec-head');
+        head.append(node('strong', spec.name), node('span', spec.risk.replaceAll('_', ' '), `risk-badge risk-${spec.risk}`));
+        card.append(head, node('p', spec.description || '', 'tool-spec-desc'));
+        fragment.append(card);
+      }
+      listEl.replaceChildren(fragment);
+    } catch {}
+  }
+
+  async function loadRemoteSettings() {
+    if (!window.jarvisApp?.isAuthenticated()) return;
+    const badge = el('remote-badge');
+    if (!badge) return;
+    try {
+      const data = await window.jarvisApp.api('/api/settings/remote');
+      if (data?.enabled && data.remote_origin) {
+        const provider = data.provider === 'tailscale' ? 'Tailscale HTTPS' : data.provider === 'cloudflare' ? 'Cloudflare HTTPS' : 'Remote HTTPS';
+        badge.textContent = `${provider} · Owner login active`;
+        badge.hidden = false;
+      } else {
+        badge.hidden = true;
+        badge.textContent = '';
+      }
+    } catch {
+      badge.hidden = true;
+    }
+  }
+
+  function renderToolActivity(conversation, currentJob) {
+    const jobs = conversation?.jobs || [];
+    const summaryEl = el('approval-cards-summary');
+    const listEl = el('tool-activity-list');
+    const countEl = el('tool-activity-count');
+    if (!summaryEl || !listEl || !countEl) return;
+
+    const approvalFrag = document.createDocumentFragment();
+    const activityFrag = document.createDocumentFragment();
+    let totalItems = 0;
+
+    for (const job of jobs) {
+      for (const approval of job.approvals || []) {
+        totalItems += 1;
+        const card = node('div', undefined, `approval-card status-${approval.status}`);
+        card.dataset.approvalCardId = approval.id;
+        const header = node('div', undefined, 'approval-card-header');
+        header.append(node('strong', `Approval · Job ${job.id.slice(0, 8)}`), node('span', approval.status, 'approval-status-pill'));
+        card.append(header);
+        if (approval.effects) card.append(node('p', approval.effects, 'approval-card-meta'));
+        const btn = node('button', `Open review (${approval.status})`);
+        btn.type = 'button';
+        btn.addEventListener('click', () => void window.jarvisApp.openReview(approval.id));
+        card.append(btn);
+        approvalFrag.append(card);
+      }
+
+      const tools = job.tools || [];
+      const evidenceByCall = new Map();
+      for (const ev of job.report?.evidence || []) {
+        if (ev.call_id) evidenceByCall.set(ev.call_id, ev);
+      }
+      for (const tool of tools) {
+        totalItems += 1;
+        const ev = evidenceByCall.get(tool.call_id);
+        const item = node('div', undefined, 'tool-activity-item');
+        const head = node('div', undefined, 'tool-activity-head');
+        head.append(node('strong', tool.name), node('span', tool.state || 'recorded', `state-badge state-${tool.state || 'recorded'}`));
+        item.append(head);
+        if (tool.arguments_json) item.append(node('p', tool.arguments_json.slice(0, 220), 'tool-activity-args'));
+        if (ev?.id && /^[a-f0-9]{64}$/.test(ev.id)) {
+          const inspect = node('button', 'Inspect receipt');
+          inspect.type = 'button';
+          const pre = node('pre', '', 'tool-receipt-pre');
+          pre.hidden = true;
+          inspect.addEventListener('click', async () => {
+            inspect.disabled = true;
+            try {
+              const receipt = await window.jarvisApp.api(`/api/jobs/${job.id}/evidence/${ev.id}`);
+              pre.textContent = JSON.stringify(receipt, null, 2);
+              pre.hidden = false;
+            } catch (failure) {
+              window.jarvisApp.showError(failure.message);
+            } finally {
+              inspect.disabled = false;
+            }
+          });
+          item.append(inspect, pre);
+        }
+        activityFrag.append(item);
+      }
+    }
+
+    countEl.textContent = String(totalItems);
+    summaryEl.replaceChildren(approvalFrag);
+    if (!activityFrag.childNodes.length) {
+      listEl.replaceChildren(node('p', 'No tool activity in this conversation yet.', 'empty'));
+    } else {
+      listEl.replaceChildren(activityFrag);
+    }
+
+    if (!streamingController && !listeningActive) {
+      if (currentJob && ['queued', 'running'].includes(currentJob.status)) {
+        setOrbState('thinking', 'Working on your request…');
+      } else {
+        setOrbState(voiceMuted ? 'muted' : 'idle');
+      }
+    }
+  }
+
+  async function speakReply(text) {
+    if (!text || voiceMuted || !el('voice-speak-toggle')?.checked) return;
+    setOrbState('speaking', 'Speaking reply…');
+    try {
+      if (voiceAvailable) {
+        await window.jarvisApp.api('/api/voice/speak', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({text: text.slice(0, 4000)}),
+        });
+      } else if ('speechSynthesis' in window) {
+        await new Promise(resolve => {
+          const utterance = new SpeechSynthesisUtterance(text.slice(0, 1200));
+          utterance.onend = resolve;
+          utterance.onerror = resolve;
+          window.speechSynthesis.cancel();
+          window.speechSynthesis.speak(utterance);
+        });
+      }
+    } catch {}
+    if (!streamingController) setOrbState(voiceMuted ? 'muted' : 'idle');
+  }
+
+  async function toggleMute() {
+    if (!window.jarvisApp?.isAuthenticated()) return;
+    if (voiceAvailable) {
+      try {
+        const data = await window.jarvisApp.api('/api/voice/control', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({action: voiceMuted ? 'unmute' : 'mute'}),
+        });
+        applyVoiceStatus(data);
+        return;
+      } catch {}
+    }
+    voiceMuted = !voiceMuted;
+    if (voiceMuted && 'speechSynthesis' in window) {
+      try { window.speechSynthesis.cancel(); } catch {}
+    }
+    setOrbState(voiceMuted ? 'muted' : 'idle');
+  }
+
+  function stopListening() {
+    listeningActive = false;
+    if (recognition) {
+      try { recognition.stop(); } catch {}
+      recognition = null;
+    }
+    setOrbState(voiceMuted ? 'muted' : 'idle');
+  }
+
+  async function toggleMic() {
+    if (!window.jarvisApp?.isAuthenticated()) return;
+    if (orbState === 'speaking' || streamingController) {
+      if (streamingController) streamingController.abort();
+      if (voiceAvailable) {
+        try {
+          await window.jarvisApp.api('/api/voice/control', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({action: 'barge_in'}),
+          });
+        } catch {}
+      }
+      if ('speechSynthesis' in window) {
+        try { window.speechSynthesis.cancel(); } catch {}
+      }
+      setOrbState('idle', 'Interrupted speech.');
+      return;
+    }
+    if (voiceMuted) {
+      window.jarvisApp.say('Microphone is muted. Click Unmute first.');
+      return;
+    }
+    if (listeningActive) {
+      stopListening();
+      return;
+    }
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) {
+      setOrbState('listening', 'Dictate using Windows dictation (Win+H) or type below; click Mic again to cancel.');
+      listeningActive = true;
+      el('message')?.focus();
+      return;
+    }
+    listeningActive = true;
+    setOrbState('listening', 'Listening… speak now');
+    recognition = new SpeechRec();
+    recognition.lang = 'en-US';
+    recognition.interimResults = true;
+    recognition.continuous = false;
+    recognition.onresult = event => {
+      let transcript = '';
+      for (let i = 0; i < event.results.length; i += 1) {
+        transcript += event.results[i][0]?.transcript || '';
+      }
+      const box = el('message');
+      if (box && transcript.trim()) {
+        box.value = transcript.trim().slice(0, 4000);
+        box.dispatchEvent(new Event('input'));
+      }
+    };
+    recognition.onerror = () => stopListening();
+    recognition.onend = () => {
+      listeningActive = false;
+      recognition = null;
+      setOrbState(voiceMuted ? 'muted' : 'idle');
+    };
+    try {
+      recognition.start();
+    } catch {
+      stopListening();
+    }
+  }
+
+  function parseSseBlock(block, onEvent) {
+    let eventName = 'message';
+    const dataLines = [];
+    for (const rawLine of block.split(/\r?\n/)) {
+      if (!rawLine) continue;
+      if (rawLine.startsWith('event:')) {
+        eventName = rawLine.slice(6).trim();
+      } else if (rawLine.startsWith('data:')) {
+        dataLines.push(rawLine.slice(5).trimStart());
+      }
+    }
+    if (!dataLines.length) return;
+    try {
+      onEvent(eventName, JSON.parse(dataLines.join('\n')));
+    } catch {}
+  }
+
+  async function sendStreamingMessage({message, conversationId, onComplete}) {
+    if (!window.jarvisApp?.isAuthenticated() || streamingController) return;
+    const sendBtn = el('send');
+    const messagesBox = el('messages');
+    const controller = new AbortController();
+    streamingController = controller;
+    if (sendBtn) sendBtn.disabled = true;
+    window.jarvisApp.showError('');
+    window.jarvisApp.say('Streaming reply…');
+    setOrbState('thinking', 'Thinking…');
+
+    const placeholderSection = node('section', undefined, 'saved-job streaming-live');
+    const userArticle = node('article', undefined, 'message user');
+    userArticle.append(node('strong', 'You'), node('p', message));
+    const assistantArticle = node('article', undefined, 'message assistant streaming');
+    const assistantLabel = el('model-provider')?.value === 'ollama' ? 'JARVIS (local)' : 'Dev Agent (offline)';
+    const liveParagraph = node('p', '');
+    assistantArticle.append(node('strong', assistantLabel), liveParagraph);
+    placeholderSection.append(userArticle, assistantArticle);
+    if (messagesBox) {
+      const empty = messagesBox.querySelector('.empty');
+      if (empty) empty.remove();
+      messagesBox.append(placeholderSection);
+      messagesBox.scrollTop = messagesBox.scrollHeight;
+    }
+
+    let resolvedConversationId = conversationId || null;
+    let accumulated = '';
+    let finalReply = '';
+    let streamError = '';
+
+    try {
+      const response = await fetch('/api/chat/stream', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          message,
+          conversation_id: conversationId || null,
+          request_id: crypto.randomUUID().replaceAll('-', ''),
+        }),
+        signal: controller.signal,
+      });
+      if (!response.ok) {
+        let errText = 'Streaming request failed';
+        try {
+          const errJson = await response.json();
+          if (errJson?.error) errText = errJson.error;
+        } catch {}
+        throw new Error(errText);
+      }
+      if (!response.body) {
+        throw new Error('Streaming response body unavailable');
+      }
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      while (true) {
+        const {done, value} = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, {stream: true});
+        const parts = buffer.split(/\r?\n\r?\n/);
+        buffer = parts.pop() || '';
+        for (const block of parts) {
+          parseSseBlock(block, (eventName, payload) => {
+            if (eventName === 'start') {
+              if (payload.conversation_id) resolvedConversationId = payload.conversation_id;
+            } else if (eventName === 'token') {
+              const delta = String(payload.delta || '');
+              if (delta) {
+                accumulated += delta;
+                liveParagraph.textContent = accumulated;
+                setOrbState('speaking', 'Streaming reply…');
+                if (messagesBox) messagesBox.scrollTop = messagesBox.scrollHeight;
+              }
+            } else if (eventName === 'done') {
+              if (payload.conversation_id) resolvedConversationId = payload.conversation_id;
+              finalReply = String(payload.reply || accumulated || '');
+              assistantArticle.classList.remove('streaming');
+            } else if (eventName === 'error') {
+              streamError = String(payload.error || 'Streaming failed');
+            }
+          });
+        }
+      }
+      if (buffer.trim()) {
+        parseSseBlock(buffer, (eventName, payload) => {
+          if (eventName === 'done') {
+            if (payload.conversation_id) resolvedConversationId = payload.conversation_id;
+            finalReply = String(payload.reply || accumulated || '');
+          } else if (eventName === 'error') {
+            streamError = String(payload.error || 'Streaming failed');
+          }
+        });
+      }
+      if (streamError) window.jarvisApp.showError(streamError);
+    } catch (failure) {
+      if (failure?.name !== 'AbortError') {
+        window.jarvisApp.showError(failure.message || 'Streaming failed');
+      } else {
+        window.jarvisApp.say('Streaming cancelled.');
+      }
+    } finally {
+      streamingController = null;
+      if (sendBtn) sendBtn.disabled = false;
+    }
+
+    if (onComplete) {
+      await onComplete(resolvedConversationId);
+    }
+    if (finalReply) {
+      await speakReply(finalReply);
+    } else {
+      setOrbState(voiceMuted ? 'muted' : 'idle');
+    }
+  }
+
+  window.addEventListener('jarvis:auth', event => {
+    const authed = Boolean(event.detail?.authenticated);
+    clearInterval(voicePollTimer);
+    voicePollTimer = null;
+    if (!authed) {
+      if (streamingController) {
+        streamingController.abort();
+        streamingController = null;
+      }
+      stopListening();
+      toolsLoaded = false;
+      voiceAvailable = false;
+      voiceMuted = false;
+      setOrbState('idle', 'Idle · Voice offline (text ready)');
+      el('approval-cards-summary')?.replaceChildren();
+      el('tool-activity-list')?.replaceChildren(node('p', 'No tool activity in this conversation yet.', 'empty'));
+      el('available-tools-list')?.replaceChildren();
+      if (el('tool-activity-count')) el('tool-activity-count').textContent = '0';
+      if (el('available-tools-count')) el('available-tools-count').textContent = '0';
+      if (el('remote-badge')) el('remote-badge').hidden = true;
+      return;
+    }
+    void refreshVoiceStatus();
+    void loadTools();
+    void loadRemoteSettings();
+    voicePollTimer = setInterval(() => void refreshVoiceStatus(), 5000);
+  });
+
+  window.addEventListener('jarvis:conversation', event => {
+    renderToolActivity(event.detail?.conversation || null, event.detail?.currentJob || null);
+  });
+
+  el('mic-btn')?.addEventListener('click', () => void toggleMic());
+  el('voice-mute-btn')?.addEventListener('click', () => void toggleMute());
+
+  window.jarvisUI = {
+    shouldStream: () => Boolean(el('stream-toggle')?.checked),
+    sendStreamingMessage,
+    setOrbState,
+    refreshVoiceStatus,
+  };
+})();

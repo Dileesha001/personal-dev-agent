@@ -51,12 +51,12 @@ Ids use `J` to avoid clashing with the existing `T01â€“T51` tasks.
 - [x] **J4-7** Latency tuning (target: under 3 s to first spoken word). *(Done 2026-12-07: implemented `LatencyProfile` and `LatencyTracker` in `personal_dev_agent/voice/state.py`, verified on both Python 3.14 and `.venv-voice` Python 3.12 in `tests/test_voice_p4.py`.)*
 
 ## P5 â€” UI
-- [ ] **J5-1** Streaming chat in the web UI.
-- [ ] **J5-2** Mic button and an animated orb for listening, thinking and speaking.
-- [ ] **J5-3** Tool-activity panel and approval cards.
-- [ ] **J5-4** System-tray launcher and global hotkey.
-- [ ] **J5-5** Optional phone access via Tailscale or Cloudflare Tunnel, with owner login kept.
-- [ ] **J5-6** Mobile layout check.
+- [x] **J5-1** Streaming chat in the web UI. *(Done 2026-12-07: added `AgentService.stream_chat()`, `StreamingResponse` + `POST /api/chat/stream` SSE in `web/api.py`, `web/server.py`, and `web/asgi.py`, plus live SSE reader & stream toggle in `web/jarvis-ui.js`, `web/app.js`, and `web/index.html`.)*
+- [x] **J5-2** Mic button and an animated orb for listening, thinking and speaking. *(Done 2026-12-07: added `#jarvis-orb` animated state orb (`idle`/`listening`/`thinking`/`speaking`/`muted`), mic/mute/speak controls, and loopback voice proxy routes `/api/voice/status|control|turn|speak` in `web/api.py`, `web/jarvis-ui.js`, and `web/jarvis-ui.css`.)*
+- [x] **J5-3** Tool-activity panel and approval cards. *(Done 2026-12-07: added `GET /api/tools`, `#tool-activity-panel` (live tool attempts, evidence inspection, 29 registered tools with risk badges), and `.approval-card` cards preserving exact review controls.)*
+- [x] **J5-4** System-tray launcher and global hotkey. *(Done 2026-12-07: added `personal_dev_agent/web/tray.py` (`TrayConfig`, `TrayController`, Win32 `Shell_NotifyIconW` `run_tray`) with global push-to-talk hotkey (`ctrl+shift+space`) and `--tray` CLI flag in `__main__.py`.)*
+- [x] **J5-5** Optional phone access via Tailscale or Cloudflare Tunnel, with owner login kept. *(Done 2026-12-07: added `JARVIS_REMOTE_ORIGIN` config validation, `personal_dev_agent/web/tunnel.py`, `GET /api/settings/remote`, and strict same-origin + `Host` + `; Secure` cookie support on `Router` while keeping loopback binding and mandatory owner login.)*
+- [x] **J5-6** Mobile layout check. *(Done 2026-12-07: added responsive CSS rules in `web/jarvis-ui.css` and verified zero horizontal overflow plus >=44px touch targets at 320px, 390px, 768px, and 1360px in real Chrome (`tests/integration/browser_chat.mjs` + P5 Chrome check) and `tests/test_ui_p5.py`.)*
 
 ## P6 â€” Proactive
 - [ ] **J6-1** Local scheduler and a jobs table.

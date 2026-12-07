@@ -7,7 +7,7 @@ import threading
 
 from personal_dev_agent.agent.service import AgentService
 from personal_dev_agent.config import Settings, load_settings
-from personal_dev_agent.web.api import Router, RequestError, error
+from personal_dev_agent.web.api import Router, RequestError, StreamingResponse, error
 from personal_dev_agent.web.auth import OwnerAuth
 
 
@@ -40,15 +40,33 @@ class Handler(BaseHTTPRequestHandler):
         # Request paths and authentication bodies must not enter access logs.
         pass
 
-    def respond(self, response):
+    def respond(self, response, *, cancel=None):
         self.close_connection = True
         self.send_response(response.status)
         for name, value in response.wire_headers():
             self.send_header(name, value)
         self.send_header("Connection", "close")
         self.end_headers()
-        if getattr(self, "command", None) != "HEAD":
-            self.wfile.write(response.body)
+        if getattr(self, "command", None) == "HEAD":
+            if isinstance(response, StreamingResponse) and hasattr(response.chunks, "close"):
+                response.chunks.close()
+            return
+        if isinstance(response, StreamingResponse):
+            try:
+                for chunk in response.chunks:
+                    if cancel is not None and cancel.is_set():
+                        break
+                    if chunk:
+                        self.wfile.write(chunk)
+                        self.wfile.flush()
+            except (BrokenPipeError, ConnectionResetError, OSError):
+                if cancel is not None:
+                    cancel.set()
+            finally:
+                if hasattr(response.chunks, "close"):
+                    response.chunks.close()
+            return
+        self.wfile.write(response.body)
 
     def send_error(self, code, message=None, explain=None):
         # Also sanitize errors raised by the standard library request parser.
@@ -62,13 +80,17 @@ class Handler(BaseHTTPRequestHandler):
         auth = getattr(self.server, "auth", None)
         service = getattr(self.server, "service", None)
         settings = getattr(self.server, "settings", None)
+        active_settings = service.settings if service is not None else settings
+        remote_origin = (active_settings.jarvis_remote_origin or None) if active_settings is not None else None
         with _ROUTER_LOCK:
             router = getattr(self.server, "router", None)
-            if router is None or router.auth is not auth or router.service is not service or router.settings is not settings:
+            if (router is None or router.auth is not auth or router.service is not service
+                    or router.settings is not settings or router.remote_origin != remote_origin):
                 if router is not None:
                     router.close()
                 router = Router(origin=f"http://127.0.0.1:{self.server.server_port}",
-                                auth=auth, service=service, settings=settings, secure=False)
+                                auth=auth, service=service, settings=settings, secure=False,
+                                remote_origin=remote_origin)
                 self.server.router = router
             return router
 
@@ -92,9 +114,9 @@ class Handler(BaseHTTPRequestHandler):
             timer.start()
             try:
                 response = router.handle(request, body, cancel)
+                return self.respond(response, cancel=cancel)
             finally:
                 timer.cancel()
-            return self.respond(response)
         except RequestError as failure:
             return self.respond(failure.response)
         except (BrokenPipeError, ConnectionResetError, TimeoutError):

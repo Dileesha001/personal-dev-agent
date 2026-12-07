@@ -8,7 +8,7 @@ import threading
 
 from personal_dev_agent.agent.service import AgentService
 from personal_dev_agent.config import ConfigurationError, load_settings
-from personal_dev_agent.web.api import Router, RequestError, error, validate_origin
+from personal_dev_agent.web.api import Router, RequestError, StreamingResponse, error, validate_origin
 from personal_dev_agent.web.auth import OwnerAuth
 
 
@@ -179,7 +179,24 @@ class Application:
                 await send({"type": "http.response.start", "status": response.status,
                             "headers": [(name.encode("ascii"), value.encode("ascii"))
                                         for name, value in response.wire_headers(secure=True)]})
-                await send({"type": "http.response.body", "body": response.body})
+                if not isinstance(response, StreamingResponse):
+                    await send({"type": "http.response.body", "body": response.body})
+                    return
+            if isinstance(response, StreamingResponse):
+                try:
+                    iterator = iter(response.chunks)
+                    while True:
+                        chunk = await asyncio.to_thread(next, iterator, None)
+                        if chunk is None:
+                            break
+                        if chunk:
+                            async with asyncio.timeout(5):
+                                await send({"type": "http.response.body", "body": chunk, "more_body": True})
+                    async with asyncio.timeout(5):
+                        await send({"type": "http.response.body", "body": b"", "more_body": False})
+                finally:
+                    if hasattr(response.chunks, "close"):
+                        response.chunks.close()
         except TimeoutError:
             pass
 

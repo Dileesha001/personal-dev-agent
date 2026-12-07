@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Personal Dev Agent</title><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script><script src="/live-chat.js" defer></script>
+<link rel="stylesheet" href="/jarvis-ui.css"><script src="/jarvis-ui.js" defer></script>
 </head>
 <body><a class="skip-link" href="#message">Skip to message</a><main>
 <header><div><p class="eyebrow">YOUR DEVELOPMENT WORKSPACE</p><h1>Personal Dev Agent</h1></div><span class="badge">Mock chat by default</span></header>
@@ -18,7 +19,12 @@
 <button id="refresh" type="button">Refresh saved state</button>
 </aside>
 <section class="chat" aria-label="Chat">
-<div class="chat-heading"><div><h2 id="conversation-title">New conversation</h2><p>Offline replies. External tools and live models are not connected to this chat.</p></div><div class="model-setting"><label for="model-provider">Model</label><select id="model-provider"><option value="mock">Offline mock</option><option value="ollama">Local Ollama</option></select></div></div>
+<div class="chat-heading"><div><h2 id="conversation-title">New conversation</h2><p>Local-first workspace. External tools and remote actions require configured scope and approval.</p></div><div class="chat-controls"><label class="stream-setting"><input id="stream-toggle" type="checkbox"><span>Stream</span></label><div class="model-setting"><label for="model-provider">Model</label><select id="model-provider"><option value="mock">Offline mock</option><option value="ollama">Local Ollama</option></select></div></div></div>
+<div id="jarvis-orb-panel" class="jarvis-orb-panel" aria-label="Voice and assistant status">
+<div id="jarvis-orb" class="jarvis-orb" data-state="idle" aria-hidden="true"><span class="orb-ring orb-ring-outer"></span><span class="orb-ring orb-ring-mid"></span><span class="orb-core"></span></div>
+<div class="orb-meta"><p id="jarvis-orb-label" class="orb-title">JARVIS Ready</p><p id="jarvis-orb-state" class="orb-sub" role="status">Idle · Voice offline (text ready)</p></div>
+<div class="orb-controls"><button id="mic-btn" type="button" aria-pressed="false">Mic</button><button id="voice-mute-btn" type="button" aria-pressed="false">Mute</button><label class="speak-toggle"><input id="voice-speak-toggle" type="checkbox"><span>Speak</span></label><span id="remote-badge" class="remote-badge" hidden></span></div>
+</div>
 <div id="job-progress" class="job-progress" hidden><p id="job-status" role="status"></p><progress id="job-running" aria-label="Job is running"></progress><button id="cancel-job" type="button">Cancel job</button></div>
 <div id="messages" role="log" aria-label="Saved messages" aria-live="polite" tabindex="0"></div>
 <form id="chat-form"><label for="message">What would you like to work on?</label>
@@ -26,6 +32,7 @@
 <p id="status" role="status">Messages and jobs are saved on the server.</p><p id="error" role="alert" hidden></p>
 <div class="recovery"><button id="retry" type="button" hidden>Retry saved message</button></div>
 </form>
+<details id="tool-activity-panel" class="tool-activity-panel"><summary>Tool activity &amp; approvals (<span id="tool-activity-count">0</span>)</summary><div id="approval-cards-summary" class="approval-cards-summary"></div><div id="tool-activity-list" class="tool-activity-list"><p class="empty">No tool activity in this conversation yet.</p></div><details id="available-tools-panel"><summary>Registered local tools (<span id="available-tools-count">0</span>)</summary><div id="available-tools-list" class="available-tools-list"></div></details></details>
 <details id="live-panel"><summary>Funded live chat · text only</summary>
 <p>Explicitly uses the funded Sydney model. Optionally attach selected sandbox context. Answers are advisory; this chat cannot execute code or publish changes.</p>
 <form id="live-form"><label for="live-message">Message for the live model</label>

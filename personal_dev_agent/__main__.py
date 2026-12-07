@@ -13,6 +13,7 @@ def main():
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--message")
     action.add_argument("--web", action="store_true", help="Start the local browser interface")
+    action.add_argument("--tray", action="store_true", help="Start the JARVIS system-tray launcher and hotkey")
     action.add_argument("--history", action="store_true", help="List saved conversations or show one")
     action.add_argument("--delete-conversation", metavar="ID", help="Delete an inactive conversation")
     action.add_argument("--review-approval", metavar="ID", help="Display the exact stored simulated action")
@@ -29,11 +30,12 @@ def main():
     parser.add_argument("--request-id", help="Stable identifier for retrying the same request safely")
     parser.add_argument("--model", choices=("mock", "ollama"), help="Select local model provider (mock or ollama)")
     parser.add_argument("--stream", action="store_true", help="Stream local model response tokens to stdout")
+    parser.add_argument("--hotkey", default="ctrl+shift+space", help="Global push-to-talk hotkey for --tray")
     parser.add_argument("--port", type=int, default=8765)
     args = parser.parse_args()
     approval_action = args.review_approval or args.approve or args.reject or args.revoke or args.resume_approved
     deciding = args.approve or args.reject or args.revoke
-    if args.stream and (args.web or args.history or args.delete_conversation or args.demo_proposal
+    if args.stream and (args.web or args.tray or args.history or args.delete_conversation or args.demo_proposal
                         or args.report or args.read_workspace is not None or approval_action
                         or args.conversation or args.request_id):
         parser.error("--stream is only supported for direct chat messages")
@@ -67,6 +69,20 @@ def main():
             parser.exit(1, f"State error: {error}\n")
         except ValueError:
             parser.exit(2, "Web configuration error: set AGENT_OWNER_SECRET to a random secret of at least 32 characters\n")
+        return
+    if args.tray:
+        if args.conversation or args.request_id:
+            parser.error("Tray startup does not accept a conversation or request identifier")
+        from personal_dev_agent.web.tray import TrayConfig, run_tray
+        try:
+            tray_cfg = TrayConfig(
+                web_url=f"http://127.0.0.1:{args.port}",
+                voice_url=settings.jarvis_voice_url,
+                hotkey=args.hotkey,
+            )
+        except ConfigurationError as error:
+            parser.exit(2, f"Tray configuration error: {error}\n")
+        run_tray(tray_cfg)
         return
     try:
         if args.read_workspace is not None:

@@ -1,9 +1,13 @@
 """Durable local jobs; repeated request IDs never dispatch another run."""
 from dataclasses import asdict, replace
+import re
 import time
 
-from personal_dev_agent.adapters.models.contract import ContractError, Message, ProviderError
-from personal_dev_agent.agent.loop import run_job
+from personal_dev_agent.adapters.models.contract import ContractError, FinalAnswer, Message, ModelRequest, ProviderError
+from personal_dev_agent.adapters.models.mock import MockModel
+from personal_dev_agent.adapters.models.ollama import OllamaModel
+from personal_dev_agent.agent.instructions import instructions_for_settings
+from personal_dev_agent.agent.loop import JobResult, run_job
 from personal_dev_agent.config import ConfigurationError, Settings
 from personal_dev_agent.state.store import StateStore
 from personal_dev_agent.state import StateConflict
@@ -192,3 +196,169 @@ class AgentService:
                 pass
             raise
         return self.store.get_job(job["id"])
+
+    def stream_chat(self, message, *, conversation_id=None, request_id=None, cancel=None, memory_store=None):
+        """Stream a local/offline chat reply via SSE events and persist the saved job."""
+        if not isinstance(message, str) or not message.strip() or len(message) > 4000:
+            raise ProviderError("invalid_request")
+        cleaned_message = message.strip()
+        self.store.recover_interrupted()
+        self.store.purge_expired(days=self.settings.history_retention_days)
+        active_memory = self.memory_store if memory_store is None else memory_store
+        scope = self._scope(
+            (),
+            self._default_adapter_name(),
+            memory_enabled=(active_memory is not None),
+        )
+        job, created = self.store.create_job(
+            cleaned_message,
+            scope=scope,
+            conversation_id=conversation_id,
+            request_id=request_id,
+        )
+        mode = "local" if self.settings.model_provider == "ollama" else "offline"
+        if not created:
+            existing = self.store.get_job(job["id"])
+            answer_text = ((existing.get("snapshot") or {}).get("answer") or {}).get("text", "")
+            yield ("start", {
+                "job_id": existing["id"],
+                "conversation_id": existing["conversation_id"],
+                "mode": existing["snapshot"].get("mode", mode),
+                "model_name": self.settings.model_name,
+                "replayed": True,
+            })
+            if answer_text:
+                yield ("token", {"delta": answer_text})
+            yield ("done", {
+                "job_id": existing["id"],
+                "conversation_id": existing["conversation_id"],
+                "status": existing["status"],
+                "mode": existing["snapshot"].get("mode", mode),
+                "reply": answer_text,
+                "report": existing["report"],
+            })
+            return
+
+        run_id = self.store.claim(job["id"], lease_seconds=self.settings.job_timeout_seconds + 30)
+        yield ("start", {
+            "job_id": job["id"],
+            "conversation_id": job["conversation_id"],
+            "mode": mode,
+            "model_name": self.settings.model_name,
+        })
+        recent = self._recent_messages(job["conversation_id"], exclude_job_id=job["id"])[-10:]
+        system_prompt = instructions_for_settings(self.settings)
+        prompt_messages = (Message("system", system_prompt), *recent, Message("user", cleaned_message))
+        if active_memory is not None:
+            from personal_dev_agent.memory.commands import handle_memory_command
+            cmd_reply = handle_memory_command(cleaned_message, active_memory)
+            if cmd_reply is not None:
+                snapshot = asdict(JobResult(
+                    "completed",
+                    (Message("user", cleaned_message), Message("assistant", cmd_reply)),
+                    answer=FinalAnswer(cmd_reply),
+                    iterations=0,
+                    mode="local" if mode == "local" else "simulation",
+                ))
+                self.store.checkpoint(job["id"], run_id, snapshot)
+                record = self.store.get_job(job["id"])
+                yield ("token", {"delta": cmd_reply})
+                yield ("done", {
+                    "job_id": record["id"],
+                    "conversation_id": record["conversation_id"],
+                    "status": record["status"],
+                    "mode": mode,
+                    "reply": record["snapshot"]["answer"]["text"],
+                    "report": record["report"],
+                })
+                return
+            from personal_dev_agent.memory.context import build_context_messages
+            prompt_messages, _ = build_context_messages(
+                query=cleaned_message,
+                system_prompt=system_prompt,
+                recent_messages=recent,
+                memory_store=active_memory,
+                max_context_tokens=max(512, self.settings.max_job_tokens - self.settings.max_output_tokens),
+            )
+
+        request = ModelRequest(
+            prompt_messages,
+            max_output_tokens=self.settings.max_output_tokens,
+            timeout_seconds=self.settings.tool_timeout_seconds,
+        )
+        chunks: list[str] = []
+        usage_tuple = ()
+        actual_mode = "local" if mode == "local" else "simulation"
+        try:
+            if self.settings.model_provider == "ollama":
+                adapter = OllamaModel.from_settings(self.settings, fallback_to_mock=True)
+                for chunk in adapter.stream(request):
+                    if cancel is not None and cancel.is_set():
+                        break
+                    if chunk.delta:
+                        chunks.append(chunk.delta)
+                        yield ("token", {"delta": chunk.delta})
+                    if chunk.done and chunk.response is not None:
+                        actual_mode = chunk.response.mode
+                        usage_tuple = (chunk.response.usage,)
+                        if not chunks and chunk.response.answer is not None and chunk.response.answer.text:
+                            chunks.append(chunk.response.answer.text)
+                            yield ("token", {"delta": chunk.response.answer.text})
+            else:
+                response = MockModel().respond(request)
+                actual_mode = response.mode
+                usage_tuple = (response.usage,)
+                text = response.answer.text if response.answer is not None else ""
+                for part in re.findall(r"\S+\s*", text) or ([text] if text else []):
+                    if cancel is not None and cancel.is_set():
+                        break
+                    chunks.append(part)
+                    yield ("token", {"delta": part})
+
+            if cancel is not None and cancel.is_set():
+                cancelled_snap = asdict(JobResult(
+                    "cancelled",
+                    (Message("user", cleaned_message),),
+                    error_code="cancelled",
+                    mode=actual_mode,
+                ))
+                cancelled_snap["cancellation_requested"] = True
+                self.store.checkpoint(job["id"], run_id, cancelled_snap)
+                record = self.store.get_job(job["id"])
+                yield ("done", {
+                    "job_id": record["id"],
+                    "conversation_id": record["conversation_id"],
+                    "status": record["status"],
+                    "mode": "local" if actual_mode == "local" else "offline",
+                    "reply": "",
+                    "report": record["report"],
+                })
+                return
+
+            full_text = "".join(chunks)
+            accounted = sum(u.input_tokens + u.output_tokens for u in usage_tuple)
+            done_snap = asdict(JobResult(
+                "completed",
+                (Message("user", cleaned_message), Message("assistant", full_text)),
+                answer=FinalAnswer(full_text),
+                iterations=1,
+                accounted_tokens=accounted,
+                usage=usage_tuple,
+                mode=actual_mode,
+            ))
+            self.store.checkpoint(job["id"], run_id, done_snap)
+            record = self.store.get_job(job["id"])
+            yield ("done", {
+                "job_id": record["id"],
+                "conversation_id": record["conversation_id"],
+                "status": record["status"],
+                "mode": "local" if actual_mode == "local" else "offline",
+                "reply": record["snapshot"]["answer"]["text"],
+                "report": record["report"],
+            })
+        except BaseException:
+            try:
+                self.store.interrupt(job["id"], run_id)
+            except Exception:
+                pass
+            yield ("error", {"code": "stream_error", "error": "Streaming response failed; check saved state"})

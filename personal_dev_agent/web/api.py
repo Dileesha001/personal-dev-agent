@@ -1,15 +1,19 @@
 """Transport-independent authenticated routing shared by preview and ASGI."""
 from dataclasses import dataclass, replace
+import http.client
 import json
 from pathlib import Path
 import re
 import threading
 from urllib.parse import urlsplit
 
+from personal_dev_agent.adapters.models.contract import ProviderError
+from personal_dev_agent.adapters.models.ollama import validate_ollama_url
 from personal_dev_agent.agent.loop import reply
 from personal_dev_agent.config import ConfigurationError, load_settings
 from personal_dev_agent.state import StateConflict, StateError
 from personal_dev_agent.web.jobs import BrowserJobs, JobCapacity
+from personal_dev_agent.web.tunnel import remote_access_status
 from personal_dev_agent.live.limits import LimitError
 
 
@@ -24,6 +28,11 @@ SECURITY_HEADERS = (
     ("content-security-policy", "default-src 'self'; script-src 'self'; style-src 'self'; "
      "frame-ancestors 'none'; base-uri 'none'; form-action 'self'"),
 )
+ASSETS = {
+    **ASSETS,
+    "/jarvis-ui.js": ("jarvis-ui.js", "text/javascript"),
+    "/jarvis-ui.css": ("jarvis-ui.css", "text/css"),
+}
 
 
 def validate_origin(origin, *, secure=True):
@@ -58,6 +67,26 @@ class Response:
         return headers
 
 
+@dataclass(frozen=True)
+class StreamingResponse:
+    status: int
+    chunks: object
+    headers: tuple = ()
+    content_type: str = "text/event-stream"
+
+    def wire_headers(self, *, secure=False):
+        headers = [*SECURITY_HEADERS, ("content-type", self.content_type + "; charset=utf-8"),
+                   ("x-accel-buffering", "no"), *self.headers]
+        if secure:
+            headers.append(("strict-transport-security", "max-age=31536000"))
+        return headers
+
+
+def _sse_event(event: str, payload: dict) -> bytes:
+    encoded = json.dumps(payload, ensure_ascii=True, allow_nan=False)
+    return f"event: {event}\ndata: {encoded}\n\n".encode("utf-8")
+
+
 def result(status, payload, *, headers=()):
     body = json.dumps(payload, ensure_ascii=True, allow_nan=False).encode("utf-8")
     if len(body) > MAX_RESPONSE:
@@ -82,14 +111,17 @@ class Request:
     headers: dict
     length: int | None
     body_limit: int
+    remote: bool = False
 
 
 class Router:
     def __init__(self, *, origin, auth, service=None, settings=None, secure=True, browser_jobs=None, live_jobs=None,
-                 development_jobs=None):
+                 development_jobs=None, remote_origin=None):
         self.host = validate_origin(origin, secure=secure)
         self.origin, self.auth, self.service = origin, auth, service
         self.settings, self.secure = settings, secure
+        self.remote_origin = remote_origin or None
+        self.remote_host = validate_origin(self.remote_origin, secure=True) if self.remote_origin else None
         self.live_jobs = live_jobs
         self.development_jobs = development_jobs
         concurrency = service.settings.max_concurrent_jobs if service is not None else 1
@@ -134,13 +166,18 @@ class Router:
             if name in normalized:
                 raise RequestError(400, "duplicate_header", "Duplicate request headers are not supported")
             normalized[name] = value
-        if scheme != ("https" if self.secure else "http") or normalized.get("host") != self.host:
-            raise RequestError(403, "origin_rejected", "Request origin rejected")
         if normalized.get("sec-fetch-site") in {"cross-site", "same-site"}:
             raise RequestError(403, "origin_rejected", "Request origin rejected")
-        if "origin" in normalized and normalized["origin"] != self.origin:
+        host_header = normalized.get("host")
+        header_origin = normalized.get("origin")
+        local_match = (scheme == ("https" if self.secure else "http") and host_header == self.host)
+        remote_match = (not self.secure and self.remote_host is not None and host_header == self.remote_host)
+        if not local_match and not remote_match:
             raise RequestError(403, "origin_rejected", "Request origin rejected")
-        if self.secure and method not in {"GET", "HEAD"} and normalized.get("origin") != self.origin:
+        expected_origin = self.remote_origin if remote_match else self.origin
+        if "origin" in normalized and header_origin != expected_origin:
+            raise RequestError(403, "origin_rejected", "Request origin rejected")
+        if (self.secure or remote_match) and method not in {"GET", "HEAD"} and header_origin != expected_origin:
             raise RequestError(403, "origin_required", "An exact same-origin header is required")
         if "transfer-encoding" in normalized or normalized.get("content-encoding", "identity") != "identity":
             raise RequestError(400, "unsupported_encoding", "Encoded request bodies are not supported")
@@ -152,7 +189,7 @@ class Router:
         limit = 4096 if path == "/api/login" else MAX_BODY
         if length is not None and length > limit:
             raise RequestError(413, "body_too_large", "Request body exceeds the API limit")
-        request = Request(method, path, normalized, length, limit)
+        request = Request(method, path, normalized, length, limit, remote=remote_match)
         # Authenticate before accepting private request bodies. Check again at dispatch.
         if path.startswith("/api/") and not (method == "POST" and path == "/api/login"):
             self.require_owner(request)
@@ -219,9 +256,30 @@ class Router:
             raise RequestError(400, "invalid_json", "Invalid JSON object") from None
         return payload
 
-    def _cookie(self, token, ttl):
-        suffix = "; Secure" if self.secure else ""
+    def _cookie(self, token, ttl, *, remote=False):
+        suffix = "; Secure" if (self.secure or remote) else ""
         return ("set-cookie", f"agent_session={token}; HttpOnly; SameSite=Strict; Path=/; Max-Age={ttl}{suffix}")
+
+    def _voice_proxy(self, method, voice_path, payload=None, *, timeout=2.0):
+        voice_url = self._model_settings().jarvis_voice_url
+        try:
+            host, port, normalized = validate_ollama_url(voice_url)
+        except ProviderError:
+            raise RequestError(503, "voice_unavailable", "Voice service configuration is unavailable") from None
+        body = b"" if payload is None else json.dumps(payload, ensure_ascii=True, allow_nan=False).encode("utf-8")
+        headers = {"Host": f"{host}:{port}", "Origin": normalized, "Accept": "application/json"}
+        if payload is not None:
+            headers["Content-Type"] = "application/json"
+            headers["Content-Length"] = str(len(body))
+        conn = http.client.HTTPConnection(host, port, timeout=timeout)
+        try:
+            conn.request(method, voice_path, body=body, headers=headers)
+            resp = conn.getresponse()
+            raw = resp.read(MAX_RESPONSE)
+            data = json.loads(raw.decode("utf-8")) if raw else {}
+            return resp.status, data
+        finally:
+            conn.close()
 
     def _route(self, request, body, cancel):
         method, path = request.method, request.path
@@ -271,7 +329,7 @@ class Router:
             token = self.auth.login(payload["secret"]) if self.auth is not None else None
             if token is None:
                 return error(401, "login_failed", "Login failed or rate limited")
-            return result(200, {"authenticated": True}, headers=[self._cookie(token, self.auth.ttl)])
+            return result(200, {"authenticated": True}, headers=[self._cookie(token, self.auth.ttl, remote=request.remote)])
         parts = path.strip("/").split("/")
         if parts[:2] == ["api", "approvals"] and len(parts) in {3, 4}:
             if self.service is None:
@@ -345,6 +403,92 @@ class Router:
                 return result(202 if record["status"] in {"queued", "running"} else 503, payload)
             finally:
                 self._jobs.release()
+        if method == "POST" and path == "/api/chat/stream":
+            payload = self._json(request, body)
+            if set(payload) - {"message", "conversation_id", "request_id"}:
+                return error(400, "invalid_fields", "Unexpected chat fields")
+            message = payload.get("message")
+            if not isinstance(message, str) or not message.strip() or len(message) > 4000:
+                return error(400, "invalid_message", "Enter a message of 1-4000 characters")
+            for name in ("conversation_id", "request_id"):
+                value = payload.get(name)
+                if value is not None and (not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", value)):
+                    return error(400, "invalid_identifier", "Invalid conversation or request identifier")
+            if self.service is None and self.secure:
+                return error(503, "state_unavailable", "Local state is unavailable")
+            if not self._jobs.acquire(blocking=False):
+                return error(429, "job_capacity", "Another job is active; retry with the same request identifier")
+
+            def _event_source():
+                mode = "local" if self._model_settings().model_provider == "ollama" else "offline"
+                if self.service is None:
+                    yield ("start", {"mode": mode, "model_name": self._model_settings().model_name})
+                    text = reply(message.strip(), settings=self.settings)
+                    for part in re.findall(r"\S+\s*", text) or ([text] if text else []):
+                        if cancel is not None and cancel.is_set():
+                            break
+                        yield ("token", {"delta": part})
+                    yield ("done", {"status": "completed", "mode": mode, "reply": text})
+                    return
+                yield from self.service.stream_chat(
+                    message.strip(),
+                    conversation_id=payload.get("conversation_id"),
+                    request_id=payload.get("request_id"),
+                    cancel=cancel,
+                )
+
+            source = _event_source()
+            try:
+                first_event = next(source)
+            except BaseException:
+                try:
+                    source.close()
+                finally:
+                    self._jobs.release()
+                raise
+
+            def _chunks():
+                try:
+                    yield _sse_event(*first_event)
+                    for event_name, event_payload in source:
+                        yield _sse_event(event_name, event_payload)
+                finally:
+                    try:
+                        source.close()
+                    finally:
+                        self._jobs.release()
+
+            return StreamingResponse(200, _chunks())
+        if path in {"/api/voice/control", "/api/voice/turn", "/api/voice/speak"} and method == "POST":
+            payload = self._json(request, body)
+            try:
+                if path == "/api/voice/control":
+                    action = payload.get("action")
+                    mapping = {"mute": "/voice/mute", "unmute": "/voice/unmute", "barge_in": "/voice/barge-in"}
+                    if set(payload) != {"action"} or action not in mapping:
+                        return error(400, "invalid_fields", "Voice control requires action: mute, unmute, or barge_in")
+                    status, data = self._voice_proxy("POST", mapping[action], timeout=2.0)
+                    return result(status, {"available": True, **data})
+                if path == "/api/voice/speak":
+                    text = payload.get("text")
+                    if set(payload) != {"text"} or not isinstance(text, str) or not text.strip() or len(text) > 4000:
+                        return error(400, "invalid_fields", "Provide text of 1-4000 characters")
+                    status, data = self._voice_proxy("POST", "/voice/speak", {"text": text.strip()}, timeout=15.0)
+                    return result(status, {"available": True, **data})
+                if "text" in payload and set(payload) == {"text"}:
+                    text = payload["text"]
+                    if not isinstance(text, str) or not text.strip() or len(text) > 4000:
+                        return error(400, "invalid_fields", "Provide text of 1-4000 characters")
+                    status, data = self._voice_proxy("POST", "/voice/turn", {"text": text.strip()}, timeout=25.0)
+                    return result(status, {"available": True, **data})
+                if "audio_b64" in payload and set(payload) <= {"audio_b64", "sample_rate"}:
+                    if not isinstance(payload["audio_b64"], str) or not payload["audio_b64"]:
+                        return error(400, "invalid_fields", "Provide valid base64 PCM audio")
+                    status, data = self._voice_proxy("POST", "/voice/turn", payload, timeout=25.0)
+                    return result(status, {"available": True, **data})
+                return error(400, "invalid_fields", "Voice turn requires text or audio_b64")
+            except (OSError, TimeoutError, ValueError, http.client.HTTPException):
+                return error(503, "voice_unavailable", "Local voice service is offline")
         if path == "/api/settings/model":
             if method == "GET":
                 if body:
@@ -374,11 +518,36 @@ class Router:
                     self._jobs.release()
         if body:
             return error(400, "unexpected_body", "This route does not accept a body")
+        if method == "GET" and path == "/api/tools":
+            from personal_dev_agent.tools import build_default_registry
+            registry = build_default_registry()
+            return result(200, {
+                "tools": [
+                    {
+                        "name": spec.name,
+                        "description": spec.description,
+                        "risk": spec.risk,
+                        "approval_mode": spec.approval_mode,
+                        "timeout": spec.timeout,
+                    }
+                    for spec in registry.list_specs()
+                ],
+            })
+        if method == "GET" and path == "/api/voice/status":
+            try:
+                status, data = self._voice_proxy("GET", "/voice/status", timeout=1.0)
+                if status == 200 and isinstance(data, dict):
+                    return result(200, {"available": True, **data})
+            except (OSError, TimeoutError, ValueError, http.client.HTTPException):
+                pass
+            return result(200, {"available": False, "state": "idle", "muted": False, "indicator_visible": True})
+        if method == "GET" and path == "/api/settings/remote":
+            return result(200, remote_access_status(remote_origin=self.remote_origin or ""))
         if method == "GET" and path == "/api/session":
             return result(200, {"authenticated": True})
         if method == "POST" and path == "/api/logout":
             self.auth.logout(request.headers.get("cookie"))
-            return result(200, {"authenticated": False}, headers=[self._cookie("", 0)])
+            return result(200, {"authenticated": False}, headers=[self._cookie("", 0, remote=request.remote)])
         parts = path.strip("/").split("/")
         request_lookup = parts[:2] == ["api", "requests"] and len(parts) == 3
         cancel_job = parts[:2] == ["api", "jobs"] and len(parts) == 4 and parts[3] == "cancel"
@@ -415,9 +584,14 @@ class Router:
                 raise
             except StateError:
                 return error(404, "record_unavailable", "History record unavailable")
-        if path in {*ASSETS, "/api/login", "/api/logout", "/api/session", "/api/chat", "/api/jobs", "/api/settings/model"} or history or job or request_lookup or cancel_job:
+        if path in {*ASSETS, "/api/login", "/api/logout", "/api/session", "/api/chat", "/api/chat/stream",
+                    "/api/jobs", "/api/settings/model", "/api/tools", "/api/voice/status",
+                    "/api/voice/control", "/api/voice/turn", "/api/voice/speak",
+                    "/api/settings/remote"} or history or job or request_lookup or cancel_job:
             return result(405, {"error": "Method not allowed", "code": "method_not_allowed"},
                           headers=[("allow", "GET, POST" if path == "/api/settings/model" else
                                     "GET, DELETE" if history and len(parts) == 3 else
-                                    "GET" if path in ASSETS or history or job or request_lookup or path == "/api/session" else "POST")])
+                                    "GET" if path in {*ASSETS, "/api/session", "/api/tools",
+                                                       "/api/voice/status", "/api/settings/remote"}
+                                    or history or job or request_lookup else "POST")])
         return error(404, "not_found", "Not found")
