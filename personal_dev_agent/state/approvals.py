@@ -49,29 +49,42 @@ class ApprovalWorkflow:
         with self._connection(write=False) as db:
             approval, job, payload = self._review(db, approval_id)
             result = dict(approval)
-            result.update(plan=payload, job_status=job["status"],
-                          effects="SIMULATION ONLY: validate the exact arguments and produce a receipt; "
-                                  "no branch, commit or pull request is created.")
+            effects = ("LOCAL ACTION: approved execution will run this exact local tool in your workspace."
+                       if payload.get("mode") == "local"
+                       else "SIMULATION ONLY: validate the exact arguments and produce a receipt; "
+                            "no branch, commit or pull request is created.")
+            result.update(plan=payload, job_status=job["status"], effects=effects)
             result["events"] = [dict(row) for row in db.execute(
                 "SELECT decision,created_at FROM approval_events WHERE approval_id=? ORDER BY id", (approval_id,))]
             return result
 
     def _validate_dispatch(self, db, approval, job, payload, scope):
+        from pathlib import Path
         from personal_dev_agent.adapters.models.contract import ToolCall
         from personal_dev_agent.agent.tools import CATALOGUE
         from .store import StateConflict
         try:
-            if (payload.get("mode") != "simulation" or payload.get("policy_version") != 1
+            is_local = scope.get("tool_registry") == "local"
+            expected_mode = "local" if is_local else "simulation"
+            if (payload.get("mode") != expected_mode or payload.get("policy_version") != 1
                     or payload.get("reviewable") is not True or payload["scope"] != scope
-                    or scope["mode"] != "simulation" or len(payload["steps"]) != 1
+                    or scope["mode"] != expected_mode or len(payload["steps"]) != 1
                     or type(payload.get("remaining_execution_seconds")) not in (int, float)
                     or not 0 < payload["remaining_execution_seconds"] <= scope["limits"]["job_timeout_seconds"]):
                 raise ValueError
             call = ToolCall(**payload["steps"][0])
-            tool = CATALOGUE[call.name]
-            if tool.risk != "write" or call.name not in scope["operations"]:
-                raise ValueError
-            tool.validate(call.arguments, frozenset(scope["repositories"]))
+            if is_local:
+                from personal_dev_agent.tools import ToolContext, build_default_registry
+                registry = build_default_registry()
+                spec = registry.get(call.name)
+                if spec is None or not spec.requires_approval or call.name not in scope["operations"]:
+                    raise ValueError
+                registry.validate_call(call.name, call.arguments, ToolContext(workspace=Path(scope["workspace"])))
+            else:
+                tool = CATALOGUE[call.name]
+                if tool.risk != "write" or call.name not in scope["operations"]:
+                    raise ValueError
+                tool.validate(call.arguments, frozenset(scope["repositories"]))
             attempt = db.execute("SELECT * FROM tool_attempts WHERE job_id=? AND call_id=?",
                                  (job["id"], call.call_id)).fetchone()
             if (attempt is None or attempt["state"] != "denied" or attempt["name"] != call.name

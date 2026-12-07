@@ -73,8 +73,9 @@ def _response_size(response):
 
 def run_job(message: str, *, settings: Settings | None = None,
             provider: ModelAdapter | None = None, connector: FakeConnector | None = None,
-            operations: tuple[str, ...] = ("inspect_repository",), cancel=None,
-            checkpoint: Callable[[JobResult, ToolCall | None], None] | None = None) -> JobResult:
+            operations: tuple[str, ...] | None = None, cancel=None,
+            checkpoint: Callable[[JobResult, ToolCall | None], None] | None = None,
+            registry=None) -> JobResult:
     """Run an offline job with validated tools and no live connector integration.
 
     Injected adapters/connectors are trusted application code, never repository
@@ -92,7 +93,7 @@ def run_job(message: str, *, settings: Settings | None = None,
         snapshot = JobResult(status, tuple(messages), tuple(executions), answer, iterations,
                              attempts, accounted, tuple(usages), error_code, mode=job_mode)
         report = build_report(asdict(snapshot), in_flight=in_flight)
-        if status == "completed" and (operations or not isinstance(provider, (MockModel, OllamaModel))):
+        if status == "completed" and ((operations and registry is None) or not isinstance(provider, (MockModel, OllamaModel))):
             answer = FinalAnswer(render_report(report),
                                  completed=tuple(item["call_id"] for item in report["completed"]),
                                  planned=tuple(item["call_id"] for item in report["proposed"]),
@@ -119,21 +120,41 @@ def run_job(message: str, *, settings: Settings | None = None,
             raise CallStopped("timeout")
 
     try:
+        if operations is None:
+            operations = registry.names() if registry is not None else ("inspect_repository",)
         if (not isinstance(message, str) or not message.strip() or len(message) > 4000
                 or not isinstance(operations, tuple) or any(not isinstance(name, str) for name in operations)
-                or len(set(operations)) != len(operations) or any(name not in CATALOGUE for name in operations)):
+                or len(set(operations)) != len(operations)):
             return finish("provider_error", error_code="invalid_request")
-        tools = {name: CATALOGUE[name] for name in operations}
-        definitions = tuple(ToolDefinition(tool.name, tool.purpose,
-                            json.dumps(tool.definition(settings.repositories)["parameters"]))
-                            for tool in tools.values())
+        if registry is None:
+            if any(name not in CATALOGUE for name in operations):
+                return finish("provider_error", error_code="invalid_request")
+            tools = {name: CATALOGUE[name] for name in operations}
+            definitions = tuple(ToolDefinition(tool.name, tool.purpose,
+                                json.dumps(tool.definition(settings.repositories)["parameters"]))
+                                for tool in tools.values())
+            tool_context = None
+        else:
+            from personal_dev_agent.tools.registry import LocalToolConnector, ToolContext
+            if any(registry.get(name) is None for name in operations):
+                return finish("provider_error", error_code="invalid_request")
+            tools = {name: registry.get(name) for name in operations}
+            definitions = registry.definitions(operations)
+            tool_context = ToolContext(workspace=settings.workspace, state_path=settings.state_path)
         messages.extend((Message("system", INSTRUCTIONS), Message("user", message)))
         save()
         seen_ids = set()
         if provider is None:
             provider = (OllamaModel.from_settings(settings, fallback_to_mock=True)
                         if settings.model_provider == "ollama" else MockModel())
-        connector = FakeConnector() if connector is None else connector
+        if connector is None:
+            if registry is None:
+                connector = FakeConnector()
+            else:
+                connector = LocalToolConnector(
+                    workspace=str(settings.workspace),
+                    state_path=None if settings.state_path is None else str(settings.state_path),
+                )
 
         while iterations < settings.max_tool_iterations:
             check()
@@ -198,11 +219,16 @@ def run_job(message: str, *, settings: Settings | None = None,
                     error = "tool_not_enabled"
                 else:
                     try:
-                        tool.validate(call.arguments, settings.repositories)
+                        if registry is None:
+                            tool.validate(call.arguments, settings.repositories)
+                        else:
+                            registry.validate_call(call.name, call.arguments, tool_context)
                     except ValueError:
                         error = "invalid_arguments"
-                if error is None and tool.risk != "read":
-                    result = {"ok": False, "evidence": "SIMULATION: action requires owner approval",
+                requires_approval = (tool.requires_approval if registry is not None else tool.risk != "read") if tool is not None else False
+                if error is None and requires_approval:
+                    prefix = "LOCAL" if registry is not None else "SIMULATION"
+                    result = {"ok": False, "evidence": f"{prefix}: action requires owner approval",
                               "error": "approval_required"}
                     executions.append(ToolExecution(call, json.dumps(result), False))
                     messages.append(Message("tool", json.dumps(result), call_id=call.call_id))
@@ -221,7 +247,7 @@ def run_job(message: str, *, settings: Settings | None = None,
                             raise CallStopped("timeout") from None
                         raw = None
                     try:
-                        raw = validate_result(raw, call)
+                        raw = validate_result(raw, call, allow_local=(registry is not None))
                     except ContractError:
                         error = "invalid_tool_result"
                     else:
@@ -229,8 +255,9 @@ def run_job(message: str, *, settings: Settings | None = None,
                         if not raw["ok"]:
                             error = "tool_failed"
                 if error is not None:
+                    prefix = "LOCAL" if registry is not None else "SIMULATION"
                     result = ({**raw, "error": error} if error == "tool_failed" else
-                              {"ok": False, "evidence": "SIMULATION: tool request failed", "error": error})
+                              {"ok": False, "evidence": f"{prefix}: tool request failed", "error": error})
                 check()
                 encoded = json.dumps(result)
                 executions.append(ToolExecution(call, encoded, executed))
