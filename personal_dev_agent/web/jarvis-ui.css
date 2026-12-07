@@ -1,0 +1,72 @@
+/* P5 JARVIS UI enhancements: streaming chat, animated orb, tool activity, approval cards, mobile layout */
+.chat-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.stream-setting,.speak-toggle{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin:0;font-size:13px;color:#b8c8e4;cursor:pointer}
+.stream-setting input,.speak-toggle input{width:18px;height:18px;min-height:18px;margin:0;accent-color:#8bb9ff}
+
+.jarvis-orb-panel{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:14px 24px;background:linear-gradient(135deg,#0f1a2d 0%,#14233b 100%);border-bottom:1px solid #2b3953}
+.jarvis-orb{position:relative;width:48px;height:48px;flex:0 0 48px;border-radius:50%;display:grid;place-items:center}
+.jarvis-orb .orb-ring{position:absolute;inset:0;border-radius:50%;border:2px solid #5d8fe0;opacity:.45;transition:transform .25s ease,border-color .25s ease,opacity .25s ease}
+.jarvis-orb .orb-ring-mid{inset:7px;border-color:#7cb7ff;opacity:.7}
+.jarvis-orb .orb-core{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#d9ecff 0%,#5897f5 55%,#1f4d91 100%);box-shadow:0 0 14px rgba(102,167,255,.55);transition:background .25s ease,box-shadow .25s ease,transform .25s ease}
+.jarvis-orb[data-state="idle"] .orb-ring-outer{animation:jarvis-breathe 4s ease-in-out infinite}
+.jarvis-orb[data-state="listening"] .orb-ring{border-color:#4ae3b5;opacity:.85}
+.jarvis-orb[data-state="listening"] .orb-core{background:radial-gradient(circle at 35% 35%,#e0fff4 0%,#34d399 55%,#0e6b4f 100%);box-shadow:0 0 18px rgba(52,211,153,.75)}
+.jarvis-orb[data-state="listening"] .orb-ring-outer{animation:jarvis-pulse 1.15s ease-out infinite}
+.jarvis-orb[data-state="thinking"] .orb-ring{border-color:#f5b942;border-style:dashed;opacity:.9}
+.jarvis-orb[data-state="thinking"] .orb-core{background:radial-gradient(circle at 35% 35%,#fff4d6 0%,#f5b942 55%,#9a6507 100%);box-shadow:0 0 18px rgba(245,185,66,.7)}
+.jarvis-orb[data-state="thinking"] .orb-ring-outer{animation:jarvis-spin 2.2s linear infinite}
+.jarvis-orb[data-state="speaking"] .orb-ring{border-color:#74b9ff;opacity:.95}
+.jarvis-orb[data-state="speaking"] .orb-core{background:radial-gradient(circle at 35% 35%,#ffffff 0%,#74b9ff 55%,#2764bd 100%);box-shadow:0 0 22px rgba(116,185,255,.85)}
+.jarvis-orb[data-state="speaking"] .orb-ring-mid{animation:jarvis-wave .75s ease-in-out infinite alternate}
+.jarvis-orb[data-state="muted"] .orb-ring{border-color:#e06c75;opacity:.45}
+.jarvis-orb[data-state="muted"] .orb-core{background:#7d444b;box-shadow:none}
+
+@keyframes jarvis-breathe{0%,100%{transform:scale(.96);opacity:.38}50%{transform:scale(1.06);opacity:.65}}
+@keyframes jarvis-pulse{0%{transform:scale(.92);opacity:.9}100%{transform:scale(1.32);opacity:.1}}
+@keyframes jarvis-spin{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
+@keyframes jarvis-wave{0%{transform:scale(.9)}100%{transform:scale(1.16)}}
+
+.orb-meta{flex:1 1 180px;min-width:0}
+.orb-title{margin:0;font-size:14px;font-weight:600;color:#e9eef9}
+.orb-sub{margin:2px 0 0;font-size:13px;color:#a9bad6;overflow-wrap:anywhere}
+.orb-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#mic-btn[aria-pressed="true"]{background:#145c46;border-color:#4ae3b5}
+#voice-mute-btn[aria-pressed="true"]{background:#5d252c;border-color:#e06c75}
+.remote-badge{display:inline-flex;align-items:center;min-height:32px;padding:4px 10px;border-radius:999px;background:#16382b;border:1px solid #358362;color:#a8f2cd;font-size:12px}
+
+.message.assistant.streaming p::after{content:" ▍";color:#8bb9ff;animation:jarvis-blink 1s step-end infinite}
+@keyframes jarvis-blink{50%{opacity:0}}
+
+.approval-card{border:1px solid #415779;background:#152338;border-radius:12px;padding:12px 14px;margin:10px 0;display:grid;gap:8px}
+.approval-card.status-pending{border-color:#f5b942}
+.approval-card.status-approved{border-color:#4ae3b5}
+.approval-card-header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.approval-status-pill,.risk-badge,.state-badge{font-size:12px;padding:3px 9px;border-radius:999px;background:#20314c;color:#c9dbf8;border:1px solid #415779}
+.approval-card-meta{margin:0;font-size:13px;color:#a9bad6;overflow-wrap:anywhere}
+
+.tool-activity-panel{margin:0 24px 20px;padding:14px 18px;border:1px solid #2b3953;border-radius:12px;background:#0e1727}
+.tool-activity-panel>summary{font-weight:600;cursor:pointer}
+.approval-cards-summary,.tool-activity-list,.available-tools-list{display:grid;gap:10px;margin-top:10px}
+.tool-activity-item,.tool-spec-item{border:1px solid #2b3953;background:#142034;border-radius:10px;padding:12px;display:grid;gap:6px;min-width:0}
+.tool-activity-head,.tool-spec-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.tool-activity-args,.tool-spec-desc{margin:0;font-size:13px;color:#a9bad6;overflow-wrap:anywhere;word-break:break-word}
+.risk-badge.risk-read{background:#15362c;border-color:#2e7d61;color:#a8f2cd}
+.risk-badge.risk-low{background:#1b3152;border-color:#4a78b5;color:#bfd9ff}
+.risk-badge.risk-risky{background:#472226;border-color:#b5545e;color:#ffd0cb}
+
+@media(prefers-reduced-motion:reduce){
+  .jarvis-orb *,.message.assistant.streaming p::after{animation:none!important;transition:none!important}
+}
+
+@media(max-width:760px){
+  .jarvis-orb-panel{padding:12px 16px}
+  .tool-activity-panel{margin:0 16px 16px;padding:12px 14px}
+  .chat-controls{width:100%;justify-content:space-between}
+}
+
+@media(max-width:420px){
+  .orb-controls{width:100%}
+  .orb-controls button{flex:1 1 auto}
+  .model-setting{width:100%;justify-content:space-between}
+  .model-setting select{flex:1 1 auto;min-width:0}
+}

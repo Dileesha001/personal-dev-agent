@@ -84,6 +84,7 @@ function authState(value) {
   showError();
   el('job-progress').hidden = true;
   if (!value) applyModelSettings({model_provider: 'mock', model_name: 'offline-mock', ollama_model: ''});
+  window.dispatchEvent(new CustomEvent('jarvis:auth', {detail: {authenticated: value}}));
   controls();
 }
 async function api(path, options = {}, version = epoch) {
@@ -152,7 +153,11 @@ function drawConversation(conversation) {
     el('cancel-job').disabled = !!requested;
   }
   const signature = JSON.stringify(jobs);
-  if (signature === renderedMessages) { controls(); return; }
+  if (signature === renderedMessages) {
+    window.dispatchEvent(new CustomEvent('jarvis:conversation', {detail: {conversation, currentJob}}));
+    controls();
+    return;
+  }
   renderedMessages = signature;
   const opened = new Set([...el('messages').querySelectorAll('details[open]')].map(item => item.dataset.job));
   const nearBottom = el('messages').scrollHeight - el('messages').scrollTop - el('messages').clientHeight < 80;
@@ -171,11 +176,19 @@ function drawConversation(conversation) {
     }
     section.append(node('p', `Job ${job.status.replaceAll('_', ' ')} · ${snapshot.iterations || 0} model steps · ${snapshot.tool_calls || 0} tool attempts · ${snapshot.accounted_tokens || 0} accounted tokens`, 'job-meta'));
     for (const approval of job.approvals || []) {
+      const card = node('div', undefined, `approval-card status-${approval.status}`);
+      const header = node('div', undefined, 'approval-card-header');
+      header.append(node('strong', 'Pending owner approval'), node('span', approval.status, 'approval-status-pill'));
+      card.append(header);
+      if (approval.expires_at) {
+        card.append(node('p', `Expires ${new Date(approval.expires_at).toLocaleString()}`, 'approval-card-meta'));
+      }
       const review = node('button', `Review action · ${approval.status}`);
       review.type = 'button';
       review.dataset.approvalId = approval.id;
       review.addEventListener('click', () => void openReview(approval.id));
-      section.append(review);
+      card.append(review);
+      section.append(card);
     }
     if (job.report.stop_reason) section.append(node('p', `Stopped: ${job.report.stop_reason}`, 'job-meta'));
     const details = node('details');
@@ -212,6 +225,7 @@ function drawConversation(conversation) {
   }
   el('messages').replaceChildren(fragment);
   if (nearBottom) el('messages').scrollTop = el('messages').scrollHeight;
+  window.dispatchEvent(new CustomEvent('jarvis:conversation', {detail: {conversation, currentJob}}));
   controls();
 }
 async function recoverPending(version) {
@@ -311,6 +325,23 @@ el('chat-form').addEventListener('submit', event => {
   event.preventDefault();
   const message = el('message').value.trim();
   if (!message || el('send').disabled) return;
+  if (window.jarvisUI && window.jarvisUI.shouldStream()) {
+    el('message').value = '';
+    persist();
+    void window.jarvisUI.sendStreamingMessage({
+      message,
+      conversationId: selected,
+      onComplete: convId => {
+        if (convId) {
+          selected = convId;
+          newChat = false;
+          persist();
+        }
+        return refresh();
+      },
+    });
+    return;
+  }
   pending = {message, request_id: crypto.randomUUID().replaceAll('-', ''), conversation_id: selected, follow: true};
   persist();
   void submitPending();
@@ -501,6 +532,17 @@ for (const [id, decision] of [['approve-action', 'approved'], ['reject-action', 
 el('close-review').addEventListener('click', closeReview);
 el('action-review').addEventListener('cancel', event => { event.preventDefault(); closeReview(); });
 setInterval(() => { if (el('action-review').open) reviewControls(); }, 1000);
+
+window.jarvisApp = {
+  api,
+  refresh,
+  openReview,
+  say,
+  showError,
+  getSelected: () => selected,
+  setSelected: id => { selected = id; newChat = false; persist(); },
+  isAuthenticated: () => authenticated,
+};
 
 
 authState(false);
