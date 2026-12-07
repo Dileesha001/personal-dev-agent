@@ -1,0 +1,13 @@
+/* JARVIS v2.0 design tokens & splash stylesheet baseline (CSP-safe, offline-only). */
+:root {
+  --jarvis-void: #070B12;
+  --jarvis-indigo: #0B0F23;
+  --jarvis-glass: rgba(16, 28, 54, 0.78);
+  --jarvis-cyan: #25E2FF;
+  --jarvis-cyan-soft: #8EEBFF;
+  --jarvis-bar-start: #00F0FF;
+  --jarvis-bar-end: #2998FF;
+  --jarvis-emerald: #34F5C5;
+  --jarvis-amber: #F5B942;
+  --jarvis-coral: #F05D6C;
+}

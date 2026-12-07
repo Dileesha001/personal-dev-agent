@@ -11,6 +11,7 @@ from personal_dev_agent.adapters.models.contract import ProviderError
 from personal_dev_agent.adapters.models.ollama import validate_ollama_url
 from personal_dev_agent.agent.loop import reply
 from personal_dev_agent.config import ConfigurationError, load_settings
+from personal_dev_agent.desktop import web_assets_dir
 from personal_dev_agent.state import StateConflict, StateError
 from personal_dev_agent.web.jobs import BrowserJobs, JobCapacity
 from personal_dev_agent.web.tunnel import remote_access_status
@@ -32,7 +33,35 @@ ASSETS = {
     **ASSETS,
     "/jarvis-ui.js": ("jarvis-ui.js", "text/javascript"),
     "/jarvis-ui.css": ("jarvis-ui.css", "text/css"),
+    "/jarvis-face.js": ("jarvis-face.js", "text/javascript"),
+    "/jarvis-splash.css": ("jarvis-splash.css", "text/css"),
+    "/jarvis-icon.svg": ("jarvis-icon.svg", "image/svg+xml"),
 }
+
+
+def _resolve_asset_bytes(name: str) -> bytes | None:
+    assets_dir = web_assets_dir().resolve()
+    candidate = (assets_dir / name).resolve()
+    if not candidate.is_relative_to(assets_dir) or not candidate.is_file():
+        return None
+    return candidate.read_bytes()
+
+
+def _probe_loopback_http(url: str, path: str, *, timeout: float = 0.25) -> bool:
+    try:
+        host, port, normalized = validate_ollama_url(url)
+    except ProviderError:
+        return False
+    conn = http.client.HTTPConnection(host, port, timeout=timeout)
+    try:
+        conn.request("GET", path, headers={"Host": f"{host}:{port}", "Origin": normalized, "Accept": "application/json"})
+        resp = conn.getresponse()
+        resp.read(4096)
+        return 200 <= resp.status < 500
+    except (OSError, TimeoutError, ValueError, http.client.HTTPException):
+        return False
+    finally:
+        conn.close()
 
 
 def validate_origin(origin, *, secure=True):
@@ -116,7 +145,7 @@ class Request:
 
 class Router:
     def __init__(self, *, origin, auth, service=None, settings=None, secure=True, browser_jobs=None, live_jobs=None,
-                 development_jobs=None, remote_origin=None):
+                 development_jobs=None, remote_origin=None, boot_probe_fn=None):
         self.host = validate_origin(origin, secure=secure)
         self.origin, self.auth, self.service = origin, auth, service
         self.settings, self.secure = settings, secure
@@ -124,6 +153,7 @@ class Router:
         self.remote_host = validate_origin(self.remote_origin, secure=True) if self.remote_origin else None
         self.live_jobs = live_jobs
         self.development_jobs = development_jobs
+        self._boot_probe = _probe_loopback_http if boot_probe_fn is None else boot_probe_fn
         concurrency = service.settings.max_concurrent_jobs if service is not None else 1
         self._jobs = threading.BoundedSemaphore(concurrency)
         self.browser_jobs = (browser_jobs if browser_jobs is not None else
@@ -191,9 +221,43 @@ class Router:
             raise RequestError(413, "body_too_large", "Request body exceeds the API limit")
         request = Request(method, path, normalized, length, limit, remote=remote_match)
         # Authenticate before accepting private request bodies. Check again at dispatch.
-        if path.startswith("/api/") and not (method == "POST" and path == "/api/login"):
+        if (path.startswith("/api/")
+                and not (method == "POST" and path == "/api/login")
+                and not self._is_public_boot_health(method, path, remote=remote_match)):
             self.require_owner(request)
         return request
+
+    def _is_public_boot_health(self, method: str, path: str, *, remote: bool = False) -> bool:
+        return method == "GET" and path == "/api/health/boot" and not self.secure and not remote
+
+    def _boot_health(self) -> dict:
+        settings = self._model_settings()
+        ollama_ok = bool(self._boot_probe(settings.jarvis_ollama_url, "/api/tags"))
+        voice_ok = bool(self._boot_probe(settings.jarvis_voice_url, "/voice/status"))
+        from personal_dev_agent.tools import build_default_registry
+        tool_count = len(build_default_registry().list_specs())
+        mode = "local" if settings.model_provider == "ollama" else "offline"
+        steps = [
+            {"id": "kernel", "label": "KERNEL INIT", "percent": 15, "status": "done"},
+            {"id": "server", "label": "CALIBRATING", "percent": 33, "status": "done"},
+            {"id": "ollama", "label": "NEURAL CORE", "percent": 52, "status": "done" if ollama_ok else "fallback"},
+            {"id": "tools", "label": "TOOL MATRIX", "percent": 72, "status": "done" if tool_count > 0 else "error"},
+            {"id": "voice", "label": "VOICE LINK", "percent": 88, "status": "done" if voice_ok else "optional"},
+            {"id": "ready", "label": "SYSTEM ONLINE", "percent": 100, "status": "done"},
+        ]
+        return {
+            "ok": True,
+            "ready": True,
+            "percent": 100,
+            "stage": "ready",
+            "label": "SYSTEM ONLINE",
+            "mode": mode,
+            "cost": "INR 0 / $0",
+            "tool_count": tool_count,
+            "ollama_available": ollama_ok,
+            "voice_available": voice_ok,
+            "steps": steps,
+        }
 
     def require_owner(self, request):
         owner = self.auth.owner(request.headers.get("cookie")) if self.auth is not None else None
@@ -208,7 +272,9 @@ class Router:
                 raise RequestError(413, "body_too_large", "Request body exceeds the API limit")
             if request.length is not None and len(body) != request.length:
                 raise RequestError(400, "length_mismatch", "Request body length does not match Content-Length")
-            if request.path.startswith("/api/") and not (request.method == "POST" and request.path == "/api/login"):
+            if (request.path.startswith("/api/")
+                    and not (request.method == "POST" and request.path == "/api/login")
+                    and not self._is_public_boot_health(request.method, request.path, remote=request.remote)):
                 self.require_owner(request)
             admission = getattr(self.service, 'admission', None)
             if (request.method == 'POST' and admission is not None
@@ -321,7 +387,10 @@ class Router:
             if body:
                 return error(400, "unexpected_body", "This route does not accept a body")
             name, content_type = ASSETS[path]
-            return Response(200, Path(__file__).with_name(name).read_bytes(), content_type=content_type)
+            raw = _resolve_asset_bytes(name)
+            if raw is None:
+                return error(404, "not_found", "Not found")
+            return Response(200, raw, content_type=content_type)
         if method == "POST" and path == "/api/login":
             payload = self._json(request, body)
             if set(payload) != {"secret"}:
@@ -518,6 +587,8 @@ class Router:
                     self._jobs.release()
         if body:
             return error(400, "unexpected_body", "This route does not accept a body")
+        if method == "GET" and path == "/api/health/boot":
+            return result(200, self._boot_health())
         if method == "GET" and path == "/api/tools":
             from personal_dev_agent.tools import build_default_registry
             registry = build_default_registry()
@@ -584,14 +655,14 @@ class Router:
                 raise
             except StateError:
                 return error(404, "record_unavailable", "History record unavailable")
-        if path in {*ASSETS, "/api/login", "/api/logout", "/api/session", "/api/chat", "/api/chat/stream",
+        if path in {*ASSETS, "/api/health/boot", "/api/login", "/api/logout", "/api/session", "/api/chat", "/api/chat/stream",
                     "/api/jobs", "/api/settings/model", "/api/tools", "/api/voice/status",
                     "/api/voice/control", "/api/voice/turn", "/api/voice/speak",
                     "/api/settings/remote"} or history or job or request_lookup or cancel_job:
             return result(405, {"error": "Method not allowed", "code": "method_not_allowed"},
                           headers=[("allow", "GET, POST" if path == "/api/settings/model" else
                                     "GET, DELETE" if history and len(parts) == 3 else
-                                    "GET" if path in {*ASSETS, "/api/session", "/api/tools",
+                                    "GET" if path in {*ASSETS, "/api/health/boot", "/api/session", "/api/tools",
                                                        "/api/voice/status", "/api/settings/remote"}
                                     or history or job or request_lookup else "POST")])
         return error(404, "not_found", "Not found")

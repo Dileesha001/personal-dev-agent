@@ -6,6 +6,8 @@ from pathlib import Path
 import re
 from urllib.parse import urlsplit
 
+from personal_dev_agent.desktop import is_frozen, resolve_desktop_paths
+
 
 class ConfigurationError(ValueError):
     """A configuration error whose message never includes the supplied value."""
@@ -86,6 +88,7 @@ class Settings:
     repositories: frozenset[str] = field(default_factory=frozenset)
     workspace: Path = field(default_factory=Path.cwd, repr=False)
     state_path: Path | None = field(default=None, repr=False)
+    data_dir: Path | None = field(default=None, repr=False)
     max_tool_iterations: int = 10
     max_tool_calls: int = 20
     max_consecutive_tool_failures: int = 2
@@ -143,12 +146,31 @@ class Settings:
         except (OSError, RuntimeError, ValueError):
             raise ConfigurationError("AGENT_WORKSPACE must resolve to an existing directory") from None
         object.__setattr__(self, "workspace", workspace)
+        data_dir = self.data_dir
+        if data_dir is not None:
+            try:
+                if not isinstance(data_dir, Path):
+                    raise ValueError
+                data_dir = data_dir.resolve()
+                if data_dir.is_file():
+                    raise ValueError
+            except (OSError, RuntimeError, ValueError):
+                raise ConfigurationError("JARVIS_DATA_DIR must resolve to a directory") from None
+            object.__setattr__(self, "data_dir", data_dir)
         try:
-            state_path = self.state_path if self.state_path is not None else Path("data/agent.sqlite3")
-            if not isinstance(state_path, Path):
-                raise ValueError
-            state_path = (workspace / state_path).resolve()
-            if (not state_path.is_relative_to(workspace) or state_path.is_dir()
+            if data_dir is not None:
+                state_path = self.state_path if self.state_path is not None else Path("agent.sqlite3")
+                if not isinstance(state_path, Path):
+                    raise ValueError
+                state_path = (data_dir / state_path).resolve() if not state_path.is_absolute() else state_path.resolve()
+                allowed_root = state_path.is_relative_to(data_dir) or state_path.is_relative_to(workspace)
+            else:
+                state_path = self.state_path if self.state_path is not None else Path("data/agent.sqlite3")
+                if not isinstance(state_path, Path):
+                    raise ValueError
+                state_path = (workspace / state_path).resolve()
+                allowed_root = state_path.is_relative_to(workspace)
+            if (not allowed_root or state_path.is_dir()
                     or state_path.suffix not in {".sqlite3", ".sqlite", ".db"}):
                 raise ValueError
         except (OSError, RuntimeError, ValueError):
@@ -222,7 +244,8 @@ def load_settings(environ: Mapping[str, str] | None = None, *, base_directory: P
     known_jarvis_keys = {"JARVIS_OLLAMA_URL", "JARVIS_OLLAMA_MODEL", "JARVIS_OLLAMA_THINK",
                          "JARVIS_EMBED_MODEL", "JARVIS_ASSISTANT_NAME", "JARVIS_USER_TITLE",
                          "JARVIS_VOICE_URL", "JARVIS_REMOTE_ORIGIN",
-                         "JARVIS_BRIEFING_LOCATION", "JARVIS_QUIET_HOURS", "JARVIS_GITHUB_TOKEN"}
+                         "JARVIS_BRIEFING_LOCATION", "JARVIS_QUIET_HOURS", "JARVIS_GITHUB_TOKEN",
+                         "JARVIS_DATA_DIR"}
     if any(key.startswith("JARVIS_") and key not in known_jarvis_keys for key in env):
         raise ConfigurationError("Unknown JARVIS_ configuration setting")
 
@@ -250,9 +273,9 @@ def load_settings(environ: Mapping[str, str] | None = None, *, base_directory: P
     if len(repositories) != len(set(repository.lower() for repository in repositories)):
         raise ConfigurationError("AGENT_REPOSITORIES contains duplicate repositories")
     raw_workspace = text("AGENT_WORKSPACE", ".")
-    raw_state_path = text("AGENT_STATE_PATH", "data/agent.sqlite3")
-    if not raw_state_path or "\x00" in raw_state_path:
-        raise ConfigurationError("AGENT_STATE_PATH must be a file within the workspace")
+    raw_data_dir = text("JARVIS_DATA_DIR", "")
+    if any(ord(ch) < 32 or ord(ch) == 127 for ch in raw_data_dir):
+        raise ConfigurationError("JARVIS_DATA_DIR must resolve to a directory")
     if not raw_workspace or "\x00" in raw_workspace:
         raise ConfigurationError("AGENT_WORKSPACE must resolve to an existing directory")
     try:
@@ -261,6 +284,24 @@ def load_settings(environ: Mapping[str, str] | None = None, *, base_directory: P
             workspace = (Path.cwd() if base_directory is None else base_directory) / workspace
     except (OSError, ValueError):
         raise ConfigurationError("AGENT_WORKSPACE must resolve to an existing directory") from None
+    data_dir: Path | None = None
+    if raw_data_dir:
+        try:
+            candidate = Path(raw_data_dir)
+            if not candidate.is_absolute():
+                candidate = (Path.cwd() if base_directory is None else base_directory) / candidate
+            data_dir = candidate
+        except (OSError, ValueError):
+            raise ConfigurationError("JARVIS_DATA_DIR must resolve to a directory") from None
+    elif is_frozen() and base_directory is None and "AGENT_STATE_PATH" not in env:
+        try:
+            data_dir = resolve_desktop_paths(environ=env).data_dir
+        except ValueError:
+            raise ConfigurationError("JARVIS_DATA_DIR must resolve to a directory") from None
+    default_state_path = "agent.sqlite3" if data_dir is not None else "data/agent.sqlite3"
+    raw_state_path = text("AGENT_STATE_PATH", default_state_path)
+    if not raw_state_path or "\x00" in raw_state_path:
+        raise ConfigurationError("AGENT_STATE_PATH must be a file within the workspace")
     raw_jarvis_think = text("JARVIS_OLLAMA_THINK", "0")
     if raw_jarvis_think not in {"0", "1"}:
         raise ConfigurationError("JARVIS_OLLAMA_THINK must be 0 or 1")
@@ -272,6 +313,7 @@ def load_settings(environ: Mapping[str, str] | None = None, *, base_directory: P
         model_provider=provider,
         model_name=model_name,
         repositories=frozenset(repositories), workspace=workspace, state_path=Path(raw_state_path),
+        data_dir=data_dir,
         jarvis_ollama_url=text("JARVIS_OLLAMA_URL", Settings.jarvis_ollama_url),
         jarvis_ollama_model=jarvis_ollama_model,
         jarvis_ollama_think=(raw_jarvis_think == "1"),
