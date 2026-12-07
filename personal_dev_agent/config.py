@@ -56,6 +56,7 @@ class Settings:
     jarvis_ollama_url: str = "http://127.0.0.1:11434"
     jarvis_ollama_model: str = "deepseek-v4-pro:latest"
     jarvis_ollama_think: bool = False
+    jarvis_embed_model: str = "nomic-embed-text"
     jarvis_assistant_name: str = "JARVIS"
     jarvis_user_title: str = "Sir"
 
@@ -135,6 +136,10 @@ class Settings:
             raise ConfigurationError("JARVIS_OLLAMA_MODEL must be a non-empty string up to 128 characters")
         if type(self.jarvis_ollama_think) is not bool:
             raise ConfigurationError("JARVIS_OLLAMA_THINK must be 0 or 1")
+        if (not isinstance(self.jarvis_embed_model, str) or not self.jarvis_embed_model.strip()
+                or len(self.jarvis_embed_model) > 128
+                or any(ch.isspace() or ord(ch) < 32 or ord(ch) == 127 for ch in self.jarvis_embed_model)):
+            raise ConfigurationError("JARVIS_EMBED_MODEL must be a non-empty string up to 128 characters")
         if not isinstance(self.jarvis_assistant_name, str) or not self.jarvis_assistant_name.strip() or len(self.jarvis_assistant_name) > 64:
             raise ConfigurationError("JARVIS_ASSISTANT_NAME must be a non-empty string up to 64 characters")
         if not isinstance(self.jarvis_user_title, str) or len(self.jarvis_user_title) > 64:
@@ -156,7 +161,7 @@ def load_settings(environ: Mapping[str, str] | None = None, *, base_directory: P
     if any(key.startswith("AGENT_") and key not in known_agent_keys for key in env):
         raise ConfigurationError("Unknown AGENT_ configuration setting")
     known_jarvis_keys = {"JARVIS_OLLAMA_URL", "JARVIS_OLLAMA_MODEL", "JARVIS_OLLAMA_THINK",
-                         "JARVIS_ASSISTANT_NAME", "JARVIS_USER_TITLE"}
+                         "JARVIS_EMBED_MODEL", "JARVIS_ASSISTANT_NAME", "JARVIS_USER_TITLE"}
     if any(key.startswith("JARVIS_") and key not in known_jarvis_keys for key in env):
         raise ConfigurationError("Unknown JARVIS_ configuration setting")
 
@@ -209,6 +214,7 @@ def load_settings(environ: Mapping[str, str] | None = None, *, base_directory: P
         jarvis_ollama_url=text("JARVIS_OLLAMA_URL", Settings.jarvis_ollama_url),
         jarvis_ollama_model=jarvis_ollama_model,
         jarvis_ollama_think=(raw_jarvis_think == "1"),
+        jarvis_embed_model=text("JARVIS_EMBED_MODEL", Settings.jarvis_embed_model),
         jarvis_assistant_name=text("JARVIS_ASSISTANT_NAME", Settings.jarvis_assistant_name),
         jarvis_user_title=text("JARVIS_USER_TITLE", Settings.jarvis_user_title),
         **values,

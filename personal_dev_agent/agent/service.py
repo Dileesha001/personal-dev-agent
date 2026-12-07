@@ -2,7 +2,7 @@
 from dataclasses import asdict, replace
 import time
 
-from personal_dev_agent.adapters.models.contract import ProviderError
+from personal_dev_agent.adapters.models.contract import ContractError, Message, ProviderError
 from personal_dev_agent.agent.loop import run_job
 from personal_dev_agent.config import ConfigurationError, Settings
 from personal_dev_agent.state.store import StateStore
@@ -14,9 +14,10 @@ from personal_dev_agent.adapters.models.contract import ContractError
 
 
 class AgentService:
-    def __init__(self, settings: Settings, store: StateStore | None = None):
+    def __init__(self, settings: Settings, store: StateStore | None = None, memory_store=None):
         self.settings = settings
         self.store = StateStore(settings.state_path) if store is None else store
+        self.memory_store = memory_store
         self.store.recover_interrupted()
         self.store.purge_expired(days=settings.history_retention_days)
 
@@ -33,7 +34,7 @@ class AgentService:
         )
         return self.settings
 
-    def _scope(self, operations, adapter, *, tool_registry=None):
+    def _scope(self, operations, adapter, *, tool_registry=None, memory_enabled=False):
         mode = "local" if (tool_registry == "local" or (self.settings.model_provider == "ollama" and adapter == "OllamaModel")) else "simulation"
         scope = {"repositories": sorted(self.settings.repositories), "operations": list(operations),
                  "model_provider": self.settings.model_provider, "model_name": self.settings.model_name,
@@ -44,12 +45,19 @@ class AgentService:
         if tool_registry == "local":
             scope["tool_registry"] = "local"
             scope["workspace"] = str(self.settings.workspace)
+        if memory_enabled:
+            scope["memory_enabled"] = True
         return scope
 
     def _approval_scope(self, approval_id):
         review = self.store.review_approval(approval_id)
         original = review["plan"]["scope"]
-        current = self._scope(original["operations"], original["adapter"], tool_registry=original.get("tool_registry"))
+        current = self._scope(
+            original["operations"],
+            original["adapter"],
+            tool_registry=original.get("tool_registry"),
+            memory_enabled=bool(original.get("memory_enabled")),
+        )
         if original != current:
             self.store.invalidate_approval(approval_id)
             from personal_dev_agent.state import StateConflict
@@ -115,22 +123,39 @@ class AgentService:
                 runner.close()
         return self.store.get_job(job_id)
 
+    def _recent_messages(self, conversation_id, *, exclude_job_id):
+        if not conversation_id:
+            return ()
+        conv = self.store.history(conversation_id=conversation_id)
+        recent = []
+        for entry in conv.get("jobs", []):
+            if entry.get("id") == exclude_job_id:
+                continue
+            for item in (entry.get("snapshot") or {}).get("messages", []):
+                role = item.get("role")
+                content = item.get("content", "")
+                if role in {"user", "assistant"} and isinstance(content, str) and content.strip() and not item.get("tool_calls"):
+                    recent.append(Message(role, content))
+        return tuple(recent)
+
     def submit(self, message, *, conversation_id=None, request_id=None, provider=None,
-               connector=None, operations=(), cancel=None, registry=None):
+               connector=None, operations=(), cancel=None, registry=None, memory_store=None):
         if not isinstance(message, str) or not message.strip() or len(message) > 4000:
             raise ProviderError("invalid_request")
         self.store.recover_interrupted()
         self.store.purge_expired(days=self.settings.history_retention_days)
         if registry is not None and not operations:
             operations = registry.names()
+        active_memory = self.memory_store if memory_store is None else memory_store
         tool_registry = "local" if registry is not None else None
         scope = self._scope(operations, self._default_adapter_name() if provider is None else type(provider).__name__,
-                            tool_registry=tool_registry)
+                            tool_registry=tool_registry, memory_enabled=(active_memory is not None))
         job, created = self.store.create_job(message, scope=scope, conversation_id=conversation_id, request_id=request_id)
         if not created:
             return self.store.get_job(job["id"])
+        recent = self._recent_messages(job["conversation_id"], exclude_job_id=job["id"]) if active_memory is not None else ()
         return self._execute(job, message, provider=provider, connector=connector, operations=operations,
-                             cancel=cancel, registry=registry)
+                             cancel=cancel, registry=registry, memory_store=active_memory, recent_messages=recent)
 
     def queue_browser_job(self, message, *, conversation_id=None, request_id=None):
         """Persist an offline-only browser submission before returning its identity."""
@@ -147,7 +172,8 @@ class AgentService:
             raise StateConflict("Browser job scope changed")
         return self._execute(job, message, cancel=cancel)
 
-    def _execute(self, job, message, *, provider=None, connector=None, operations=(), cancel=None, registry=None):
+    def _execute(self, job, message, *, provider=None, connector=None, operations=(), cancel=None,
+                 registry=None, memory_store=None, recent_messages=()):
         run_id = self.store.claim(job["id"], lease_seconds=self.settings.job_timeout_seconds + 30)
 
         def checkpoint(snapshot, intent):
@@ -155,7 +181,8 @@ class AgentService:
                                   intent=None if intent is None else asdict(intent))
         try:
             run_job(message, settings=self.settings, provider=provider, connector=connector,
-                    operations=operations, cancel=cancel, checkpoint=checkpoint, registry=registry)
+                    operations=operations, cancel=cancel, checkpoint=checkpoint, registry=registry,
+                    memory_store=memory_store, recent_messages=recent_messages)
         except BaseException:
             # Best effort only: an unavailable disk may leave the last committed
             # intent for lease-based recovery. Never retry a tool here.
