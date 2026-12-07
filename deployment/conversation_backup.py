@@ -3,19 +3,35 @@ import argparse
 from pathlib import Path
 
 from personal_dev_agent.github.vault import protect
+from personal_dev_agent.memory.backup import backup_memory_encrypted, restore_memory_encrypted
+from personal_dev_agent.memory.store import MemoryStore
 from personal_dev_agent.state.backup import MAX_ARCHIVE, export_state, restore_local
 from personal_dev_agent.state.store import StateStore, StateError
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("backup-local", "backup-hosted", "restore-local"))
+    parser.add_argument("action", choices=("backup-local", "backup-hosted", "restore-local", "backup-memory", "restore-memory"))
     parser.add_argument("--owner", required=True)
     parser.add_argument("--archive", type=Path, required=True)
     parser.add_argument("--database", type=Path)
+    parser.add_argument("--workspace", type=Path, default=Path.cwd())
     args = parser.parse_args()
     if args.archive.suffix.lower() != ".dpapi":
         raise StateError("Use a .dpapi archive filename in private owner storage")
+    if args.action == "backup-memory":
+        if args.database is None or not args.database.is_file():
+            raise StateError("Existing source memory database required")
+        mem_store = MemoryStore(args.database, workspace=args.workspace, owner_id=args.owner)
+        backup_memory_encrypted(mem_store, args.archive)
+        print("Memory backup operation completed; no jobs dispatched.")
+        return
+    if args.action == "restore-memory":
+        if args.database is None:
+            raise StateError("Destination memory database required")
+        restore_memory_encrypted(args.archive, args.database, owner_id=args.owner)
+        print("Memory recovery operation completed; no jobs dispatched.")
+        return
     if args.action == "restore-local":
         if args.database is None or args.archive.stat().st_size > MAX_ARCHIVE + 65536:
             raise StateError("Invalid restore arguments")

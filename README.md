@@ -13,6 +13,12 @@ disposable workers and explicit approval boundaries.
 
 </div>
 
+> **JARVIS Local Edition (v1.0 — P0–P8, ₹0 / $0):** Local-first Ollama brain,
+> 29 policy-gated tools, FTS5/vector memory, Windows voice sidecar, streaming orb UI,
+> proactive scheduler & morning briefings, and local host/Docker Dev Copilot.
+> Zero paid APIs, zero AWS resources, owner approval preserved on every risky action.
+> See [JARVIS Operating Guide](docs/jarvis-operating-guide.md) or run `.\start-jarvis.ps1`.
+
 > **Current milestone: T01–T37 complete for their documented scopes.**
 > [T35 acceptance](docs/acceptance-jobs.md) verified the live-model fix-to-draft-PR
 > workflow and failure scenarios. [T36 recovery](docs/recovery-and-teardown.md)
@@ -44,6 +50,14 @@ approval for a simulated action does not authorize a real repository or cloud wr
 
 The commands below use **Windows PowerShell** and the verified **Python 3.14.7**
 runtime. CI pins **uv 0.13.4**. Run commands from the repository root.
+
+### Start JARVIS (local Ollama + web UI + voice, ₹0)
+
+```powershell
+.\start-jarvis.ps1
+```
+
+See the [JARVIS Operating Guide](docs/jarvis-operating-guide.md) for Ollama setup, `.venv-voice`, tray hotkey (`Ctrl+Shift+Space`), proactive reminders/briefings, encrypted memory backup/restore (`backup-memory` / `restore-memory`), and the zero-cost audit (`.\.venv\Scripts\python.exe -m personal_dev_agent.cost_audit`).
 
 ### 1. Set up and try the CLI
 
