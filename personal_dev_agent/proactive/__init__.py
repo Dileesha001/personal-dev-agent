@@ -44,10 +44,15 @@ def create_proactive_runtime(
     """Create a wired ProactiveStore, dispatcher, SystemMonitor, and scheduler."""
     resolved_workspace = Path(settings.workspace if workspace is None else workspace).resolve()
     cleaner = SecretRedactor() if redactor is None else redactor
-    resolved_db = (resolved_workspace / "data" / "jarvis_proactive.sqlite3") if db_path is None else db_path
-    notes_db = resolved_workspace / "data" / "jarvis_notes.sqlite3"
-    store = ProactiveStore(resolved_db, workspace=resolved_workspace, redactor=cleaner)
-    notes_store = NotesTodoStore(notes_db, workspace=resolved_workspace, redactor=cleaner)
+    storage_root = settings.data_dir if (workspace is None and settings.data_dir is not None) else None
+    if storage_root is not None:
+        resolved_db = (storage_root / "jarvis_proactive.sqlite3") if db_path is None else db_path
+        notes_db = storage_root / "jarvis_notes.sqlite3"
+    else:
+        resolved_db = (resolved_workspace / "data" / "jarvis_proactive.sqlite3") if db_path is None else db_path
+        notes_db = resolved_workspace / "data" / "jarvis_notes.sqlite3"
+    store = ProactiveStore(resolved_db, workspace=resolved_workspace, redactor=cleaner, data_dir=storage_root)
+    notes_store = NotesTodoStore(notes_db, workspace=resolved_workspace, redactor=cleaner, data_dir=storage_root)
 
     if settings.jarvis_quiet_hours:
         q_start, q_end = parse_quiet_hours_range(settings.jarvis_quiet_hours)

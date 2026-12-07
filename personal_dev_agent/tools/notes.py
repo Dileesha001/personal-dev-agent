@@ -15,15 +15,21 @@ def _now_iso() -> str:
 class NotesTodoStore:
     """Owner-local SQLite store for notes and todo items inside the workspace."""
 
-    def __init__(self, db_path: Path, *, workspace: Path, redactor: SecretRedactor | None = None):
+    def __init__(self, db_path: Path, *, workspace: Path, redactor: SecretRedactor | None = None, data_dir: Path | None = None):
         try:
             root = Path(workspace).resolve(strict=True)
+            if data_dir is not None:
+                storage_root = Path(data_dir).resolve()
+                if storage_root.is_file():
+                    raise ValueError
+            else:
+                storage_root = root
             resolved = Path(db_path)
             if not resolved.is_absolute():
-                resolved = (root / resolved).resolve()
+                resolved = (storage_root / resolved).resolve()
             else:
                 resolved = resolved.resolve()
-            if not resolved.is_relative_to(root) or resolved.is_dir():
+            if not resolved.is_relative_to(storage_root) or resolved.is_dir():
                 raise ValueError
         except (OSError, ValueError, RuntimeError):
             raise ToolPolicyError("invalid_notes_db_path") from None

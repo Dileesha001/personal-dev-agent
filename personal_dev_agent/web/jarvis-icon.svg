@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="J.A.R.V.I.S Arc Reactor Icon">
+  <defs>
+    <radialGradient id="jarvis-bg-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#25E2FF" stop-opacity="0.22"/>
+      <stop offset="62%" stop-color="#0D223B" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#070B12" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="jarvis-arc-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#8EEBFF"/>
+      <stop offset="55%" stop-color="#25E2FF"/>
+      <stop offset="100%" stop-color="#2998FF"/>
+    </linearGradient>
+    <filter id="jarvis-cyan-glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="10" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <rect x="24" y="24" width="464" height="464" rx="108" fill="#070B12" stroke="#1D3856" stroke-width="8"/>
+  <circle cx="256" cy="256" r="204" fill="url(#jarvis-bg-glow)"/>
+  <circle cx="256" cy="256" r="142" fill="none" stroke="#142C44" stroke-width="14"/>
+  <circle cx="256" cy="256" r="142" fill="none" stroke="url(#jarvis-arc-grad)" stroke-width="18" stroke-linecap="round" stroke-dasharray="595 298" transform="rotate(-135 256 256)" filter="url(#jarvis-cyan-glow)"/>
+  <circle cx="256" cy="256" r="98" fill="none" stroke="#25E2FF" stroke-width="5" stroke-dasharray="18 14" opacity="0.55"/>
+  <circle cx="256" cy="256" r="24" fill="#8EEBFF" filter="url(#jarvis-cyan-glow)"/>
+</svg>

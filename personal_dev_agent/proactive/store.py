@@ -66,15 +66,22 @@ class ProactiveStore:
         workspace: Path,
         owner_id: str = "local-owner",
         redactor: SecretRedactor | None = None,
+        data_dir: Path | None = None,
     ):
         try:
             root = Path(workspace).resolve(strict=True)
+            if data_dir is not None:
+                storage_root = Path(data_dir).resolve()
+                if storage_root.is_file():
+                    raise ValueError
+            else:
+                storage_root = root
             resolved = Path(db_path)
             if not resolved.is_absolute():
-                resolved = (root / resolved).resolve()
+                resolved = (storage_root / resolved).resolve()
             else:
                 resolved = resolved.resolve()
-            if (not resolved.is_relative_to(root) or resolved.is_dir()
+            if (not resolved.is_relative_to(storage_root) or resolved.is_dir()
                     or resolved.suffix not in {".sqlite3", ".sqlite", ".db"}):
                 raise ValueError
         except (OSError, ValueError, RuntimeError):

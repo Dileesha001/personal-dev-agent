@@ -43,6 +43,7 @@ class MemoryStore:
         owner_id: str = "local-owner",
         redactor: SecretRedactor | None = None,
         embedder: OllamaEmbedder | None = None,
+        data_dir: Path | None = None,
     ):
         if not isinstance(owner_id, str) or not owner_id or len(owner_id) > 128:
             raise MemoryError("Invalid memory owner")
@@ -50,12 +51,18 @@ class MemoryStore:
             root = Path(workspace).resolve(strict=True)
             if not root.is_dir():
                 raise ValueError
+            if data_dir is not None:
+                storage_root = Path(data_dir).resolve()
+                if storage_root.is_file():
+                    raise ValueError
+            else:
+                storage_root = root
             target = Path(path)
             if not target.is_absolute():
-                target = (root / target).resolve()
+                target = (storage_root / target).resolve()
             else:
                 target = target.resolve()
-            if not target.is_relative_to(root) or target.is_dir():
+            if not target.is_relative_to(storage_root) or target.is_dir():
                 raise ValueError
         except (OSError, ValueError, RuntimeError):
             raise MemoryError("Memory database path must resolve to a file within the workspace") from None

@@ -15,6 +15,10 @@ bedrock = [
 github = [
     "cryptography>=50.0.2",
 ]
+desktop = [
+    "pywebview>=5.3",
+    "pyinstaller>=6.11",
+]
 
 [tool.uv]
 package = false
