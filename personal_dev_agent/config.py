@@ -33,6 +33,22 @@ _OWNER = r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?"
 _REPOSITORY = re.compile(rf"{_OWNER}/[A-Za-z0-9_.-]{{1,100}}", re.ASCII)
 
 
+def _validate_loopback_http_url(url: str, message: str) -> None:
+    if (not isinstance(url, str) or not url or len(url) > 256
+            or any(ch.isspace() or ord(ch) < 32 or ord(ch) == 127 for ch in url)):
+        raise ConfigurationError(message)
+    try:
+        parsed_url = urlsplit(url)
+        port = parsed_url.port
+    except ValueError:
+        raise ConfigurationError(message) from None
+    if (parsed_url.scheme != "http" or parsed_url.hostname not in {"127.0.0.1", "localhost"}
+            or port is None or not 1 <= port <= 65535
+            or parsed_url.username is not None or parsed_url.password is not None
+            or parsed_url.path not in {"", "/"} or parsed_url.query or parsed_url.fragment):
+        raise ConfigurationError(message)
+
+
 @dataclass(frozen=True)
 class Settings:
     model_provider: str = "mock"
@@ -59,6 +75,7 @@ class Settings:
     jarvis_embed_model: str = "nomic-embed-text"
     jarvis_assistant_name: str = "JARVIS"
     jarvis_user_title: str = "Sir"
+    jarvis_voice_url: str = "http://127.0.0.1:8766"
 
     def __post_init__(self):
         # Validate direct construction too, not only environment parsing.
@@ -116,20 +133,14 @@ class Settings:
             value = getattr(self, name)
             if type(value) is not bool or value:
                 raise ConfigurationError(f"{variable} cannot be enabled before its execution controls exist")
-        if (not isinstance(self.jarvis_ollama_url, str) or not self.jarvis_ollama_url
-                or len(self.jarvis_ollama_url) > 256
-                or any(ch.isspace() or ord(ch) < 32 or ord(ch) == 127 for ch in self.jarvis_ollama_url)):
-            raise ConfigurationError("JARVIS_OLLAMA_URL must be a local loopback http://127.0.0.1: or http://localhost: URL")
-        try:
-            parsed_url = urlsplit(self.jarvis_ollama_url)
-            port = parsed_url.port
-        except ValueError:
-            raise ConfigurationError("JARVIS_OLLAMA_URL must be a local loopback http://127.0.0.1: or http://localhost: URL") from None
-        if (parsed_url.scheme != "http" or parsed_url.hostname not in {"127.0.0.1", "localhost"}
-                or port is None or not 1 <= port <= 65535
-                or parsed_url.username is not None or parsed_url.password is not None
-                or parsed_url.path not in {"", "/"} or parsed_url.query or parsed_url.fragment):
-            raise ConfigurationError("JARVIS_OLLAMA_URL must be a local loopback http://127.0.0.1: or http://localhost: URL")
+        _validate_loopback_http_url(
+            self.jarvis_ollama_url,
+            "JARVIS_OLLAMA_URL must be a local loopback http://127.0.0.1: or http://localhost: URL",
+        )
+        _validate_loopback_http_url(
+            self.jarvis_voice_url,
+            "JARVIS_VOICE_URL must be a local loopback http://127.0.0.1: or http://localhost: URL",
+        )
         if (not isinstance(self.jarvis_ollama_model, str) or not self.jarvis_ollama_model.strip()
                 or len(self.jarvis_ollama_model) > 128
                 or any(ch.isspace() or ord(ch) < 32 or ord(ch) == 127 for ch in self.jarvis_ollama_model)):
@@ -161,7 +172,8 @@ def load_settings(environ: Mapping[str, str] | None = None, *, base_directory: P
     if any(key.startswith("AGENT_") and key not in known_agent_keys for key in env):
         raise ConfigurationError("Unknown AGENT_ configuration setting")
     known_jarvis_keys = {"JARVIS_OLLAMA_URL", "JARVIS_OLLAMA_MODEL", "JARVIS_OLLAMA_THINK",
-                         "JARVIS_EMBED_MODEL", "JARVIS_ASSISTANT_NAME", "JARVIS_USER_TITLE"}
+                         "JARVIS_EMBED_MODEL", "JARVIS_ASSISTANT_NAME", "JARVIS_USER_TITLE",
+                         "JARVIS_VOICE_URL"}
     if any(key.startswith("JARVIS_") and key not in known_jarvis_keys for key in env):
         raise ConfigurationError("Unknown JARVIS_ configuration setting")
 
@@ -217,5 +229,6 @@ def load_settings(environ: Mapping[str, str] | None = None, *, base_directory: P
         jarvis_embed_model=text("JARVIS_EMBED_MODEL", Settings.jarvis_embed_model),
         jarvis_assistant_name=text("JARVIS_ASSISTANT_NAME", Settings.jarvis_assistant_name),
         jarvis_user_title=text("JARVIS_USER_TITLE", Settings.jarvis_user_title),
+        jarvis_voice_url=text("JARVIS_VOICE_URL", Settings.jarvis_voice_url),
         **values,
     )
