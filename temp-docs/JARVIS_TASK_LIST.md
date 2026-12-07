@@ -42,13 +42,13 @@ Ids use `J` to avoid clashing with the existing `T01â€“T51` tasks.
 - [x] **J3-7** Tests for memory and redaction. *(Done 2026-12-07: added 7 offline tests in `tests/test_memory_p3.py` covering migrations, FTS5/embeddings, summarization, commands, persona, context budgets, and end-to-end secret redaction.)*
 
 ## P4 â€” Voice
-- [ ] **J4-1** Voice service skeleton (local HTTP or WebSocket to the core).
-- [ ] **J4-2** Push-to-talk hotkey, then wake word (openWakeWord).
-- [ ] **J4-3** STT with faster-whisper.
-- [ ] **J4-4** TTS with Piper, with a Windows SAPI fallback.
-- [ ] **J4-5** Stream the reply to speech sentence by sentence.
-- [ ] **J4-6** Barge-in, mute and a visible mic indicator.
-- [ ] **J4-7** Latency tuning (target: under 3 s to first spoken word).
+- [x] **J4-1** Voice service skeleton (local HTTP or WebSocket to the core). *(Done 2026-12-07: implemented loopback `VoiceHTTPServer`, `VoicePipeline`, `CoreBridgeClient`, and `python -m personal_dev_agent.voice` in `personal_dev_agent/voice/service.py` and `__main__.py`, plus `JARVIS_VOICE_URL` in `config.py`.)*
+- [x] **J4-2** Push-to-talk hotkey, then wake word (openWakeWord). *(Done 2026-12-07: implemented `PushToTalkHotkey`, `parse_hotkey`, `WakeWordDetector`, and `VoiceActivityDetector` in `personal_dev_agent/voice/trigger.py`.)*
+- [x] **J4-3** STT with faster-whisper. *(Done 2026-12-07: implemented lazy-loading `FasterWhisperSTT` (`int8`, `beam_size=1`, `vad_filter=True`) and `CallableSTT` in `personal_dev_agent/voice/stt.py`.)*
+- [x] **J4-4** TTS with Piper, with a Windows SAPI fallback. *(Done 2026-12-07: implemented `PiperTTS`, stdin-safe `WindowsSAPITTS`, and `FallbackTTS` in `personal_dev_agent/voice/tts.py`.)*
+- [x] **J4-5** Stream the reply to speech sentence by sentence. *(Done 2026-12-07: implemented `SentenceChunker` and `StreamingSpeechPlayer` in `personal_dev_agent/voice/streaming.py`.)*
+- [x] **J4-6** Barge-in, mute and a visible mic indicator. *(Done 2026-12-07: implemented `VoiceStateController` and `ConsoleMicIndicator` in `personal_dev_agent/voice/state.py` with privacy-gated listening, mute lock, and immediate barge-in cancellation.)*
+- [x] **J4-7** Latency tuning (target: under 3 s to first spoken word). *(Done 2026-12-07: implemented `LatencyProfile` and `LatencyTracker` in `personal_dev_agent/voice/state.py`, verified on both Python 3.14 and `.venv-voice` Python 3.12 in `tests/test_voice_p4.py`.)*
 
 ## P5 â€” UI
 - [ ] **J5-1** Streaming chat in the web UI.
