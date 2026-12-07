@@ -59,8 +59,8 @@ class BrowserJobs:
                 pass
         finally:
             with self._lock:
+                self.slots.release()
                 self._active.pop(job_id, None)
-            self.slots.release()
 
     def cancel(self, job_id):
         with self._lock:

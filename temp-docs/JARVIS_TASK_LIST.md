@@ -74,13 +74,13 @@ Ids use `J` to avoid clashing with the existing `T01â€“T51` tasks.
 - [x] **J7-5** End-to-end acceptance on a throwaway repo. *(Done 2026-12-07: verified end-to-end on real throwaway Git repos with baseline/regression/final worker checks, voice pipeline dispatch, and approved draft PR creation in `tests/test_copilot_p7.py`.)*
 
 ## P8 â€” Harden and release
-- [ ] **J8-1** Prompt-injection tests (tool output treated as untrusted).
-- [ ] **J8-2** Strict offline suite green in CI with no skips.
-- [ ] **J8-3** `start-jarvis.ps1` one-command launcher (Ollama, core and voice).
-- [ ] **J8-4** Backup and restore of memory with the existing encrypted backup.
-- [ ] **J8-5** Update README, `docs/` and an operating guide for JARVIS.
-- [ ] **J8-6** Final cost audit: no paid keys, no cloud resources, no card on file.
-- [ ] **J8-7** Tag `v1.0`.
+- [x] **J8-1** Prompt-injection tests (tool output treated as untrusted). *(Done 2026-12-07: verified untrusted workspace files, XSS/XXE RSS payloads, poisoned memories, injected GitHub issues, and out-of-scope Dev Copilot proposals never bypass approvals, policy, or secret redaction in `tests/test_hardening_p8.py`.)*
+- [x] **J8-2** Strict offline suite green in CI with no skips. *(Done 2026-12-07: updated `.github/workflows/offline.yml` to run `deployment/verify_offline.py --ci` on `jarvis` as well as `main` and `pull_request`, and verified all JARVIS suites P0–P8 + `tests/github`, `tests/aws`, and `tests/bedrock` pass with zero skips.)*
+- [x] **J8-3** `start-jarvis.ps1` one-command launcher (Ollama, core and voice). *(Done 2026-12-07: added `start-jarvis.ps1` supporting Ollama auto-start/fallback, `.venv-voice` voice sidecar, optional `-Tray`, `-NoVoice`, `-DryRun`, ephemeral session secret generation, and paid-gate refusal.)*
+- [x] **J8-4** Backup and restore of memory with the existing encrypted backup. *(Done 2026-12-07: added `personal_dev_agent/memory/backup.py` (`export_memory`, `restore_memory_local`, `backup_memory_encrypted`, `restore_memory_encrypted`) using current-user Windows DPAPI `protect()` and strict owner/schema/trigger validation, integrated into `deployment/conversation_backup.py` (`backup-memory`, `restore-memory`).)*
+- [x] **J8-5** Update README, `docs/` and an operating guide for JARVIS. *(Done 2026-12-07: added [jarvis-operating-guide.md](docs/jarvis-operating-guide.md) and updated `README.md` with JARVIS v1.0 quick start, commands, backup, tunnel, and cost audit.)*
+- [x] **J8-6** Final cost audit: no paid keys, no cloud resources, no card on file. *(Done 2026-12-07: added `personal_dev_agent/cost_audit.py` verifying zero core deps, blocked paid providers/live gates, disabled EC2 worker, clean `.env.example`, and zero paid env keys.)*
+- [x] **J8-7** Tag `v1.0`. *(Done 2026-12-07: committed all P0–P8 phases (61/61 complete) on `jarvis`, created annotated tag `v1.0`, and pushed `jarvis` and `v1.0` to `origin`.)*
 
 ## Suggested first week
 1. J0-1, J0-4, J0-7

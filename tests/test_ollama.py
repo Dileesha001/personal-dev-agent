@@ -565,10 +565,11 @@ class OllamaAdapterTests(unittest.TestCase):
         while time.monotonic() < deadline:
             _, raw_job = call("GET", f"/api/jobs/{job_resp['job_id']}")
             job = json.loads(raw_job)
-            if job["status"] not in {"queued", "running"}:
+            if job["status"] not in {"queued", "running"} and not web_server.router.browser_jobs._active:
                 break
             time.sleep(0.02)
         self.assertEqual(job["status"], "completed")
+        self.assertFalse(web_server.router.browser_jobs._active)
         self.assertEqual(job["snapshot"]["answer"]["text"], "Web Ollama: job web")
 
         # Switch back to mock
