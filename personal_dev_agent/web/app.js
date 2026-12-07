@@ -13,6 +13,8 @@ let epoch = 0;
 let refreshVersion = 0;
 let timer;
 let submitting = false;
+let savingModel = false;
+let modelSettings = {model_provider: 'mock', model_name: 'offline-mock', ollama_model: ''};
 let currentJob = null;
 let newChat = false;
 let renderedMessages = '';
@@ -25,11 +27,39 @@ function persist() {
 }
 function say(text) { if (el('status').textContent !== text) el('status').textContent = text; }
 function showError(text = '') { el('error').textContent = text; el('error').hidden = !text; }
+function applyModelSettings(data) {
+  if (!data || typeof data.model_provider !== 'string') return;
+  modelSettings = data;
+  const select = el('model-provider');
+  if (select) {
+    select.value = data.model_provider;
+    const ollamaOption = select.querySelector('option[value="ollama"]');
+    if (ollamaOption) {
+      ollamaOption.textContent = data.ollama_model ? `Local Ollama (${data.ollama_model})` : 'Local Ollama';
+    }
+  }
+  const badge = document.querySelector('header .badge');
+  if (badge) {
+    badge.textContent = data.model_provider === 'ollama' ? `Local Ollama · ${data.model_name}` : 'Mock chat by default';
+  }
+}
+async function loadModelSettings(version) {
+  try {
+    const data = await api('/api/settings/model', {}, version);
+    if (version !== epoch) return;
+    applyModelSettings(data);
+  } catch (failure) {
+    if (failure === stale) throw failure;
+  }
+}
 function controls() {
   el('send').disabled = !authenticated || submitting || !!pending || active(currentJob);
   el('retry').hidden = !authenticated || !pending || !!pending.job_id;
   el('retry').disabled = submitting;
   el('new-conversation').disabled = submitting;
+  if (el('model-provider')) {
+    el('model-provider').disabled = !authenticated || submitting || savingModel || !!pending || active(currentJob);
+  }
 }
 function authState(value) {
   closeReview();
@@ -53,6 +83,7 @@ function authState(value) {
   el('job-status').textContent = '';
   showError();
   el('job-progress').hidden = true;
+  if (!value) applyModelSettings({model_provider: 'mock', model_name: 'offline-mock', ollama_model: ''});
   controls();
 }
 async function api(path, options = {}, version = epoch) {
@@ -114,7 +145,8 @@ function drawConversation(conversation) {
   if (currentJob) {
     const requested = currentJob.snapshot.cancellation_requested;
     const progress = `${currentJob.status.replaceAll('_', ' ')}${requested && active(currentJob) ? ' · cancellation requested' : ''}`;
-    el('job-status').textContent = `Job ${progress} · offline`;
+    const modeLabel = currentJob.snapshot.mode === 'local' ? 'local' : 'offline';
+    el('job-status').textContent = `Job ${progress} · ${modeLabel}`;
     el('job-running').hidden = !active(currentJob);
     el('cancel-job').hidden = !active(currentJob);
     el('cancel-job').disabled = !!requested;
@@ -129,13 +161,14 @@ function drawConversation(conversation) {
   for (const job of jobs) {
     const section = node('section', undefined, 'saved-job');
     section.dataset.jobId = job.id;
-    for (const message of job.snapshot.messages || []) {
+    const snapshot = job.snapshot;
+    const assistantLabel = snapshot.mode === 'local' ? 'JARVIS (local)' : 'Dev Agent (offline)';
+    for (const message of snapshot.messages || []) {
       if (!['user', 'assistant'].includes(message.role) || !message.content) continue;
       const article = node('article', undefined, `message ${message.role}`);
-      article.append(node('strong', message.role === 'user' ? 'You' : 'Dev Agent (offline)'), node('p', message.content));
+      article.append(node('strong', message.role === 'user' ? 'You' : assistantLabel), node('p', message.content));
       section.append(article);
     }
-    const snapshot = job.snapshot;
     section.append(node('p', `Job ${job.status.replaceAll('_', ' ')} · ${snapshot.iterations || 0} model steps · ${snapshot.tool_calls || 0} tool attempts · ${snapshot.accounted_tokens || 0} accounted tokens`, 'job-meta'));
     for (const approval of job.approvals || []) {
       const review = node('button', `Review action · ${approval.status}`);
@@ -215,6 +248,7 @@ async function refresh() {
   const version = epoch;
   const view = ++refreshVersion;
   try {
+    await loadModelSettings(version);
     await recoverPending(version);
     const list = await api('/api/conversations', {}, version);
     if (view !== refreshVersion) return;
@@ -283,6 +317,34 @@ el('chat-form').addEventListener('submit', event => {
 });
 el('retry').addEventListener('click', () => void submitPending());
 el('refresh').addEventListener('click', () => void refresh());
+if (el('model-provider')) {
+  el('model-provider').addEventListener('change', async () => {
+    if (!authenticated || savingModel) return;
+    const select = el('model-provider');
+    const prevProvider = modelSettings.model_provider || 'mock';
+    const nextProvider = select.value;
+    savingModel = true;
+    controls();
+    showError();
+    try {
+      const updated = await api('/api/settings/model', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({model_provider: nextProvider}),
+      });
+      applyModelSettings(updated);
+      say(`Model set to ${updated.model_provider === 'ollama' ? `Local Ollama (${updated.model_name})` : 'Offline mock'}.`);
+    } catch (failure) {
+      if (failure !== stale) {
+        select.value = prevProvider;
+        showError(failure.message);
+      }
+    } finally {
+      savingModel = false;
+      controls();
+    }
+  });
+}
 el('new-conversation').addEventListener('click', () => {
   if (pending) pending.follow = false;
   selected = null;

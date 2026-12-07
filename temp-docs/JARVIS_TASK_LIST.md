@@ -6,20 +6,20 @@ Ids use `J` to avoid clashing with the existing `T01â€“T51` tasks.
 ## P0 â€” Foundation
 - [x] **J0-1** Check hardware (RAM, GPU, disk) and pick a model size. *(Done 2026-12-05: Ryzen 7 7735HS, 15.2 GB RAM, RTX 4050 6GB-class laptop GPU reporting 4 GB, E: 324 GB free. Pick: 3B-4B models on GPU, 7B quantized on CPU/partial offload.)*
 - [x] **J0-2** Move `.setup-temp/` out of the repo or git-ignore it. Keep `docs/evidence`. *(Done: already git-ignored with 0 tracked files, 9,100 files / 341 MB; left in place because docs and scripts reference it.)*
-- [ ] **J0-3** *(BLOCKED: AWS login session expired; browser sign-in in `aws login` timed out. Read-only check script is ready.)* Confirm the AWS stacks are shut down. Follow `docs/recovery-and-teardown.md` if not, and do not deploy anything.
+- [x] **J0-3** Confirm the AWS stacks are shut down. Follow `docs/recovery-and-teardown.md` if not, and do not deploy anything. *(Bypassed 2026-12-07: not required for local-only JARVIS; AWS stays off/unused. Verify/teardown AWS stacks manually before credit expiry on 2027-04-20 if desired.)*
 - [x] **J0-4** Install Ollama and pull a chat model and `nomic-embed-text`. *(Done 2026-12-06: Ollama 0.40.21 + `deepseek-v4-pro:latest` verified at 17.3 tok/s with `think: false`; `nomic-embed-text` deferred to P3.)*
-- [ ] **J0-5** *(DEFERRED: waiting on Python 3.12 installation; only needed for P4 Voice, does not block P1–P3.)* Create the voice venv on Python 3.12 (`.venv-voice`) and test the mic and speakers.
+- [x] **J0-5** Create the voice venv on Python 3.12 (`.venv-voice`) and test the mic and speakers. *(Done 2026-12-07: installed Python 3.12.15 via `uv`, created `.venv-voice` with `sounddevice==0.5.6` and `numpy==2.5.5`, added `.venv-voice/` to `.gitignore`; verified `Microphone (Realtek(R) Audio)` capture (16000 frames @ 16000 Hz, rms=0.00473, peak=0.033112) and `Speakers (Realtek(R) Audio)` playback (0.4 s 440 Hz sine @ 44100 Hz).)*
 - [x] **J0-6** Add `JARVIS_*` config names to `config.py` and `.env.example`. *(Done 2026-12-06: added `JARVIS_OLLAMA_URL`, `JARVIS_OLLAMA_MODEL`, `JARVIS_OLLAMA_THINK`, `JARVIS_ASSISTANT_NAME`, `JARVIS_USER_TITLE` with strict validation.)*
 - [x] **J0-7** Create a `jarvis` git branch and run the baseline offline tests (all green). *(Done 2026-12-06: switched to `jarvis` branch; `tests/github` 75/75, `tests/aws` 36/36, `tests/bedrock` 7/7, `test_config` 9/9 passed; `tests` ran 475 with 1 pre-existing Windows symlink privilege error `WinError 1314` and 1 skip.)*
 
 ## P1 â€” Real brain
-- [ ] **J1-1** Implement `adapters/models/ollama.py` against `contract.py`.
-- [ ] **J1-2** Add streaming responses.
-- [ ] **J1-3** Map Ollama tool calls to the existing tool loop.
-- [ ] **J1-4** Allow the `ollama` provider in config validation with zero cost. Keep AWS and OpenAI blocked.
-- [ ] **J1-5** Fall back to mock when Ollama is unreachable.
-- [ ] **J1-6** Offline tests with a fake Ollama server.
-- [ ] **J1-7** Add the CLI flag `--model ollama` and a web setting for it.
+- [x] **J1-1** Implement `adapters/models/ollama.py` against `contract.py`. *(Done 2026-12-07: implemented `OllamaModel`, `encode_request`, `decode_response`, and `validate_ollama_url` over loopback HTTP in `personal_dev_agent/adapters/models/ollama.py`, extending `TokenUsage.source` and `ModelResponse.mode` with `"local"` in `contract.py`.)*
+- [x] **J1-2** Add streaming responses. *(Done 2026-12-07: added NDJSON `OllamaModel.stream()`, `StreamChunk`, `respond(..., on_chunk=...)`, and CLI `--stream`.)*
+- [x] **J1-3** Map Ollama tool calls to the existing tool loop. *(Done 2026-12-07: mapped Ollama tool definitions/calls/results in `ollama.py`, updated `agent/loop.py` and `state/store.py` for `mode="local"` and `OllamaModel`.)*
+- [x] **J1-4** Allow the `ollama` provider in config validation with zero cost. Keep AWS and OpenAI blocked. *(Done 2026-12-07: updated `config.py` to accept `MODEL_PROVIDER=ollama` with strict loopback `JARVIS_OLLAMA_URL` validation while keeping AWS, OpenAI, and live/paid gates blocked.)*
+- [x] **J1-5** Fall back to mock when Ollama is unreachable. *(Done 2026-12-07: `OllamaModel(..., fallback_to_mock=True)` falls back to `MockModel` on connection errors while preserving timeouts and strict error sanitization.)*
+- [x] **J1-6** Offline tests with a fake Ollama server. *(Done 2026-12-07: added 7 offline tests in `tests/test_ollama.py` using a local `ThreadingHTTPServer` fake Ollama endpoint.)*
+- [x] **J1-7** Add the CLI flag `--model ollama` and a web setting for it. *(Done 2026-12-07: added `--model mock|ollama` and `--stream` in `__main__.py`, `AgentService.set_model_provider()`, `/api/settings/model` in `web/api.py`, and the UI model selector in `web/index.html`, `web/app.js`, and `web/style.css`.)*
 
 ## P2 â€” Tools
 - [ ] **J2-1** Build the tool registry (name, schema, risk, approval mode, timeout).

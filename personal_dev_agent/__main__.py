@@ -1,8 +1,9 @@
 import argparse
+from dataclasses import replace
 import json
 
 from personal_dev_agent.agent.service import AgentService
-from personal_dev_agent.adapters.models.contract import ProviderError
+from personal_dev_agent.adapters.models.contract import Message, ModelRequest, ProviderError
 from personal_dev_agent.config import ConfigurationError, load_settings
 from personal_dev_agent.state import StateError
 
@@ -26,10 +27,16 @@ def main():
     parser.add_argument("--plan-version", type=int, help="Exact plan version shown by review")
     parser.add_argument("--conversation", metavar="ID", help="Conversation for a message or history lookup")
     parser.add_argument("--request-id", help="Stable identifier for retrying the same request safely")
+    parser.add_argument("--model", choices=("mock", "ollama"), help="Select local model provider (mock or ollama)")
+    parser.add_argument("--stream", action="store_true", help="Stream local model response tokens to stdout")
     parser.add_argument("--port", type=int, default=8765)
     args = parser.parse_args()
     approval_action = args.review_approval or args.approve or args.reject or args.revoke or args.resume_approved
     deciding = args.approve or args.reject or args.revoke
+    if args.stream and (args.web or args.history or args.delete_conversation or args.demo_proposal
+                        or args.report or args.read_workspace is not None or approval_action
+                        or args.conversation or args.request_id):
+        parser.error("--stream is only supported for direct chat messages")
     if (approval_action or args.report) and (args.conversation or args.request_id):
         parser.error("Approval and report actions use only their stored identifier")
     if args.read_workspace is not None and (args.conversation or args.request_id):
@@ -46,6 +53,10 @@ def main():
         settings = load_settings()
     except ConfigurationError as error:
         parser.exit(2, f"Configuration error: {error}\n")
+    if args.model == "ollama":
+        settings = replace(settings, model_provider="ollama", model_name=settings.jarvis_ollama_model)
+    elif args.model == "mock":
+        settings = replace(settings, model_provider="mock", model_name="offline-mock")
     if args.web:
         if args.conversation or args.request_id:
             parser.error("Web startup does not accept a conversation or request identifier")
@@ -68,6 +79,24 @@ def main():
             return
         if args.message is not None and (not args.message.strip() or len(args.message) > 4000):
             raise ProviderError("invalid_request")
+        if args.stream:
+            from personal_dev_agent.adapters.models.mock import MockModel
+            from personal_dev_agent.adapters.models.ollama import OllamaModel
+            from personal_dev_agent.agent.instructions import INSTRUCTIONS
+            prompt = args.message if args.message is not None else "Hello"
+            request = ModelRequest(
+                (Message("system", INSTRUCTIONS), Message("user", prompt)),
+                max_output_tokens=settings.max_output_tokens,
+                timeout_seconds=settings.tool_timeout_seconds,
+            )
+            if settings.model_provider == "ollama":
+                for chunk in OllamaModel.from_settings(settings, fallback_to_mock=True).stream(request):
+                    if chunk.delta:
+                        print(chunk.delta, end="", flush=True)
+                print()
+            else:
+                print(MockModel().respond(request).answer.text)
+            return
         service = AgentService(settings)
         if args.report:
             from personal_dev_agent.agent.reports import render_report
