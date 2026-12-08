@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import re
 import threading
+import time
 from urllib.parse import urlsplit
 
 from personal_dev_agent.adapters.models.contract import ProviderError
@@ -612,6 +613,51 @@ class Router:
             except (OSError, TimeoutError, ValueError, http.client.HTTPException):
                 pass
             return result(200, {"available": False, "state": "idle", "muted": False, "indicator_visible": True})
+        if method == "GET" and path == "/api/voice/amplitude":
+            def _amplitude_chunks():
+                max_frames = 600
+                interval = 1.0 / 30.0
+                for frame_idx in range(max_frames):
+                    if cancel is not None and cancel.is_set():
+                        break
+                    try:
+                        status, data = self._voice_proxy("GET", "/voice/amplitude", timeout=0.4)
+                    except (OSError, TimeoutError, ValueError, http.client.HTTPException, RequestError):
+                        yield _sse_event("amplitude", {
+                            "available": False,
+                            "amplitude": 0.0,
+                            "speaking": False,
+                            "state": "idle",
+                            "hz": 30,
+                        })
+                        return
+                    if status != 200 or not isinstance(data, dict):
+                        yield _sse_event("amplitude", {
+                            "available": False,
+                            "amplitude": 0.0,
+                            "speaking": False,
+                            "state": "idle",
+                            "hz": 30,
+                        })
+                        return
+                    speaking = bool(data.get("speaking", False))
+                    yield _sse_event("amplitude", {
+                        "available": True,
+                        "amplitude": float(data.get("amplitude", 0.0)),
+                        "speaking": speaking,
+                        "state": str(data.get("state", "idle")),
+                        "hz": int(data.get("hz", 30)),
+                    })
+                    if not speaking:
+                        return
+                    if frame_idx + 1 < max_frames:
+                        if cancel is not None:
+                            if cancel.wait(interval):
+                                break
+                        else:
+                            time.sleep(interval)
+
+            return StreamingResponse(200, _amplitude_chunks())
         if method == "GET" and path == "/api/settings/remote":
             return result(200, remote_access_status(remote_origin=self.remote_origin or ""))
         if method == "GET" and path == "/api/session":
@@ -656,13 +702,13 @@ class Router:
             except StateError:
                 return error(404, "record_unavailable", "History record unavailable")
         if path in {*ASSETS, "/api/health/boot", "/api/login", "/api/logout", "/api/session", "/api/chat", "/api/chat/stream",
-                    "/api/jobs", "/api/settings/model", "/api/tools", "/api/voice/status",
+                    "/api/jobs", "/api/settings/model", "/api/tools", "/api/voice/status", "/api/voice/amplitude",
                     "/api/voice/control", "/api/voice/turn", "/api/voice/speak",
                     "/api/settings/remote"} or history or job or request_lookup or cancel_job:
             return result(405, {"error": "Method not allowed", "code": "method_not_allowed"},
                           headers=[("allow", "GET, POST" if path == "/api/settings/model" else
                                     "GET, DELETE" if history and len(parts) == 3 else
                                     "GET" if path in {*ASSETS, "/api/health/boot", "/api/session", "/api/tools",
-                                                       "/api/voice/status", "/api/settings/remote"}
+                                                       "/api/voice/status", "/api/voice/amplitude", "/api/settings/remote"}
                                     or history or job or request_lookup else "POST")])
         return error(404, "not_found", "Not found")
