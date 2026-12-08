@@ -4,6 +4,7 @@ from dataclasses import dataclass
 import http.client
 import json
 import os
+from pathlib import Path
 import sys
 import threading
 import webbrowser
@@ -19,6 +20,14 @@ MENU_ITEMS = (
     ("toggle_mute", "Toggle Mic Mute"),
     ("trigger_voice", "Push-to-Talk"),
     ("quit", "Quit JARVIS Tray"),
+)
+
+DESKTOP_MENU_ITEMS = (
+    ("toggle_window", "Show / Hide JARVIS"),
+    ("toggle_mute", "Toggle Mic Mute"),
+    ("trigger_voice", "Push-to-Talk"),
+    ("morning_briefing", "Morning Briefing"),
+    ("quit", "Quit JARVIS"),
 )
 
 
@@ -76,18 +85,29 @@ class TrayController:
         voice_request_fn=None,
         on_hotkey_fn=None,
         on_quit_fn=None,
+        on_toggle_window_fn=None,
+        on_briefing_fn=None,
+        desktop_mode: bool = False,
     ):
         self.config = TrayConfig() if config is None else config
         self._browser_open = webbrowser.open if browser_open_fn is None else browser_open_fn
         self._voice_request = _default_voice_request if voice_request_fn is None else voice_request_fn
         self._on_hotkey_fn = on_hotkey_fn
         self._on_quit_fn = on_quit_fn
+        self._on_toggle_window_fn = on_toggle_window_fn
+        self._on_briefing_fn = on_briefing_fn
+        self.desktop_mode = bool(desktop_mode)
         self._lock = threading.Lock()
         self._muted = False
         self._running = False
         self._hotkey_events = 0
         self._last_action = ""
+        self._on_stop_loop_fn = None
         self._ptt = PushToTalkHotkey(self.config.hotkey, on_trigger=self._handle_hotkey)
+
+    @property
+    def active_menu_items(self) -> tuple[tuple[str, str], ...]:
+        return DESKTOP_MENU_ITEMS if self.desktop_mode else MENU_ITEMS
 
     def _handle_hotkey(self) -> None:
         with self._lock:
@@ -101,7 +121,24 @@ class TrayController:
     def open_ui(self) -> bool:
         with self._lock:
             self._last_action = "open_ui"
+        if self._on_toggle_window_fn is not None:
+            return bool(self._on_toggle_window_fn())
         return bool(self._browser_open(self.config.web_url))
+
+    def toggle_window(self) -> bool:
+        with self._lock:
+            self._last_action = "toggle_window"
+        if self._on_toggle_window_fn is not None:
+            return bool(self._on_toggle_window_fn())
+        return bool(self._browser_open(self.config.web_url))
+
+    def trigger_briefing(self) -> dict:
+        with self._lock:
+            self._last_action = "morning_briefing"
+        if self._on_briefing_fn is not None:
+            res = self._on_briefing_fn()
+            return {"ok": True, "summary": res} if not isinstance(res, dict) else {"ok": True, **res}
+        return {"ok": self.toggle_window()}
 
     def voice_status(self) -> dict:
         try:
@@ -148,10 +185,14 @@ class TrayController:
     def dispatch_menu_action(self, action_id: str) -> dict:
         if action_id == "open_ui":
             return {"action": "open_ui", "ok": self.open_ui()}
+        if action_id == "toggle_window":
+            return {"action": "toggle_window", "visible": self.toggle_window()}
         if action_id == "toggle_mute":
             return {"action": "toggle_mute", **self.toggle_mute()}
         if action_id == "trigger_voice":
             return {"action": "trigger_voice", **self.trigger_voice()}
+        if action_id == "morning_briefing":
+            return {"action": "morning_briefing", **self.trigger_briefing()}
         if action_id == "quit":
             self.stop()
             if self._on_quit_fn is not None:
@@ -171,7 +212,13 @@ class TrayController:
         with self._lock:
             self._running = False
             self._last_action = "quit"
+            stop_loop = self._on_stop_loop_fn
         self._ptt.stop()
+        if stop_loop is not None:
+            try:
+                stop_loop()
+            except Exception:
+                pass
 
     def snapshot(self) -> dict:
         with self._lock:
@@ -180,18 +227,27 @@ class TrayController:
                 "voice_url": self.config.voice_url,
                 "hotkey": self.config.hotkey,
                 "tooltip": self.config.tooltip,
+                "desktop_mode": self.desktop_mode,
                 "muted": self._muted,
                 "running": self._running,
                 "hotkey_events": self._hotkey_events,
                 "last_action": self._last_action,
-                "menu_items": [{"id": item_id, "label": label} for item_id, label in MENU_ITEMS],
+                "menu_items": [{"id": item_id, "label": label} for item_id, label in self.active_menu_items],
             }
 
 
-def run_tray(config: TrayConfig | None = None) -> int:
+def run_tray(
+    config: TrayConfig | None = None,
+    *,
+    controller: TrayController | None = None,
+    icon_path: Path | str | None = None,
+) -> int:
     """Launch the Windows system-tray icon and global hotkey loop."""
-    resolved = TrayConfig() if config is None else config
-    controller = TrayController(resolved)
+    if controller is not None:
+        resolved = controller.config
+    else:
+        resolved = TrayConfig() if config is None else config
+        controller = TrayController(resolved)
     if os.name != "nt":
         print(f"JARVIS tray is Windows-only; open {resolved.web_url} in your browser.", flush=True)
         return 0
@@ -203,6 +259,7 @@ def run_tray(config: TrayConfig | None = None) -> int:
     kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
     shell32 = ctypes.WinDLL("shell32", use_last_error=True)
 
+    WM_CLOSE = 0x0010
     WM_DESTROY = 0x0002
     WM_COMMAND = 0x0111
     WM_USER = 0x0400
@@ -216,6 +273,9 @@ def run_tray(config: TrayConfig | None = None) -> int:
     NIF_TIP = 0x00000004
     TPM_RIGHTBUTTON = 0x0002
     IDI_APPLICATION = 32512
+    IMAGE_ICON = 1
+    LR_LOADFROMFILE = 0x0010
+    LR_DEFAULTSIZE = 0x0040
     MF_STRING = 0x0000
 
     class NOTIFYICONDATAW(ctypes.Structure):
@@ -245,17 +305,21 @@ def run_tray(config: TrayConfig | None = None) -> int:
             ("lpszClassName", wintypes.LPCWSTR),
         ]
 
-    action_by_cmd = {1000 + idx: item_id for idx, (item_id, _label) in enumerate(MENU_ITEMS)}
+    menu_items = controller.active_menu_items
+    action_by_cmd = {1000 + idx: item_id for idx, (item_id, _label) in enumerate(menu_items)}
 
     def wnd_proc(hwnd, msg, wparam, lparam):
         if msg == WM_TRAYICON:
             if lparam == WM_LBUTTONDBLCLK:
-                controller.open_ui()
+                if controller.desktop_mode:
+                    controller.toggle_window()
+                else:
+                    controller.open_ui()
                 return 0
             if lparam == WM_RBUTTONUP:
                 hmenu = user32.CreatePopupMenu()
                 try:
-                    for idx, (_item_id, label) in enumerate(MENU_ITEMS):
+                    for idx, (_item_id, label) in enumerate(menu_items):
                         user32.AppendMenuW(hmenu, MF_STRING, 1000 + idx, label)
                     pt = wintypes.POINT()
                     user32.GetCursorPos(ctypes.byref(pt))
@@ -268,11 +332,15 @@ def run_tray(config: TrayConfig | None = None) -> int:
             cmd_id = wparam & 0xFFFF
             action_id = action_by_cmd.get(cmd_id)
             if action_id == "quit":
+                controller.dispatch_menu_action("quit")
                 user32.DestroyWindow(hwnd)
                 return 0
             if action_id is not None:
                 controller.dispatch_menu_action(action_id)
                 return 0
+        elif msg == WM_CLOSE:
+            user32.DestroyWindow(hwnd)
+            return 0
         elif msg == WM_DESTROY:
             user32.PostQuitMessage(0)
             return 0
@@ -284,13 +352,28 @@ def run_tray(config: TrayConfig | None = None) -> int:
     wc = WNDCLASSW(lpfnWndProc=proc, hInstance=hinstance, lpszClassName=class_name)
     user32.RegisterClassW(ctypes.byref(wc))
     hwnd = user32.CreateWindowExW(0, class_name, "JARVIS Tray", 0, 0, 0, 0, 0, None, None, hinstance, None)
+    controller._on_stop_loop_fn = lambda: user32.PostMessageW(hwnd, WM_CLOSE, 0, 0)
+
+    loaded_icon = None
+    if icon_path is not None:
+        resolved_icon = Path(icon_path)
+        if resolved_icon.is_file():
+            loaded_icon = user32.LoadImageW(
+                None,
+                str(resolved_icon),
+                IMAGE_ICON,
+                0,
+                0,
+                LR_LOADFROMFILE | LR_DEFAULTSIZE,
+            )
+
     nid = NOTIFYICONDATAW()
     nid.cbSize = ctypes.sizeof(NOTIFYICONDATAW)
     nid.hWnd = hwnd
     nid.uID = 1
     nid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP
     nid.uCallbackMessage = WM_TRAYICON
-    nid.hIcon = user32.LoadIconW(None, ctypes.cast(IDI_APPLICATION, wintypes.LPCWSTR))
+    nid.hIcon = loaded_icon or user32.LoadIconW(None, ctypes.cast(IDI_APPLICATION, wintypes.LPCWSTR))
     nid.szTip = resolved.tooltip[:127]
 
     shell32.Shell_NotifyIconW(NIM_ADD, ctypes.byref(nid))
@@ -304,8 +387,11 @@ def run_tray(config: TrayConfig | None = None) -> int:
     except KeyboardInterrupt:
         pass
     finally:
+        controller._on_stop_loop_fn = None
         controller.stop()
         shell32.Shell_NotifyIconW(NIM_DELETE, ctypes.byref(nid))
+        if loaded_icon:
+            user32.DestroyIcon(loaded_icon)
     return 0
 
 

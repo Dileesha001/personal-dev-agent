@@ -39,6 +39,17 @@ class OwnerAuth:
             self._sessions[hashlib.sha256(token.encode()).digest()] = now + self.ttl
             return token
 
+    def issue_session(self):
+        """Issue an authenticated session token directly for verified loopback desktop bootstrap."""
+        with self._lock:
+            now = self.clock()
+            self._sessions = {key: expiry for key, expiry in self._sessions.items() if expiry > now}
+            if len(self._sessions) >= 16:
+                del self._sessions[next(iter(self._sessions))]
+            token = secrets.token_urlsafe(32)
+            self._sessions[hashlib.sha256(token.encode()).digest()] = now + self.ttl
+            return token
+
     def _key(self, cookie):
         try:
             if not isinstance(cookie, str) or sum(

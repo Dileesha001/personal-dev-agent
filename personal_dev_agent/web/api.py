@@ -1,12 +1,17 @@
 """Transport-independent authenticated routing shared by preview and ASGI."""
 from dataclasses import dataclass, replace
+from datetime import datetime, timezone
+import hashlib
+import hmac
 import http.client
 import json
+import os
 from pathlib import Path
 import re
 import threading
 import time
 from urllib.parse import urlsplit
+import uuid
 
 from personal_dev_agent.adapters.models.contract import ProviderError
 from personal_dev_agent.adapters.models.ollama import validate_ollama_url
@@ -146,7 +151,8 @@ class Request:
 
 class Router:
     def __init__(self, *, origin, auth, service=None, settings=None, secure=True, browser_jobs=None, live_jobs=None,
-                 development_jobs=None, remote_origin=None, boot_probe_fn=None):
+                 development_jobs=None, remote_origin=None, boot_probe_fn=None, desktop_bootstrap_token=None,
+                 autostart_manager=None):
         self.host = validate_origin(origin, secure=secure)
         self.origin, self.auth, self.service = origin, auth, service
         self.settings, self.secure = settings, secure
@@ -155,6 +161,8 @@ class Router:
         self.live_jobs = live_jobs
         self.development_jobs = development_jobs
         self._boot_probe = _probe_loopback_http if boot_probe_fn is None else boot_probe_fn
+        self._desktop_bootstrap_token = desktop_bootstrap_token
+        self._autostart_manager = autostart_manager
         concurrency = service.settings.max_concurrent_jobs if service is not None else 1
         self._jobs = threading.BoundedSemaphore(concurrency)
         self.browser_jobs = (browser_jobs if browser_jobs is not None else
@@ -223,13 +231,39 @@ class Router:
         request = Request(method, path, normalized, length, limit, remote=remote_match)
         # Authenticate before accepting private request bodies. Check again at dispatch.
         if (path.startswith("/api/")
-                and not (method == "POST" and path == "/api/login")
-                and not self._is_public_boot_health(method, path, remote=remote_match)):
+                and not self._is_public_route(method, path, remote=remote_match)):
             self.require_owner(request)
         return request
 
     def _is_public_boot_health(self, method: str, path: str, *, remote: bool = False) -> bool:
         return method == "GET" and path == "/api/health/boot" and not self.secure and not remote
+
+    def _is_public_route(self, method: str, path: str, *, remote: bool = False) -> bool:
+        if method == "POST" and path == "/api/login":
+            return True
+        if method == "POST" and path == "/api/desktop/auto-login" and not self.secure and not remote:
+            return True
+        return self._is_public_boot_health(method, path, remote=remote)
+
+    def _autostart(self):
+        if self._autostart_manager is not None:
+            return self._autostart_manager
+        from personal_dev_agent.desktop.autostart import AutostartManager
+        return AutostartManager()
+
+    def _open_memory_store(self):
+        from personal_dev_agent.memory.store import MemoryStore
+        if self.service is not None and self.service.memory_store is not None:
+            return self.service.memory_store
+        settings = self._model_settings()
+        owner_id = self.service.store.owner_id if self.service is not None else "local-owner"
+        storage_root = settings.data_dir if settings.data_dir is not None else (settings.workspace / "data")
+        return MemoryStore(
+            storage_root / "jarvis_memory.sqlite3",
+            workspace=settings.workspace,
+            owner_id=owner_id,
+            data_dir=settings.data_dir,
+        )
 
     def _boot_health(self) -> dict:
         settings = self._model_settings()
@@ -274,8 +308,7 @@ class Router:
             if request.length is not None and len(body) != request.length:
                 raise RequestError(400, "length_mismatch", "Request body length does not match Content-Length")
             if (request.path.startswith("/api/")
-                    and not (request.method == "POST" and request.path == "/api/login")
-                    and not self._is_public_boot_health(request.method, request.path, remote=request.remote)):
+                    and not self._is_public_route(request.method, request.path, remote=request.remote)):
                 self.require_owner(request)
             admission = getattr(self.service, 'admission', None)
             if (request.method == 'POST' and admission is not None
@@ -400,6 +433,21 @@ class Router:
             if token is None:
                 return error(401, "login_failed", "Login failed or rate limited")
             return result(200, {"authenticated": True}, headers=[self._cookie(token, self.auth.ttl, remote=request.remote)])
+        if method == "POST" and path == "/api/desktop/auto-login":
+            if self.secure or request.remote or not self._desktop_bootstrap_token:
+                return error(403, "desktop_auth_disabled", "Desktop auto-login is unavailable")
+            payload = self._json(request, body)
+            token_val = payload.get("token")
+            if set(payload) != {"token"} or not isinstance(token_val, str) or not token_val:
+                return error(400, "invalid_fields", "Desktop auto-login requires token")
+            if not hmac.compare_digest(token_val, self._desktop_bootstrap_token) or self.auth is None:
+                return error(401, "login_failed", "Invalid desktop bootstrap token")
+            session_token = self.auth.issue_session()
+            return result(
+                200,
+                {"authenticated": True, "desktop": True},
+                headers=[self._cookie(session_token, self.auth.ttl, remote=False)],
+            )
         parts = path.strip("/").split("/")
         if parts[:2] == ["api", "approvals"] and len(parts) in {3, 4}:
             if self.service is None:
@@ -586,6 +634,80 @@ class Router:
                     return result(200, self._model_settings_payload())
                 finally:
                     self._jobs.release()
+        if path == "/api/settings/autostart":
+            manager = self._autostart()
+            if method == "GET":
+                if body:
+                    return error(400, "unexpected_body", "This route does not accept a body")
+                return result(200, manager.status())
+            if method == "POST":
+                payload = self._json(request, body)
+                enabled = payload.get("enabled")
+                if set(payload) != {"enabled"} or type(enabled) is not bool:
+                    return error(400, "invalid_fields", "Autostart requires an enabled boolean field")
+                if not manager.is_supported():
+                    return error(501, "autostart_unsupported", "Start-with-Windows is only supported on Windows")
+                return result(200, manager.set_enabled(enabled))
+        if method == "POST" and path == "/api/memory/search":
+            payload = self._json(request, body)
+            query = payload.get("query")
+            if set(payload) != {"query"} or not isinstance(query, str) or not 1 <= len(query.strip()) <= 200:
+                return error(400, "invalid_fields", "Memory search requires a query of 1-200 characters")
+            store = self._open_memory_store()
+            return result(200, {"matches": store.search_fts(query.strip(), limit=12)})
+        if method == "POST" and path == "/api/memory/backup":
+            if body:
+                payload = self._json(request, body)
+                if payload:
+                    return error(400, "invalid_fields", "Memory backup takes no extra fields")
+            from personal_dev_agent.memory.backup import backup_memory_encrypted, export_memory
+            settings = self._model_settings()
+            store = self._open_memory_store()
+            archive = export_memory(store)
+            digest = hashlib.sha256(archive).hexdigest()
+            backups_dir = (settings.data_dir if settings.data_dir is not None else (settings.workspace / "data")) / "backups"
+            backups_dir.mkdir(parents=True, exist_ok=True)
+            stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+            suffix = uuid.uuid4().hex[:8]
+            encrypted = False
+            if os.name == "nt":
+                target = backups_dir / f"memory-{stamp}-{suffix}.dpapi"
+                backup_memory_encrypted(store, target)
+                encrypted = True
+            else:
+                target = backups_dir / f"memory-{stamp}-{suffix}.json"
+                with target.open("xb") as stream:
+                    stream.write(archive)
+            return result(200, {
+                "ok": True,
+                "bytes": len(archive),
+                "sha256": digest,
+                "encrypted": encrypted,
+                "filename": target.name,
+            })
+        if method == "POST" and path == "/api/proactive/briefing":
+            if body:
+                payload = self._json(request, body)
+                if payload:
+                    return error(400, "invalid_fields", "Briefing trigger takes no extra fields")
+            from personal_dev_agent.proactive import build_morning_briefing, create_proactive_runtime
+            settings = self._model_settings()
+            runtime = create_proactive_runtime(settings, weather_fn=lambda _loc: None)
+            briefing = build_morning_briefing(
+                workspace=settings.workspace,
+                notes_store=runtime.notes_store,
+                proactive_store=runtime.store,
+                location=settings.jarvis_briefing_location,
+                weather_fn=lambda _loc: None,
+                assistant_name=settings.jarvis_assistant_name,
+                user_title=settings.jarvis_user_title,
+            )
+            return result(200, {
+                "ok": True,
+                "summary_text": briefing["summary_text"],
+                "open_todos": len(briefing.get("todos", [])),
+                "upcoming_reminders": len(briefing.get("reminders", [])),
+            })
         if body:
             return error(400, "unexpected_body", "This route does not accept a body")
         if method == "GET" and path == "/api/health/boot":
@@ -658,6 +780,38 @@ class Router:
                             time.sleep(interval)
 
             return StreamingResponse(200, _amplitude_chunks())
+        if method == "GET" and path == "/api/memory/summary":
+            prof = self._open_memory_store().profile()
+            return result(200, {
+                "facts": prof["facts"][:20],
+                "preferences": prof["preferences"][:20],
+                "episodes": prof["episodes"][:20],
+                "counts": {
+                    "facts": len(prof["facts"]),
+                    "preferences": len(prof["preferences"]),
+                    "episodes": len(prof["episodes"]),
+                },
+            })
+        if method == "GET" and path == "/api/proactive/summary":
+            from personal_dev_agent.proactive import create_proactive_runtime
+            settings = self._model_settings()
+            runtime = create_proactive_runtime(settings, weather_fn=lambda _loc: None)
+            return result(200, {
+                "quiet_hours": settings.jarvis_quiet_hours or "off",
+                "jobs": runtime.store.list_jobs(include_disabled=True, limit=20),
+                "todos": runtime.notes_store.list_todos(include_done=False, limit=20),
+                "notes_count": len(runtime.notes_store.list_notes(limit=100)),
+            })
+        if method == "GET" and path == "/api/copilot/status":
+            settings = self._model_settings()
+            return result(200, {
+                "ok": True,
+                "worker_modes": ["host", "docker"],
+                "ec2_disabled": True,
+                "repositories": sorted(settings.repositories),
+                "model_provider": settings.model_provider,
+                "model_name": settings.model_name,
+            })
         if method == "GET" and path == "/api/settings/remote":
             return result(200, remote_access_status(remote_origin=self.remote_origin or ""))
         if method == "GET" and path == "/api/session":
@@ -701,14 +855,20 @@ class Router:
                 raise
             except StateError:
                 return error(404, "record_unavailable", "History record unavailable")
-        if path in {*ASSETS, "/api/health/boot", "/api/login", "/api/logout", "/api/session", "/api/chat", "/api/chat/stream",
-                    "/api/jobs", "/api/settings/model", "/api/tools", "/api/voice/status", "/api/voice/amplitude",
+        if path in {*ASSETS, "/api/health/boot", "/api/login", "/api/desktop/auto-login", "/api/logout",
+                    "/api/session", "/api/chat", "/api/chat/stream",
+                    "/api/jobs", "/api/settings/model", "/api/settings/autostart", "/api/tools",
+                    "/api/voice/status", "/api/voice/amplitude",
                     "/api/voice/control", "/api/voice/turn", "/api/voice/speak",
+                    "/api/memory/summary", "/api/memory/search", "/api/memory/backup",
+                    "/api/proactive/summary", "/api/proactive/briefing", "/api/copilot/status",
                     "/api/settings/remote"} or history or job or request_lookup or cancel_job:
             return result(405, {"error": "Method not allowed", "code": "method_not_allowed"},
-                          headers=[("allow", "GET, POST" if path == "/api/settings/model" else
+                          headers=[("allow", "GET, POST" if path in {"/api/settings/model", "/api/settings/autostart"} else
                                     "GET, DELETE" if history and len(parts) == 3 else
                                     "GET" if path in {*ASSETS, "/api/health/boot", "/api/session", "/api/tools",
-                                                       "/api/voice/status", "/api/voice/amplitude", "/api/settings/remote"}
+                                                       "/api/voice/status", "/api/voice/amplitude",
+                                                       "/api/memory/summary", "/api/proactive/summary",
+                                                       "/api/copilot/status", "/api/settings/remote"}
                                     or history or job or request_lookup else "POST")])
         return error(404, "not_found", "Not found")
