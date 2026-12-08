@@ -34,7 +34,7 @@
     <p class="splash-foot">LOCAL LOOPBACK · COST ₹0 / $0 · OFFLINE-FIRST</p>
   </div>
 </div><main>
-<header><div><p class="eyebrow">YOUR DEVELOPMENT WORKSPACE</p><h1>Personal Dev Agent</h1></div><span class="badge">Mock chat by default</span></header>
+<header class="hud-header pywebview-drag-region"><div class="hud-brand"><img class="hud-brand-icon" src="/jarvis-icon.svg" alt="" width="34" height="34"><div><p class="eyebrow">J.A.R.V.I.S · LOCAL DESKTOP HUD</p><h1>Personal Dev Agent</h1></div></div><div class="hud-telemetry"><span class="badge">Mock chat by default</span><span id="hud-voice-pill" class="hud-pill">VOICE: TEXT READY</span><span id="hud-cost-pill" class="hud-pill hud-pill-cost">COST ₹0</span><button id="hud-drawer-toggle" type="button" aria-expanded="true" aria-controls="hud-drawer">Telemetry</button><div id="hud-win-controls" class="hud-win-controls" hidden><button id="hud-win-min" type="button" aria-label="Minimize window">_</button><button id="hud-win-max" type="button" aria-label="Maximize window">□</button><button id="hud-win-close" type="button" aria-label="Hide window to tray">×</button></div></div></header>
 <section aria-label="Owner access"><form id="login-form">
 <label for="owner-secret">Owner access secret</label><input id="owner-secret" type="password" autocomplete="current-password" required maxlength="512">
 <button id="login" type="submit">Log in</button><button id="logout" type="button" hidden>Log out</button>
@@ -45,6 +45,13 @@
 <div class="history-heading"><h2>Conversations</h2><button id="new-conversation" type="button">New chat</button></div>
 <p id="history-empty">No saved conversations yet.</p><nav id="conversations" aria-label="Saved conversations"></nav>
 <button id="refresh" type="button">Refresh saved state</button>
+<div class="hud-quick-commands" aria-label="Quick commands">
+  <p class="hud-section-title">QUICK COMMANDS</p>
+  <button type="button" class="quick-cmd-btn" data-quick-cmd="Run morning briefing">Morning Briefing</button>
+  <button type="button" class="quick-cmd-btn" data-quick-cmd="What do you know about me?">What do you know?</button>
+  <button type="button" class="quick-cmd-btn" data-quick-cmd="Check system status">System Status</button>
+  <button type="button" class="quick-cmd-btn" data-quick-cmd="Run the tests">Check Tests</button>
+</div>
 </aside>
 <section class="chat" aria-label="Chat">
 <div class="chat-heading"><div><h2 id="conversation-title">New conversation</h2><p>Local-first workspace. External tools and remote actions require configured scope and approval.</p></div><div class="chat-controls"><label class="stream-setting"><input id="stream-toggle" type="checkbox"><span>Stream</span></label><div class="model-setting"><label for="model-provider">Model</label><select id="model-provider"><option value="mock">Offline mock</option><option value="ollama">Local Ollama</option></select></div></div></div>
@@ -61,7 +68,6 @@
 <p id="status" role="status">Messages and jobs are saved on the server.</p><p id="error" role="alert" hidden></p>
 <div class="recovery"><button id="retry" type="button" hidden>Retry saved message</button></div>
 </form>
-<details id="tool-activity-panel" class="tool-activity-panel"><summary>Tool activity &amp; approvals (<span id="tool-activity-count">0</span>)</summary><div id="approval-cards-summary" class="approval-cards-summary"></div><div id="tool-activity-list" class="tool-activity-list"><p class="empty">No tool activity in this conversation yet.</p></div><details id="available-tools-panel"><summary>Registered local tools (<span id="available-tools-count">0</span>)</summary><div id="available-tools-list" class="available-tools-list"></div></details></details>
 <details id="live-panel"><summary>Funded live chat · text only</summary>
 <p>Explicitly uses the funded Sydney model. Optionally attach selected sandbox context. Answers are advisory; this chat cannot execute code or publish changes.</p>
 <form id="live-form"><label for="live-message">Message for the live model</label>
@@ -83,6 +89,54 @@
 <nav id="live-history" aria-label="Saved live jobs"></nav>
 </details>
 </section>
+<aside id="hud-drawer" class="hud-drawer" aria-label="JARVIS telemetry and tools">
+  <div class="hud-tabs" role="tablist" aria-label="Telemetry sections">
+    <button id="tab-btn-tools" class="hud-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="tab-panel-tools" data-tab="tools">Tools</button>
+    <button id="tab-btn-memory" class="hud-tab" type="button" role="tab" aria-selected="false" aria-controls="tab-panel-memory" data-tab="memory">Memory</button>
+    <button id="tab-btn-proactive" class="hud-tab" type="button" role="tab" aria-selected="false" aria-controls="tab-panel-proactive" data-tab="proactive">Proactive</button>
+    <button id="tab-btn-copilot" class="hud-tab" type="button" role="tab" aria-selected="false" aria-controls="tab-panel-copilot" data-tab="copilot">Copilot</button>
+  </div>
+  <div id="tab-panel-tools" class="hud-tab-panel" role="tabpanel" aria-labelledby="tab-btn-tools">
+    <details id="tool-activity-panel" class="tool-activity-panel" open><summary>Tool activity &amp; approvals (<span id="tool-activity-count">0</span>)</summary><div id="approval-cards-summary" class="approval-cards-summary"></div><div id="tool-activity-list" class="tool-activity-list"><p class="empty">No tool activity in this conversation yet.</p></div><details id="available-tools-panel"><summary>Registered local tools (<span id="available-tools-count">0</span>)</summary><div id="available-tools-list" class="available-tools-list"></div></details></details>
+  </div>
+  <div id="tab-panel-memory" class="hud-tab-panel" role="tabpanel" aria-labelledby="tab-btn-memory" hidden>
+    <div class="drawer-card">
+      <div class="drawer-card-head"><h3>Long-Term Memory</h3><span id="memory-counts" class="state-badge">0 items</span></div>
+      <form id="memory-search-form" class="drawer-form">
+        <label for="memory-search-input">Search FTS5 memory</label>
+        <div class="drawer-inline-row"><input id="memory-search-input" type="search" maxlength="200" placeholder="Search facts &amp; episodes"><button id="memory-search-btn" type="submit">Search</button></div>
+      </form>
+      <div class="drawer-actions"><button id="memory-backup-btn" type="button">DPAPI Encrypted Backup</button><button id="memory-refresh-btn" type="button">Refresh</button></div>
+      <p id="memory-status" class="drawer-status" role="status">Memory ready.</p>
+      <div id="memory-results" class="drawer-list"><p class="empty">No memories stored yet.</p></div>
+    </div>
+  </div>
+  <div id="tab-panel-proactive" class="hud-tab-panel" role="tabpanel" aria-labelledby="tab-btn-proactive" hidden>
+    <div class="drawer-card">
+      <div class="drawer-card-head"><h3>Proactive Scheduler</h3><span id="proactive-quiet-hours" class="state-badge">Quiet: off</span></div>
+      <div class="drawer-actions"><button id="proactive-briefing-btn" type="button">Run Morning Briefing</button><button id="proactive-refresh-btn" type="button">Refresh</button></div>
+      <pre id="proactive-briefing-output" class="drawer-pre" hidden></pre>
+      <div id="proactive-jobs-list" class="drawer-list"><p class="empty">No scheduled reminders or jobs yet.</p></div>
+    </div>
+    <div class="drawer-card">
+      <div class="drawer-card-head"><h3>Desktop Shell</h3></div>
+      <label class="toggle speak-toggle"><input id="desktop-autostart-toggle" type="checkbox"><span>Start JARVIS with Windows</span></label>
+      <p id="desktop-autostart-status" class="drawer-status">Off by default (HKCU Run, no admin required).</p>
+    </div>
+  </div>
+  <div id="tab-panel-copilot" class="hud-tab-panel" role="tabpanel" aria-labelledby="tab-btn-copilot" hidden>
+    <div class="drawer-card">
+      <div class="drawer-card-head"><h3>Dev Copilot</h3><span class="risk-badge risk-read">EC2 DISABLED</span></div>
+      <p id="copilot-status-text" class="drawer-status">Host &amp; Docker local workers ready.</p>
+      <div id="copilot-repos" class="drawer-list"></div>
+      <div class="drawer-actions">
+        <button type="button" class="quick-cmd-btn" data-quick-cmd="Run the tests">Run Tests</button>
+        <button type="button" class="quick-cmd-btn" data-quick-cmd="Summarise the diff">Summarize Diff</button>
+        <button type="button" class="quick-cmd-btn" data-quick-cmd="Inspect repository">Inspect Repo</button>
+      </div>
+    </div>
+  </div>
+</aside>
 </div>
 <footer>Single-owner workspace · Mock by default · Live access requires authorization</footer>
 </main>

@@ -14,6 +14,7 @@ def main():
     action.add_argument("--message")
     action.add_argument("--web", action="store_true", help="Start the local browser interface")
     action.add_argument("--tray", action="store_true", help="Start the JARVIS system-tray launcher and hotkey")
+    action.add_argument("--desktop", action="store_true", help="Launch the native JARVIS desktop shell window")
     action.add_argument("--briefing", action="store_true", help="Print the local JARVIS morning briefing")
     action.add_argument("--history", action="store_true", help="List saved conversations or show one")
     action.add_argument("--delete-conversation", metavar="ID", help="Delete an inactive conversation")
@@ -36,8 +37,8 @@ def main():
     args = parser.parse_args()
     approval_action = args.review_approval or args.approve or args.reject or args.revoke or args.resume_approved
     deciding = args.approve or args.reject or args.revoke
-    if args.stream and (args.web or args.tray or args.briefing or args.history or args.delete_conversation or args.demo_proposal
-                        or args.report or args.read_workspace is not None or approval_action
+    if args.stream and (args.web or args.tray or args.desktop or args.briefing or args.history or args.delete_conversation
+                        or args.demo_proposal or args.report or args.read_workspace is not None or approval_action
                         or args.conversation or args.request_id):
         parser.error("--stream is only supported for direct chat messages")
     if (approval_action or args.report) and (args.conversation or args.request_id):
@@ -84,6 +85,17 @@ def main():
         except ConfigurationError as error:
             parser.exit(2, f"Tray configuration error: {error}\n")
         run_tray(tray_cfg)
+        return
+    if args.desktop:
+        if args.conversation or args.request_id:
+            parser.error("Desktop startup does not accept a conversation or request identifier")
+        from personal_dev_agent.desktop.launcher import launch_desktop
+        try:
+            code = launch_desktop(port=args.port, hotkey=args.hotkey, settings=settings)
+        except ConfigurationError as error:
+            parser.exit(2, f"Desktop configuration error: {error}\n")
+        if code:
+            parser.exit(code)
         return
     if args.briefing:
         if args.conversation or args.request_id:

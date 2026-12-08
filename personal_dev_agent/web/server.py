@@ -80,17 +80,20 @@ class Handler(BaseHTTPRequestHandler):
         auth = getattr(self.server, "auth", None)
         service = getattr(self.server, "service", None)
         settings = getattr(self.server, "settings", None)
+        desktop_bootstrap_token = getattr(self.server, "desktop_bootstrap_token", None)
         active_settings = service.settings if service is not None else settings
         remote_origin = (active_settings.jarvis_remote_origin or None) if active_settings is not None else None
         with _ROUTER_LOCK:
             router = getattr(self.server, "router", None)
             if (router is None or router.auth is not auth or router.service is not service
-                    or router.settings is not settings or router.remote_origin != remote_origin):
+                    or router.settings is not settings or router.remote_origin != remote_origin
+                    or getattr(router, "_desktop_bootstrap_token", None) != desktop_bootstrap_token):
                 if router is not None:
                     router.close()
                 router = Router(origin=f"http://127.0.0.1:{self.server.server_port}",
                                 auth=auth, service=service, settings=settings, secure=False,
-                                remote_origin=remote_origin)
+                                remote_origin=remote_origin,
+                                desktop_bootstrap_token=desktop_bootstrap_token)
                 self.server.router = router
             return router
 

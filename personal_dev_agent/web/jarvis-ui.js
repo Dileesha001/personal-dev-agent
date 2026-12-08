@@ -207,6 +207,20 @@
       muteBtn.setAttribute('aria-pressed', String(voiceMuted));
       muteBtn.textContent = voiceMuted ? 'Unmute' : 'Mute';
     }
+    const voicePill = el('hud-voice-pill');
+    if (voicePill) {
+      if (voiceMuted || next === 'muted') {
+        voicePill.textContent = 'VOICE: MUTED';
+      } else if (next === 'speaking') {
+        voicePill.textContent = 'VOICE: SPEAKING';
+      } else if (next === 'listening') {
+        voicePill.textContent = 'VOICE: LISTENING';
+      } else if (voiceAvailable) {
+        voicePill.textContent = 'VOICE: ONLINE';
+      } else {
+        voicePill.textContent = 'VOICE: TEXT READY';
+      }
+    }
   }
 
   function applyVoiceStatus(data) {
@@ -534,6 +548,7 @@
     window.jarvisApp.say('Streaming reply…');
     setOrbState('thinking', 'Thinking…');
 
+    const placeholderFrag = document.createDocumentFragment();
     const placeholderSection = node('section', undefined, 'saved-job streaming-live');
     const userArticle = node('article', undefined, 'message user');
     userArticle.append(node('strong', 'You'), node('p', message));
@@ -542,10 +557,11 @@
     const liveParagraph = node('p', '');
     assistantArticle.append(node('strong', assistantLabel), liveParagraph);
     placeholderSection.append(userArticle, assistantArticle);
+    placeholderFrag.append(placeholderSection);
     if (messagesBox) {
       const empty = messagesBox.querySelector('.empty');
       if (empty) empty.remove();
-      messagesBox.append(placeholderSection);
+      messagesBox.append(placeholderFrag);
       messagesBox.scrollTop = messagesBox.scrollHeight;
     }
 
@@ -553,6 +569,22 @@
     let accumulated = '';
     let finalReply = '';
     let streamError = '';
+    let flushTimer = null;
+    let dirtyDom = false;
+
+    const flushTokenDom = () => {
+      flushTimer = null;
+      if (!dirtyDom) return;
+      dirtyDom = false;
+      liveParagraph.textContent = accumulated;
+      if (messagesBox) messagesBox.scrollTop = messagesBox.scrollHeight;
+    };
+
+    const scheduleTokenDomFlush = () => {
+      dirtyDom = true;
+      if (flushTimer !== null) return;
+      flushTimer = setTimeout(flushTokenDom, 33);
+    };
 
     try {
       const response = await fetch('/api/chat/stream', {
@@ -593,14 +625,14 @@
               const delta = String(payload.delta || '');
               if (delta) {
                 accumulated += delta;
-                liveParagraph.textContent = accumulated;
                 setOrbState('speaking', 'Streaming reply…');
                 window.jarvisFace?.pulseToken?.(delta);
-                if (messagesBox) messagesBox.scrollTop = messagesBox.scrollHeight;
+                scheduleTokenDomFlush();
               }
             } else if (eventName === 'done') {
               if (payload.conversation_id) resolvedConversationId = payload.conversation_id;
               finalReply = String(payload.reply || accumulated || '');
+              flushTokenDom();
               assistantArticle.classList.remove('streaming');
             } else if (eventName === 'error') {
               streamError = String(payload.error || 'Streaming failed');
@@ -626,6 +658,11 @@
         window.jarvisApp.say('Streaming cancelled.');
       }
     } finally {
+      if (flushTimer !== null) {
+        clearTimeout(flushTimer);
+        flushTimer = null;
+      }
+      flushTokenDom();
       streamingController = null;
       if (sendBtn) sendBtn.disabled = false;
     }
@@ -638,6 +675,268 @@
     } else {
       setOrbState(voiceMuted ? 'muted' : 'idle');
     }
+  }
+
+  async function loadMemorySummary() {
+    if (!window.jarvisApp?.isAuthenticated()) return;
+    const countsEl = el('memory-counts');
+    const resultsEl = el('memory-results');
+    const statusEl = el('memory-status');
+    try {
+      const data = await window.jarvisApp.api('/api/memory/summary');
+      const counts = data?.counts || {};
+      const total = Number(counts.facts || 0) + Number(counts.preferences || 0) + Number(counts.episodes || 0);
+      if (countsEl) countsEl.textContent = `${total} items`;
+      if (!resultsEl) return;
+      const frag = document.createDocumentFragment();
+      for (const item of data?.facts || []) {
+        frag.append(node('div', `Fact: ${item.content || ''}`, 'drawer-item'));
+      }
+      for (const item of data?.preferences || []) {
+        frag.append(node('div', `Pref ${item.key || ''}: ${item.value || ''}`, 'drawer-item'));
+      }
+      for (const item of data?.episodes || []) {
+        frag.append(node('div', `Episode ${item.title || ''}: ${item.summary || ''}`, 'drawer-item'));
+      }
+      if (!frag.childNodes.length) {
+        resultsEl.replaceChildren(node('p', 'No memories stored yet.', 'empty'));
+      } else {
+        resultsEl.replaceChildren(frag);
+      }
+      if (statusEl) statusEl.textContent = 'Memory synchronized.';
+    } catch {}
+  }
+
+  async function searchMemory(query) {
+    if (!window.jarvisApp?.isAuthenticated() || !query) return;
+    const resultsEl = el('memory-results');
+    const statusEl = el('memory-status');
+    try {
+      const data = await window.jarvisApp.api('/api/memory/search', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({query}),
+      });
+      const matches = Array.isArray(data?.matches) ? data.matches : [];
+      if (statusEl) statusEl.textContent = `${matches.length} FTS5 match(es).`;
+      if (!resultsEl) return;
+      const frag = document.createDocumentFragment();
+      for (const match of matches) {
+        frag.append(node('div', `[${match.kind || 'memory'}] ${match.text || ''}`, 'drawer-item'));
+      }
+      resultsEl.replaceChildren(frag.childNodes.length ? frag : node('p', 'No matching memories.', 'empty'));
+    } catch (failure) {
+      if (statusEl) statusEl.textContent = failure.message;
+    }
+  }
+
+  async function runMemoryBackup() {
+    if (!window.jarvisApp?.isAuthenticated()) return;
+    const statusEl = el('memory-status');
+    if (statusEl) statusEl.textContent = 'Creating memory snapshot…';
+    try {
+      const data = await window.jarvisApp.api('/api/memory/backup', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({}),
+      });
+      const mode = data?.encrypted ? 'DPAPI encrypted' : 'local snapshot';
+      if (statusEl) {
+        statusEl.textContent = `Saved ${mode} (${data?.bytes || 0} B · ${String(data?.sha256 || '').slice(0, 12)}…)`;
+      }
+    } catch (failure) {
+      if (statusEl) statusEl.textContent = failure.message;
+    }
+  }
+
+  async function loadProactiveSummary() {
+    if (!window.jarvisApp?.isAuthenticated()) return;
+    const quietEl = el('proactive-quiet-hours');
+    const listEl = el('proactive-jobs-list');
+    try {
+      const data = await window.jarvisApp.api('/api/proactive/summary');
+      if (quietEl) quietEl.textContent = `Quiet: ${data?.quiet_hours || 'off'}`;
+      if (!listEl) return;
+      const frag = document.createDocumentFragment();
+      for (const todo of data?.todos || []) {
+        frag.append(node('div', `Todo: ${todo.title || ''}`, 'drawer-item'));
+      }
+      for (const job of data?.jobs || []) {
+        frag.append(node('div', `Schedule [${job.kind || 'job'}]: ${job.name || ''}`, 'drawer-item'));
+      }
+      listEl.replaceChildren(frag.childNodes.length ? frag : node('p', 'No scheduled reminders or jobs yet.', 'empty'));
+    } catch {}
+  }
+
+  async function triggerMorningBriefing() {
+    if (!window.jarvisApp?.isAuthenticated()) return;
+    const outEl = el('proactive-briefing-output');
+    try {
+      const data = await window.jarvisApp.api('/api/proactive/briefing', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({}),
+      });
+      if (outEl) {
+        outEl.textContent = String(data?.summary_text || '');
+        outEl.hidden = false;
+      }
+    } catch (failure) {
+      if (outEl) {
+        outEl.textContent = failure.message;
+        outEl.hidden = false;
+      }
+    }
+  }
+
+  async function loadCopilotStatus() {
+    if (!window.jarvisApp?.isAuthenticated()) return;
+    const statusEl = el('copilot-status-text');
+    const reposEl = el('copilot-repos');
+    try {
+      const data = await window.jarvisApp.api('/api/copilot/status');
+      const repos = Array.isArray(data?.repositories) ? data.repositories : [];
+      if (statusEl) {
+        statusEl.textContent = `Workers: ${(data?.worker_modes || []).join(' / ')} · Model: ${data?.model_provider || 'mock'}`;
+      }
+      if (reposEl) {
+        const frag = document.createDocumentFragment();
+        for (const repo of repos) {
+          frag.append(node('div', repo, 'drawer-item'));
+        }
+        reposEl.replaceChildren(frag.childNodes.length ? frag : node('p', 'No scoped repositories configured.', 'empty'));
+      }
+    } catch {}
+  }
+
+  function selectDrawerTab(tabName) {
+    const valid = ['tools', 'memory', 'proactive', 'copilot'].includes(tabName) ? tabName : 'tools';
+    for (const btn of document.querySelectorAll('.hud-tab[data-tab]')) {
+      const active = btn.dataset.tab === valid;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-selected', String(active));
+    }
+    for (const name of ['tools', 'memory', 'proactive', 'copilot']) {
+      const panel = el(`tab-panel-${name}`);
+      if (panel) panel.hidden = name !== valid;
+    }
+    if (valid === 'memory') void loadMemorySummary();
+    if (valid === 'proactive') void loadProactiveSummary();
+    if (valid === 'copilot') void loadCopilotStatus();
+  }
+
+  function setupQuickCommandsAndDrawer() {
+    const toggleBtn = el('hud-drawer-toggle');
+    const workspace = el('workspace');
+    toggleBtn?.addEventListener('click', () => {
+      if (!workspace) return;
+      const collapsed = workspace.classList.toggle('drawer-collapsed');
+      toggleBtn.setAttribute('aria-expanded', String(!collapsed));
+    });
+
+    for (const btn of document.querySelectorAll('.hud-tab[data-tab]')) {
+      btn.addEventListener('click', () => selectDrawerTab(btn.dataset.tab || 'tools'));
+    }
+
+    for (const btn of document.querySelectorAll('.quick-cmd-btn[data-quick-cmd]')) {
+      btn.addEventListener('click', () => {
+        const box = el('message');
+        const cmd = btn.dataset.quickCmd || '';
+        if (!box || !cmd) return;
+        box.value = cmd;
+        box.dispatchEvent(new Event('input'));
+        box.focus();
+      });
+    }
+
+    el('memory-search-form')?.addEventListener('submit', event => {
+      event.preventDefault();
+      const q = el('memory-search-input')?.value.trim() || '';
+      if (q) void searchMemory(q);
+      else void loadMemorySummary();
+    });
+    el('memory-refresh-btn')?.addEventListener('click', () => void loadMemorySummary());
+    el('memory-backup-btn')?.addEventListener('click', () => void runMemoryBackup());
+    el('proactive-refresh-btn')?.addEventListener('click', () => void loadProactiveSummary());
+    el('proactive-briefing-btn')?.addEventListener('click', () => void triggerMorningBriefing());
+    el('desktop-autostart-toggle')?.addEventListener('change', event => {
+      void setAutostartSetting(Boolean(event.target?.checked));
+    });
+  }
+
+  function applyAutostartStatus(data) {
+    const toggle = el('desktop-autostart-toggle');
+    const statusEl = el('desktop-autostart-status');
+    if (!data || typeof data !== 'object') return;
+    if (toggle) {
+      toggle.checked = Boolean(data.enabled);
+      toggle.disabled = !data.supported;
+    }
+    if (statusEl) {
+      if (!data.supported) {
+        statusEl.textContent = 'Start-with-Windows is available on Windows desktops.';
+      } else if (data.enabled) {
+        statusEl.textContent = `Enabled in ${data.registry_path || 'HKCU Run'}.`;
+      } else {
+        statusEl.textContent = 'Off by default (HKCU Run, no admin required).';
+      }
+    }
+  }
+
+  async function loadAutostartSetting() {
+    if (!window.jarvisApp?.isAuthenticated()) return;
+    try {
+      const data = typeof window.pywebview?.api?.get_autostart === 'function'
+        ? await window.pywebview.api.get_autostart()
+        : await window.jarvisApp.api('/api/settings/autostart');
+      applyAutostartStatus(data);
+    } catch {}
+  }
+
+  async function setAutostartSetting(enabled) {
+    const toggle = el('desktop-autostart-toggle');
+    const statusEl = el('desktop-autostart-status');
+    if (!window.jarvisApp?.isAuthenticated()) return;
+    try {
+      const data = typeof window.pywebview?.api?.set_autostart === 'function'
+        ? await window.pywebview.api.set_autostart(Boolean(enabled))
+        : await window.jarvisApp.api('/api/settings/autostart', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({enabled: Boolean(enabled)}),
+          });
+      applyAutostartStatus(data);
+    } catch (failure) {
+      if (toggle) toggle.checked = !enabled;
+      if (statusEl) statusEl.textContent = failure.message;
+    }
+  }
+
+  async function attemptDesktopAutoLogin() {
+    if (typeof window.pywebview?.api?.get_desktop_token !== 'function') return;
+    const winControls = el('hud-win-controls');
+    if (winControls) winControls.hidden = false;
+    el('hud-win-min')?.addEventListener('click', () => void window.pywebview?.api?.minimize_window?.());
+    el('hud-win-max')?.addEventListener('click', () => void window.pywebview?.api?.toggle_maximize?.());
+    el('hud-win-close')?.addEventListener('click', () => void window.pywebview?.api?.close_to_tray?.());
+    if (window.jarvisApp?.isAuthenticated()) return;
+    try {
+      const sessResp = await fetch('/api/session', {signal: AbortSignal.timeout(2000)});
+      if (sessResp.ok) return;
+    } catch {}
+    try {
+      const token = await window.pywebview.api.get_desktop_token();
+      if (!token) return;
+      const resp = await fetch('/api/desktop/auto-login', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({token}),
+      });
+      if (resp.ok && !sessionStorage.getItem('jarvis-desktop-autologin-reloaded')) {
+        sessionStorage.setItem('jarvis-desktop-autologin-reloaded', '1');
+        window.location.reload();
+      }
+    } catch {}
   }
 
   window.addEventListener('jarvis:boot', event => {
@@ -666,6 +965,14 @@
       el('approval-cards-summary')?.replaceChildren();
       el('tool-activity-list')?.replaceChildren(node('p', 'No tool activity in this conversation yet.', 'empty'));
       el('available-tools-list')?.replaceChildren();
+      el('memory-results')?.replaceChildren(node('p', 'No memories stored yet.', 'empty'));
+      el('proactive-jobs-list')?.replaceChildren(node('p', 'No scheduled reminders or jobs yet.', 'empty'));
+      el('copilot-repos')?.replaceChildren();
+      if (el('proactive-briefing-output')) {
+        el('proactive-briefing-output').textContent = '';
+        el('proactive-briefing-output').hidden = true;
+      }
+      if (el('memory-counts')) el('memory-counts').textContent = '0 items';
       if (el('tool-activity-count')) el('tool-activity-count').textContent = '0';
       if (el('available-tools-count')) el('available-tools-count').textContent = '0';
       if (el('remote-badge')) el('remote-badge').hidden = true;
@@ -674,6 +981,10 @@
     void refreshVoiceStatus();
     void loadTools();
     void loadRemoteSettings();
+    void loadMemorySummary();
+    void loadProactiveSummary();
+    void loadAutostartSetting();
+    void loadCopilotStatus();
     voicePollTimer = setInterval(() => void refreshVoiceStatus(), 5000);
   });
 
@@ -683,12 +994,14 @@
 
   el('mic-btn')?.addEventListener('click', () => void toggleMic());
   el('voice-mute-btn')?.addEventListener('click', () => void toggleMute());
+  setupQuickCommandsAndDrawer();
 
   window.jarvisUI = {
     shouldStream: () => Boolean(el('stream-toggle')?.checked),
     sendStreamingMessage,
     setOrbState,
     refreshVoiceStatus,
+    selectDrawerTab,
     splash: {
       getState: () => el('jarvis-splash')?.dataset.state || 'done',
       setSplashProgress,
@@ -696,5 +1009,6 @@
     },
   };
 
+  void attemptDesktopAutoLogin();
   void runBootSequence();
 })();
