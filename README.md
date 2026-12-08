@@ -14,13 +14,7 @@ voice sidecar, streaming orb UI, proactive scheduler, and isolated Dev Copilot.
 
 </div>
 
-> **JARVIS Local Edition (v1.0 — P0–P8, ₹0 / $0):** Local-first Ollama brain
-> (`MockModel` automatic fallback when offline), 29 policy-gated tools, SQLite FTS5 +
-> `nomic-embed-text` memory, optional Python 3.12 Windows voice sidecar, SSE streaming
-> orb UI, proactive scheduler & morning briefings, and isolated host/Docker Dev Copilot.
-> Paid cloud APIs and AWS remain disabled by default; owner approval is enforced on
-> every risky action. See [JARVIS Operating Guide](docs/jarvis-operating-guide.md) or
-> run `.\start-jarvis.ps1`.
+> **JARVIS Desktop Edition (v2.0 — D0–D6 & P0–P8, ₹0 / $0):** Standalone Windows `.exe` (`pywebview` Edge WebView2 shell, single-instance mutex, Win32 Job Object supervision, system tray `[×]` minimize/restore, optional Inno Setup installer) with an animated arc-reactor boot splash (`#jarvis-splash`), procedural 3D particle talking-face HUD (`#jarvis-face-canvas`), loopback Ollama brain (`MockModel` fallback), 29 policy-gated tools, SQLite FTS5 + `nomic-embed-text` memory, optional Python 3.12 Windows voice sidecar, proactive scheduler & morning briefings, and isolated host/Docker Dev Copilot. Paid cloud APIs and AWS remain disabled by default; owner approval is enforced on every risky action. See [JARVIS Operating Guide](docs/jarvis-operating-guide.md), [Windows Packaging Guide](docs/windows-packaging.md), or launch `dist\JARVIS\JARVIS.exe` / `.\start-jarvis.ps1`.
 
 > **Core milestone note (T01–T37 & T41):**
 > [T35 acceptance](docs/acceptance-jobs.md) verified the live-model fix-to-draft-PR
@@ -110,6 +104,24 @@ $env:MODEL_PROVIDER = "ollama"
 # 3. Optional Windows System Tray + Hotkey (separate PowerShell window)
 .\.venv\Scripts\python.exe -m personal_dev_agent --tray --port 8765 --hotkey ctrl+shift+space
 ```
+
+### 4. Windows Desktop App (`JARVIS.exe`, v2.0)
+
+Build and run JARVIS as a standalone zero-cost Windows desktop application (`pywebview` Edge WebView2 window with animated boot splash, 3D particle talking-face HUD, Win32 Job Object supervision, and system-tray minimize/restore):
+
+```powershell
+# Build dist\JARVIS\JARVIS.exe + SHA256SUMS.txt (isolated build\.venv-desktop)
+.\packaging\build_exe.ps1
+
+# Verify bundle config without opening the window, then launch JARVIS.exe
+.\dist\JARVIS\JARVIS.exe --check
+.\dist\JARVIS\JARVIS.exe
+
+# Or build the per-user Inno Setup installer (requires Inno Setup 6)
+.\packaging\build_exe.ps1 -BuildInstaller
+```
+
+When running packaged as `JARVIS.exe`, writable SQLite databases, backups, config, and logs are stored in `%LOCALAPPDATA%\JARVIS\data` so the install directory remains read-only. See [Windows `.exe` Packaging & Local Signing Guide](docs/windows-packaging.md) for optional `voice-runtime/` bundling and free local Authenticode signing.
 
 ---
 
@@ -387,7 +399,8 @@ The existing Greenfield workload remains outside this project's scope.
 ```text
 personal_dev_agent/
   agent/               Orchestration, service, streaming and evidence reports
-  web/                 Browser UI, SSE streaming, orb/voice proxy, tray, tunnel and API adapters
+  desktop/             Windows WebView2 shell, Win32 mutex/Job Object supervisor, launcher & HKCU autostart
+  web/                 Splash screen, 3D particle talking-face HUD, SSE streaming, tray, tunnel & API adapters
   tools/               29 policy-gated local tools (system, web, files, apps, notes, risky)
   memory/              Long-term SQLite FTS5 + vector memory and DPAPI backup/restore
   voice/               Optional Python 3.12 loopback voice sidecar (STT/TTS/wake-word)
@@ -403,6 +416,7 @@ personal_dev_agent/
   cost_audit.py        Automated ₹0 / $0 guardrail verification
   telegram_receiver/   Unused legacy scaffold; outside product scope
 start-jarvis.ps1       One-command Windows launcher (Ollama, voice, tray, web UI)
+packaging/             PyInstaller spec, version info, build_exe.ps1, Inno Setup installer & jarvis.ico
 .github/workflows/     Offline CI
 deployment/            Infrastructure, packaging, verification, DPAPI backup and teardown
 tests/                 Offline suites and separate opt-in integrations
@@ -416,7 +430,8 @@ uv.lock                Exact dependency versions and distribution hashes
 | Start here | Development and operations |
 | --- | --- |
 | [JARVIS Operating Guide](docs/jarvis-operating-guide.md) | [Recovery and teardown](docs/recovery-and-teardown.md) |
-| [Owner operating guide](docs/operating-guide.md) | [Controlled development](docs/controlled-development.md) |
+| [Windows `.exe` Packaging & Signing](docs/windows-packaging.md) | [Controlled development](docs/controlled-development.md) |
+| [Owner operating guide](docs/operating-guide.md) | [Durable jobs and recovery](docs/development-recovery.md) |
 | [Completion checklist](docs/task-list.md) | [Durable jobs and recovery](docs/development-recovery.md) |
 | [Development roadmap](docs/development-roadmap.md) | [Isolated Docker worker](docs/isolated-worker.md) |
 | [Owner authentication](docs/hosted-login.md) | [Deployment and teardown](docs/deployment-and-teardown.md) |
