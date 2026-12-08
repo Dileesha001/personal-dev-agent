@@ -331,16 +331,36 @@ def _assert_zero_cost_gates(environ: Mapping[str, str]) -> None:
         raise ConfigurationError("Desktop mode blocks OPENAI_API_KEY; use local Ollama or offline mock")
 
 
-def _discover_voice_python(base_root: Path) -> Path | None:
-    candidates = [
+def _discover_voice_python(base_root: Path, *, exe_dir: Path | None = None) -> Path | None:
+    resolved_exe_dir = exe_dir
+    if resolved_exe_dir is None and is_frozen():
+        resolved_exe_dir = Path(sys.executable).resolve().parent
+    candidates: list[Path] = []
+    if resolved_exe_dir is not None:
+        candidates.extend([
+            resolved_exe_dir / "voice-runtime" / "python.exe",
+            resolved_exe_dir / "voice-runtime" / "Scripts" / "python.exe",
+        ])
+    candidates.extend([
         base_root / "voice-runtime" / "python.exe",
+        base_root / "voice-runtime" / "Scripts" / "python.exe",
         base_root / ".venv-voice" / "Scripts" / "python.exe",
         base_root / ".venv-voice" / "bin" / "python",
-    ]
+    ])
     for candidate in candidates:
         if candidate.is_file():
             return candidate
     return None
+
+
+def _resolve_voice_pythonpath(voice_python: Path, base_root: Path) -> str:
+    roots: list[str] = []
+    for candidate in (voice_python.parent / "app", voice_python.parent.parent / "app", base_root):
+        if candidate.is_dir():
+            text = str(candidate)
+            if text not in roots:
+                roots.append(text)
+    return os.pathsep.join(roots) if roots else str(base_root)
 
 
 class ProcessSupervisor:
@@ -447,13 +467,21 @@ class ProcessSupervisor:
         if voice_python is None:
             return
         child_env = dict(self._environ)
+        child_env["AGENT_OWNER_SECRET"] = self._owner_secret
         if self._paths is not None:
             child_env.setdefault("JARVIS_DATA_DIR", str(self._paths.root))
-        if settings.data_dir is not None:
-            child_env.setdefault("PYTHONPATH", str(root))
+        child_env.setdefault("PYTHONPATH", _resolve_voice_pythonpath(voice_python, root))
         self._spawn_child(
             "voice",
-            [str(voice_python), "-m", "personal_dev_agent.voice", "--port", str(self.config.voice_port)],
+            [
+                str(voice_python),
+                "-m",
+                "personal_dev_agent.voice",
+                "--port",
+                str(self.config.voice_port),
+                "--core-url",
+                self.core_url,
+            ],
             env=child_env,
         )
 
