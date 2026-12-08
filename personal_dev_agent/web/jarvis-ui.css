@@ -54,12 +54,20 @@
 .risk-badge.risk-low{background:#1b3152;border-color:#4a78b5;color:#bfd9ff}
 .risk-badge.risk-risky{background:#472226;border-color:#b5545e;color:#ffd0cb}
 
+.jarvis-face-stage{flex:0 0 260px;width:260px;height:190px;border-radius:12px;border:1px solid rgba(37,226,255,.28);background:radial-gradient(circle at 58% 45%,rgba(37,226,255,.08) 0%,#0B0F23 72%);overflow:hidden;box-shadow:inset 0 0 22px rgba(7,11,18,.72),0 0 18px rgba(37,226,255,.08);transition:border-color .25s ease,box-shadow .25s ease}
+.jarvis-face-stage[data-state="listening"]{border-color:rgba(52,245,197,.65);box-shadow:inset 0 0 22px rgba(7,11,18,.72),0 0 20px rgba(52,245,197,.18)}
+.jarvis-face-stage[data-state="thinking"]{border-color:rgba(245,185,66,.65);box-shadow:inset 0 0 22px rgba(7,11,18,.72),0 0 20px rgba(245,185,66,.16)}
+.jarvis-face-stage[data-state="speaking"]{border-color:rgba(37,226,255,.8);box-shadow:inset 0 0 22px rgba(7,11,18,.72),0 0 24px rgba(37,226,255,.26)}
+.jarvis-face-stage[data-state="muted"]{border-color:rgba(240,93,108,.48);box-shadow:inset 0 0 22px rgba(7,11,18,.72)}
+.jarvis-face-canvas{display:block;width:100%;height:100%}
+
 @media(prefers-reduced-motion:reduce){
-  .jarvis-orb *,.message.assistant.streaming p::after{animation:none!important;transition:none!important}
+  .jarvis-orb *,.jarvis-face-stage,.message.assistant.streaming p::after{animation:none!important;transition:none!important}
 }
 
 @media(max-width:760px){
   .jarvis-orb-panel{padding:12px 16px}
+  .jarvis-face-stage{flex:1 1 100%;width:100%;max-width:100%;height:168px}
   .tool-activity-panel{margin:0 16px 16px;padding:12px 14px}
   .chat-controls{width:100%;justify-content:space-between}
 }

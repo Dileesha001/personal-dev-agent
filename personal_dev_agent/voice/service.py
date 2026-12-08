@@ -14,7 +14,7 @@ from personal_dev_agent.state.redaction import SecretRedactor
 from personal_dev_agent.voice.state import (
     ConsoleMicIndicator, LatencyProfile, LatencyTracker, VoicePolicyError, VoiceStateController,
 )
-from personal_dev_agent.voice.streaming import StreamingSpeechPlayer
+from personal_dev_agent.voice.streaming import AmplitudeTracker, StreamingSpeechPlayer
 from personal_dev_agent.voice.stt import MAX_AUDIO_BYTES, STTBackend
 from personal_dev_agent.voice.tts import FallbackTTS, PiperTTS, TTSBackend, WindowsSAPITTS
 
@@ -138,6 +138,7 @@ class VoicePipeline:
         reply_stream_fn: Callable[[str], Iterable[str]] | None = None,
         profile: LatencyProfile | None = None,
         redactor: SecretRedactor | None = None,
+        amplitude: AmplitudeTracker | None = None,
     ):
         self.state = VoiceStateController(indicator_visible=True) if state is None else state
         self.stt = stt
@@ -146,6 +147,7 @@ class VoicePipeline:
         self._reply_stream_fn = reply_stream_fn
         self.profile = LatencyProfile() if profile is None else profile
         self.redactor = SecretRedactor() if redactor is None else redactor
+        self.amplitude = AmplitudeTracker() if amplitude is None else amplitude
 
     def _reply_stream(self, text: str) -> Iterable[str]:
         if self._reply_stream_fn is not None:
@@ -181,6 +183,7 @@ class VoicePipeline:
                 state=self.state,
                 tracker=tracker,
                 profile=self.profile,
+                amplitude=self.amplitude,
             )
             cleaned_reply = self.redactor.clean(reply_text)
             metrics = tracker.finish()
@@ -213,6 +216,7 @@ class VoicePipeline:
                 state=self.state,
                 tracker=tracker,
                 profile=self.profile,
+                amplitude=self.amplitude,
             )
             cleaned_reply = self.redactor.clean(reply_text)
             metrics = tracker.finish()
@@ -283,11 +287,38 @@ class VoiceHTTPServer:
                 if self.path == "/voice/status":
                     self._send(200, parent.pipeline.state.snapshot())
                     return
+                if self.path == "/voice/amplitude":
+                    snap = parent.pipeline.state.snapshot()
+                    self._send(200, {"ok": True, "state": snap["state"], **parent.pipeline.amplitude.snapshot()})
+                    return
+                if self.path == "/voice/amplitude/stream":
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+                    self.send_header("Cache-Control", "no-store")
+                    self.send_header("X-Accel-Buffering", "no")
+                    self.send_header("Connection", "close")
+                    self.end_headers()
+                    try:
+                        for frame in parent.pipeline.amplitude.iter_frames(max_frames=180):
+                            state_name = parent.pipeline.state.snapshot()["state"]
+                            payload = json.dumps(
+                                {"ok": True, "state": state_name, **frame},
+                                ensure_ascii=True,
+                                allow_nan=False,
+                            )
+                            self.wfile.write(f"event: amplitude\ndata: {payload}\n\n".encode("utf-8"))
+                            self.wfile.flush()
+                            if not frame["speaking"]:
+                                break
+                    except (BrokenPipeError, ConnectionResetError, OSError):
+                        pass
+                    return
                 self._send(404, {"error": "Not found", "code": "not_found"})
 
             def do_POST(self):
                 if self.path == "/voice/mute":
                     parent.pipeline.state.mute()
+                    parent.pipeline.amplitude.reset()
                     self._send(200, parent.pipeline.state.snapshot())
                     return
                 if self.path == "/voice/unmute":
@@ -296,6 +327,7 @@ class VoiceHTTPServer:
                     return
                 if self.path == "/voice/barge-in":
                     parent.pipeline.state.trigger_barge_in()
+                    parent.pipeline.amplitude.reset()
                     self._send(200, parent.pipeline.state.snapshot())
                     return
                 if self.path == "/voice/speak":
@@ -311,9 +343,11 @@ class VoiceHTTPServer:
                         return
                     parent.pipeline.state.barge_in_event.clear()
                     parent.pipeline.state.set_state("speaking")
+                    parent.pipeline.amplitude.set_level(0.55, speaking=True)
                     try:
                         res = parent.pipeline.tts.speak(text.strip(), stop_event=parent.pipeline.state.barge_in_event)
                     finally:
+                        parent.pipeline.amplitude.reset()
                         parent.pipeline.state.set_state("muted" if parent.pipeline.state.muted else "idle")
                     self._send(200, {
                         "ok": True,

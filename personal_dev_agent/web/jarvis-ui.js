@@ -183,6 +183,9 @@
     orbState = next;
     const orb = el('jarvis-orb');
     if (orb) orb.dataset.state = next;
+    const faceStage = el('jarvis-face-stage');
+    if (faceStage) faceStage.dataset.state = next;
+    window.jarvisFace?.setState?.(next);
     const title = el('jarvis-orb-label');
     if (title) title.textContent = ORB_LABELS[next] || 'JARVIS Ready';
     const sub = el('jarvis-orb-state');
@@ -348,9 +351,35 @@
     }
   }
 
+  async function streamVoiceAmplitude(signal) {
+    try {
+      const response = await fetch('/api/voice/amplitude', {signal});
+      if (!response.ok || !response.body) return;
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      while (true) {
+        const {done, value} = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, {stream: true});
+        const parts = buffer.split(/\r?\n\r?\n/);
+        buffer = parts.pop() || '';
+        for (const block of parts) {
+          parseSseBlock(block, (eventName, payload) => {
+            if (eventName === 'amplitude') {
+              window.jarvisFace?.setAmplitude?.(payload?.speaking ? Number(payload.amplitude || 0) : 0);
+            }
+          });
+        }
+      }
+    } catch {}
+  }
+
   async function speakReply(text) {
     if (!text || voiceMuted || !el('voice-speak-toggle')?.checked) return;
     setOrbState('speaking', 'Speaking reply…');
+    const ampController = new AbortController();
+    const ampTask = voiceAvailable ? streamVoiceAmplitude(ampController.signal) : null;
     try {
       if (voiceAvailable) {
         await window.jarvisApp.api('/api/voice/speak', {
@@ -361,13 +390,21 @@
       } else if ('speechSynthesis' in window) {
         await new Promise(resolve => {
           const utterance = new SpeechSynthesisUtterance(text.slice(0, 1200));
+          utterance.onboundary = event => {
+            const snippet = text.slice(event.charIndex || 0, (event.charIndex || 0) + 6);
+            window.jarvisFace?.pulseToken?.(snippet || 'speak');
+          };
           utterance.onend = resolve;
           utterance.onerror = resolve;
           window.speechSynthesis.cancel();
           window.speechSynthesis.speak(utterance);
         });
       }
-    } catch {}
+    } catch {} finally {
+      ampController.abort();
+      window.jarvisFace?.setAmplitude?.(0);
+      if (ampTask) await ampTask.catch(() => {});
+    }
     if (!streamingController) setOrbState(voiceMuted ? 'muted' : 'idle');
   }
 
@@ -380,13 +417,17 @@
           headers: {'Content-Type': 'application/json'},
           body: JSON.stringify({action: voiceMuted ? 'unmute' : 'mute'}),
         });
+        if (data?.muted) window.jarvisFace?.bargeIn?.();
         applyVoiceStatus(data);
         return;
       } catch {}
     }
     voiceMuted = !voiceMuted;
-    if (voiceMuted && 'speechSynthesis' in window) {
-      try { window.speechSynthesis.cancel(); } catch {}
+    if (voiceMuted) {
+      window.jarvisFace?.bargeIn?.();
+      if ('speechSynthesis' in window) {
+        try { window.speechSynthesis.cancel(); } catch {}
+      }
     }
     setOrbState(voiceMuted ? 'muted' : 'idle');
   }
@@ -403,6 +444,7 @@
   async function toggleMic() {
     if (!window.jarvisApp?.isAuthenticated()) return;
     if (orbState === 'speaking' || streamingController) {
+      window.jarvisFace?.bargeIn?.();
       if (streamingController) streamingController.abort();
       if (voiceAvailable) {
         try {
@@ -553,6 +595,7 @@
                 accumulated += delta;
                 liveParagraph.textContent = accumulated;
                 setOrbState('speaking', 'Streaming reply…');
+                window.jarvisFace?.pulseToken?.(delta);
                 if (messagesBox) messagesBox.scrollTop = messagesBox.scrollHeight;
               }
             } else if (eventName === 'done') {
