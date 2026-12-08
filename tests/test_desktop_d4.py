@@ -330,6 +330,37 @@ class DesktopD4Tests(unittest.TestCase):
             self.assertFalse(snap["started"])
             self.assertNotIn("secret", json.dumps(snap).lower())
 
+    def test_process_supervisor_default_settings_isolated_from_cwd(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            local_app_data = Path(tmp) / "LocalAppData"
+            outside_cwd = Path(tmp) / "ReadOnlyInstallDir"
+            outside_cwd.mkdir(parents=True)
+            old_cwd = os.getcwd()
+            os.chdir(outside_cwd)
+            try:
+                supervisor = ProcessSupervisor(
+                    SupervisorConfig(core_port=0, start_ollama=False, start_voice=False),
+                    environ={"LOCALAPPDATA": str(local_app_data)},
+                    job_object=Win32JobObject(
+                        create_job_fn=lambda _sa, _n: 333,
+                        set_info_fn=lambda *_a: True,
+                        assign_fn=lambda *_a: True,
+                        close_handle_fn=lambda *_a: None,
+                        is_windows=True,
+                    ),
+                )
+                try:
+                    core_url = supervisor.start()
+                    self.assertTrue(core_url.startswith("http://127.0.0.1:"))
+                    self.assertEqual(
+                        supervisor._server.settings.state_path,
+                        (local_app_data / "JARVIS" / "data" / "agent.sqlite3").resolve(),
+                    )
+                finally:
+                    supervisor.shutdown()
+            finally:
+                os.chdir(old_cwd)
+
     def test_tray_desktop_mode_preserves_legacy_menu_items(self):
         self.assertEqual(len(MENU_ITEMS), 4)
         self.assertEqual(len(DESKTOP_MENU_ITEMS), 5)
