@@ -61,7 +61,11 @@ def launch_desktop(
             boot_status_fn=supervisor.boot_status,
             autostart_manager=autostart,
         )
-        win_cfg = DesktopWindowConfig(url=core_url, debug=debug)
+        win_cfg = DesktopWindowConfig(
+            url=core_url,
+            launch_path=f"/desktop/launch/{supervisor.desktop_bootstrap_token}",
+            debug=debug,
+        )
         app = DesktopApp(win_cfg, bridge=bridge)
 
         if enable_tray:
@@ -79,6 +83,7 @@ def launch_desktop(
             tray_controller = TrayController(
                 tray_cfg,
                 on_toggle_window_fn=app.toggle_window,
+                on_show_window_fn=app.show_window,
                 on_briefing_fn=_trigger_briefing,
                 on_quit_fn=app.request_quit,
                 desktop_mode=True,

@@ -105,6 +105,7 @@
     splashExitTimer = setTimeout(() => {
       splashEl.hidden = true;
       splashEl.dataset.state = 'done';
+      window.scrollTo(0, 0);
     }, 350);
   }
 
@@ -152,7 +153,7 @@
           {id: 'voice', label: 'VOICE LINK', percent: 88, status: 'optional'},
           {id: 'ready', label: 'SYSTEM ONLINE', percent: 100, status: 'done'},
         ];
-    const stepDelay = prefersReducedMotion() ? 0 : 85;
+    const stepDelay = prefersReducedMotion() ? 0 : 155;
     for (let idx = 0; idx < steps.length; idx += 1) {
       if (splashDismissed) return;
       const step = steps[idx];
@@ -912,13 +913,10 @@
     }
   }
 
+  let desktopBridgeBound = false;
+
   async function attemptDesktopAutoLogin() {
     if (typeof window.pywebview?.api?.get_desktop_token !== 'function') return;
-    const winControls = el('hud-win-controls');
-    if (winControls) winControls.hidden = false;
-    el('hud-win-min')?.addEventListener('click', () => void window.pywebview?.api?.minimize_window?.());
-    el('hud-win-max')?.addEventListener('click', () => void window.pywebview?.api?.toggle_maximize?.());
-    el('hud-win-close')?.addEventListener('click', () => void window.pywebview?.api?.close_to_tray?.());
     if (window.jarvisApp?.isAuthenticated()) return;
     try {
       const sessResp = await fetch('/api/session', {signal: AbortSignal.timeout(2000)});
@@ -939,6 +937,36 @@
     } catch {}
   }
 
+  function setupDesktopBridge() {
+    if (typeof window.pywebview?.api?.get_desktop_token !== 'function') return false;
+    document.body.classList.add('jarvis-desktop');
+    const winControls = el('hud-win-controls');
+    if (winControls) winControls.hidden = false;
+    if (!desktopBridgeBound) {
+      desktopBridgeBound = true;
+      el('hud-win-min')?.addEventListener('click', () => void window.pywebview?.api?.minimize_window?.());
+      el('hud-win-max')?.addEventListener('click', () => void window.pywebview?.api?.toggle_maximize?.());
+      el('hud-win-close')?.addEventListener('click', () => void window.pywebview?.api?.close_to_tray?.());
+    }
+    void attemptDesktopAutoLogin();
+    void loadAutostartSetting();
+    return true;
+  }
+
+  window.addEventListener('pywebviewready', () => {
+    setupDesktopBridge();
+  });
+
+  if (!setupDesktopBridge()) {
+    let bridgeTries = 0;
+    const bridgeWaiter = setInterval(() => {
+      bridgeTries += 1;
+      if (setupDesktopBridge() || bridgeTries >= 32) {
+        clearInterval(bridgeWaiter);
+      }
+    }, 125);
+  }
+
   window.addEventListener('jarvis:boot', event => {
     const detail = event.detail || {};
     setSplashProgress(detail);
@@ -949,7 +977,10 @@
 
   window.addEventListener('jarvis:auth', event => {
     const authed = Boolean(event.detail?.authenticated);
-    if (authed) dismissSplash(true);
+    document.body.classList.toggle('jarvis-authed', authed);
+    if (!authed) {
+      dismissSplash(true);
+    }
     clearInterval(voicePollTimer);
     voicePollTimer = null;
     if (!authed) {
@@ -1009,6 +1040,5 @@
     },
   };
 
-  void attemptDesktopAutoLogin();
   void runBootSequence();
 })();

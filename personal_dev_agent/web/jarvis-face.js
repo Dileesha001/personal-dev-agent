@@ -69,7 +69,7 @@
 
   function buildFaceGeometry() {
     const rng = mulberry32(20261208);
-    const maxPts = 2400;
+    const maxPts = 2700;
     const baseX = new Float32Array(maxPts);
     const baseY = new Float32Array(maxPts);
     const baseZ = new Float32Array(maxPts);
@@ -113,20 +113,20 @@
       }
     }
 
-    // 1. Cranium & forehead dome + halo shell (~540 pts)
-    for (let i = 0; i < 420; i += 1) {
+    // 1. Cranium & forehead dome + halo shell (~620 pts)
+    for (let i = 0; i < 510; i += 1) {
       const u = rng() * Math.PI * 2;
       const v = Math.acos(2 * rng() - 1);
       const sx = Math.sin(v) * Math.cos(u);
       const sy = Math.cos(v);
       const sz = Math.sin(v) * Math.sin(u);
-      if (sz < -0.18 && sy > -0.25) continue; // front-facing hemisphere bias
-      const rScale = 0.66 + gaussian(rng) * 0.025;
+      if (sz < -0.14 && sy > -0.22) continue; // front-facing hemisphere bias
+      const rScale = 0.67 + gaussian(rng) * 0.024;
       const px = sx * 0.56 * rScale;
-      const py = sy * 0.74 * rScale - 0.14;
+      const py = sy * 0.75 * rScale - 0.14;
       const pz = sz * 0.52 * rScale;
       const frontFade = Math.max(0.2, (pz + 0.38) * 0.9);
-      pushPoint(px, py, pz, REGION_CRANIUM, 0.85 + rng() * 0.65, Math.min(0.68, 0.24 + frontFade * 0.38));
+      pushPoint(px, py, pz, REGION_CRANIUM, 0.8 + rng() * 0.62, Math.min(0.7, 0.25 + frontFade * 0.4));
     }
     addEllipse(0, -0.44, 0.22, 0.34, 0.16, 0.08, Math.PI, Math.PI * 2, 110, 0.024, REGION_CRANIUM, 1.0, 0.55);
 
@@ -311,9 +311,9 @@
       const cosP = Math.cos(basePitch);
       const sinP = Math.sin(basePitch);
 
-      const scale = Math.min(width, height) * 0.62;
-      const cx = width * 0.54;
-      const cy = height * 0.47 + (currentState === 'idle' ? Math.sin(t * 1.25) * 1.6 : 0);
+      const scale = Math.min(width * 0.52, height * 0.76);
+      const cx = width * 0.52;
+      const cy = height * 0.48 + (currentState === 'idle' ? Math.sin(t * 1.25) * 1.8 : 0);
 
       for (let i = 0; i < geom.count; i += 1) {
         let x = geom.baseX[i];
@@ -324,15 +324,15 @@
         if (reg === REGION_EYE && blinkAmount > 0.01) {
           y = -0.105 + (y + 0.105) * (1 - blinkAmount * 0.85);
         } else if (reg === REGION_LIP_UPPER && mouthOpen > 0.005) {
-          y -= mouthOpen * 0.014;
-          z += mouthOpen * 0.012;
+          y -= mouthOpen * 0.022;
+          z += mouthOpen * 0.016;
         } else if (reg === REGION_LIP_LOWER && mouthOpen > 0.005) {
-          y += mouthOpen * 0.072;
-          z -= mouthOpen * 0.018;
+          y += mouthOpen * 0.092;
+          z -= mouthOpen * 0.02;
         } else if (reg === REGION_JAW && mouthOpen > 0.005) {
-          const factor = y > 0.34 ? 0.62 : 0.32;
-          y += mouthOpen * 0.056 * factor;
-          z -= mouthOpen * 0.014 * factor;
+          const factor = y > 0.34 ? 0.68 : 0.36;
+          y += mouthOpen * 0.068 * factor;
+          z -= mouthOpen * 0.015 * factor;
         } else if (currentState === 'thinking' && (reg === REGION_CRANIUM || reg === REGION_BROW)) {
           const ripple = Math.sin(t * 3.4 + x * 6 + y * 5) * 0.012;
           x += ripple;

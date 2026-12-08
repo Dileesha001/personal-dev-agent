@@ -417,6 +417,23 @@ class Router:
                 if method == 'POST' and len(parts) == 5 and parts[4] == 'cancel' and not body:
                     return result(200, self.live_jobs.cancel(parts[3]))
             return error(404, 'not_found', 'Not found')
+        if path.startswith("/desktop/launch/"):
+            if method != "GET":
+                return result(405, {"error": "Method not allowed", "code": "method_not_allowed"}, headers=[("allow", "GET")])
+            if body:
+                return error(400, "unexpected_body", "This route does not accept a body")
+            if self.secure or request.remote or not self._desktop_bootstrap_token:
+                return error(403, "desktop_auth_disabled", "Desktop launch is unavailable")
+            token_val = path[len("/desktop/launch/"):]
+            if not token_val or "/" in token_val or not hmac.compare_digest(token_val, self._desktop_bootstrap_token) or self.auth is None:
+                return error(401, "login_failed", "Invalid desktop bootstrap token")
+            session_token = self.auth.issue_session()
+            return Response(
+                302,
+                b"",
+                headers=(self._cookie(session_token, self.auth.ttl, remote=False), ("location", "/")),
+                content_type="text/plain; charset=utf-8",
+            )
         if method == "GET" and path in ASSETS:
             if body:
                 return error(400, "unexpected_body", "This route does not accept a body")

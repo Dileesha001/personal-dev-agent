@@ -25,7 +25,9 @@ MUTEX_NAME = r"Local\JARVIS_Desktop_v2"
 ERROR_ALREADY_EXISTS = 183
 JOB_OBJECT_EXTENDED_LIMIT_INFORMATION_CLASS = 9
 JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE = 0x00002000
+SW_SHOW = 5
 SW_RESTORE = 9
+WM_APP_SHOW_WINDOW = 0x0400 + 2
 PROCESS_SET_QUOTA = 0x0100
 PROCESS_TERMINATE = 0x0001
 _TRUTHY = {"1", "true", "yes", "on"}
@@ -53,6 +55,8 @@ def _kernel32_and_user32():
 
     user32.FindWindowW.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR]
     user32.FindWindowW.restype = wintypes.HWND
+    user32.PostMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+    user32.PostMessageW.restype = wintypes.BOOL
     user32.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
     user32.ShowWindow.restype = wintypes.BOOL
     user32.SetForegroundWindow.argtypes = [wintypes.HWND]
@@ -167,12 +171,18 @@ class SingleInstanceGuard:
                 self._set_foreground_fn(hwnd)
             return True
         _ctypes, _wt, _k32, user32 = _kernel32_and_user32()
+        notified = False
+        tray_hwnd = user32.FindWindowW("JarvisTrayWindow", "JARVIS Tray")
+        if tray_hwnd:
+            user32.PostMessageW(tray_hwnd, WM_APP_SHOW_WINDOW, 0, 0)
+            notified = True
         hwnd = user32.FindWindowW(None, self.window_title)
-        if not hwnd:
-            return False
-        user32.ShowWindow(hwnd, SW_RESTORE)
-        user32.SetForegroundWindow(hwnd)
-        return True
+        if hwnd:
+            user32.ShowWindow(hwnd, SW_SHOW)
+            user32.ShowWindow(hwnd, SW_RESTORE)
+            user32.SetForegroundWindow(hwnd)
+            notified = True
+        return notified
 
     def release(self) -> None:
         if not self._handle:

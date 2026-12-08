@@ -14,6 +14,7 @@ from personal_dev_agent.desktop.autostart import AutostartManager
 class DesktopWindowConfig:
     title: str = "J.A.R.V.I.S"
     url: str = "http://127.0.0.1:8765"
+    launch_path: str = ""
     width: int = 1280
     height: int = 800
     min_width: int = 960
@@ -30,6 +31,13 @@ class DesktopWindowConfig:
             self.url,
             "Desktop WebView URL must be a local loopback http://127.0.0.1: or http://localhost: URL",
         )
+        if not isinstance(self.launch_path, str) or len(self.launch_path) > 256:
+            raise ConfigurationError("Desktop launch path must be a valid path string")
+        if self.launch_path and (
+            not self.launch_path.startswith("/") or "?" in self.launch_path or "#" in self.launch_path
+            or any(ch.isspace() or ord(ch) < 32 or ord(ch) == 127 for ch in self.launch_path)
+        ):
+            raise ConfigurationError("Desktop launch path must be a clean canonical path")
         for field_name in ("width", "height", "min_width", "min_height"):
             val = getattr(self, field_name)
             if not isinstance(val, int) or isinstance(val, bool) or val <= 0:
@@ -143,9 +151,14 @@ class DesktopApp:
 
     def create_window(self):
         webview = self._import_webview()
+        target_url = (
+            f"{self.config.url.rstrip('/')}{self.config.launch_path}"
+            if self.config.launch_path
+            else self.config.url
+        )
         window = webview.create_window(
             self.config.title,
-            url=self.config.url,
+            url=target_url,
             js_api=self.bridge,
             width=self.config.width,
             height=self.config.height,
@@ -177,13 +190,32 @@ class DesktopApp:
         win = self._window
         if win is None:
             return False
+        if hasattr(win, "show"):
+            win.show()
         if hasattr(win, "restore"):
             try:
                 win.restore()
             except Exception:
                 pass
-        if hasattr(win, "show"):
-            win.show()
+        if os.name == "nt" and getattr(self._webview, "__name__", "") == "webview":
+            try:
+                import ctypes
+                from ctypes import wintypes
+
+                u32 = ctypes.WinDLL("user32", use_last_error=True)
+                u32.FindWindowW.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR]
+                u32.FindWindowW.restype = wintypes.HWND
+                u32.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
+                u32.ShowWindow.restype = wintypes.BOOL
+                u32.SetForegroundWindow.argtypes = [wintypes.HWND]
+                u32.SetForegroundWindow.restype = wintypes.BOOL
+                hwnd = u32.FindWindowW(None, self.config.title)
+                if hwnd:
+                    u32.ShowWindow(hwnd, 5)
+                    u32.ShowWindow(hwnd, 9)
+                    u32.SetForegroundWindow(hwnd)
+            except Exception:
+                pass
         with self._lock:
             self._visible = True
         self._notify_visibility(hidden=False)

@@ -414,7 +414,7 @@ el('login-form').addEventListener('submit', async event => {
     authState(true);
     submitting = false;
     await refresh();
-    el('message').focus();
+    el('message').focus({preventScroll: true});
   } catch (failure) { el('auth-status').textContent = failure.message; }
   finally { el('login').disabled = false; }
 });

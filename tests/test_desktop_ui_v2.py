@@ -157,6 +157,52 @@ class DesktopUiV2Tests(unittest.TestCase):
             self.assertIn("event: amplitude", stream_bytes)
             self.assertIn('"available": false', stream_bytes)
 
+    def test_desktop_launch_token_redirect_and_tray_show(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            settings = load_settings({"AGENT_WORKSPACE": tmp})
+            auth = OwnerAuth("d6-launch-secret-" * 3)
+            boot_tok = "launch-bootstrap-token-4567"
+            router = Router(
+                origin="http://127.0.0.1:8765",
+                auth=auth,
+                settings=settings,
+                secure=False,
+                desktop_bootstrap_token=boot_tok,
+            )
+
+            # Valid loopback launch token issues cookie & redirects to /
+            req = router.prepare("GET", f"/desktop/launch/{boot_tok}", [("Host", "127.0.0.1:8765")], scheme="http")
+            resp = router.handle(req, b"")
+            self.assertEqual(resp.status, 302)
+            hdrs = {k.lower(): v for k, v in resp.headers}
+            self.assertEqual(hdrs.get("location"), "/")
+            self.assertIn("HttpOnly", hdrs.get("set-cookie", ""))
+            cookie_pair = hdrs.get("set-cookie", "").split(";", 1)[0]
+            sess_req = router.prepare("GET", "/api/session", [("Host", "127.0.0.1:8765"), ("Cookie", cookie_pair)], scheme="http")
+            self.assertEqual(router.handle(sess_req, b"").status, 200)
+
+            # Invalid token -> 401
+            bad_req = router.prepare("GET", "/desktop/launch/wrong-token", [("Host", "127.0.0.1:8765")], scheme="http")
+            self.assertEqual(router.handle(bad_req, b"").status, 401)
+
+            # Secure / hosted -> 403
+            sec_router = Router(
+                origin="https://jarvis.example.com",
+                auth=auth,
+                settings=settings,
+                secure=True,
+                desktop_bootstrap_token=boot_tok,
+            )
+            sec_req = sec_router.prepare("GET", f"/desktop/launch/{boot_tok}", [("Host", "jarvis.example.com")], scheme="https")
+            self.assertEqual(sec_router.handle(sec_req, b"").status, 403)
+
+        from personal_dev_agent.web.tray import TrayConfig, TrayController
+
+        shown_calls = []
+        ctrl = TrayController(TrayConfig(), on_show_window_fn=lambda: shown_calls.append("show") or True, desktop_mode=True)
+        self.assertTrue(ctrl.show_window())
+        self.assertEqual(shown_calls, ["show"])
+
     def test_preserved_v1_and_v2_dom_ids(self):
         html = _resolve_asset_bytes("index.html").decode("utf-8")
         for dom_id in (
