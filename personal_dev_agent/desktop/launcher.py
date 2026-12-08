@@ -4,12 +4,14 @@ from __future__ import annotations
 import argparse
 from dataclasses import asdict
 import json
+import os
 from pathlib import Path
 import sys
 import threading
+import traceback
 
 from personal_dev_agent.config import ConfigurationError, Settings
-from personal_dev_agent.desktop import bundle_root, is_frozen, resolve_desktop_paths
+from personal_dev_agent.desktop import bundle_root, ensure_desktop_dirs, is_frozen, resolve_desktop_paths
 from personal_dev_agent.desktop.app import DesktopApp, DesktopJSBridge, DesktopWindowConfig
 from personal_dev_agent.desktop.autostart import AutostartManager
 from personal_dev_agent.desktop.lifecycle import ProcessSupervisor, SingleInstanceGuard, SupervisorConfig
@@ -133,6 +135,24 @@ def build_check_snapshot(
     }
 
 
+def _report_frozen_startup_error(title: str, detail: str) -> None:
+    print(detail, file=sys.stderr)
+    if not is_frozen():
+        return
+    try:
+        paths = ensure_desktop_dirs(resolve_desktop_paths())
+        (paths.logs_dir / "desktop-error.log").write_text(detail + "\n", encoding="utf-8")
+    except OSError:
+        pass
+    if os.name == "nt":
+        try:
+            import ctypes
+
+            ctypes.windll.user32.MessageBoxW(None, detail, title, 0x00000010)
+        except Exception:
+            pass
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="JARVIS v2.0 Windows Desktop Launcher")
     parser.add_argument("--port", type=int, default=8765, help="Loopback Core HTTP port")
@@ -175,8 +195,14 @@ def main(argv=None) -> int:
             debug=args.debug,
         )
     except ConfigurationError as error:
-        print(f"Desktop configuration error: {error}", file=sys.stderr)
+        _report_frozen_startup_error("J.A.R.V.I.S Startup Error", f"Desktop configuration error: {error}")
         return 2
+    except Exception as error:
+        _report_frozen_startup_error(
+            "J.A.R.V.I.S Fatal Error",
+            f"Unexpected desktop launch error: {error}\n\n{traceback.format_exc()}",
+        )
+        return 1
 
 
 if __name__ == "__main__":

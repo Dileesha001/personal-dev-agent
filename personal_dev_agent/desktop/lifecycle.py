@@ -413,12 +413,21 @@ class ProcessSupervisor:
             resolved = self._settings
         else:
             env_copy = dict(self._environ)
-            env_copy.setdefault("JARVIS_DATA_DIR", str(paths.root))
+            env_copy.setdefault("JARVIS_DATA_DIR", str(paths.data_dir))
             resolved = load_settings(env_copy)
         provider = self.config.model_provider or resolved.model_provider
         model_name = resolved.jarvis_ollama_model if provider == "ollama" else "offline-mock"
+        state_path = resolved.state_path
+        if (
+            self._settings is None
+            and "AGENT_STATE_PATH" not in self._environ
+            and state_path is not None
+            and not state_path.is_relative_to(paths.data_dir)
+        ):
+            state_path = paths.data_dir / "agent.sqlite3"
         return replace(
             resolved,
+            state_path=state_path,
             data_dir=paths.data_dir,
             jarvis_ollama_url=self.config.ollama_url,
             jarvis_voice_url=self.voice_url,
