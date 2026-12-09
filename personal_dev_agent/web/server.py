@@ -112,7 +112,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond(error(408, "body_timeout", "Request body deadline exceeded"))
             self._read_timer.cancel()
             cancel = threading.Event()
-            timer = threading.Timer(30, cancel.set)
+            active_settings = getattr(self.server, "settings", None)
+            if request.path in {"/api/chat/stream", "/api/chat"}:
+                timeout_s = max(30, min(180, int(getattr(active_settings, "job_timeout_seconds", 120))))
+            else:
+                timeout_s = 30
+            timer = threading.Timer(timeout_s, cancel.set)
             timer.daemon = True
             timer.start()
             try:

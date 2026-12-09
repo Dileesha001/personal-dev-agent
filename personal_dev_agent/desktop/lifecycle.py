@@ -4,6 +4,8 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from http.server import ThreadingHTTPServer
+import http.client
+import json
 import os
 from pathlib import Path
 import secrets
@@ -12,10 +14,13 @@ import subprocess
 import sys
 import threading
 
+from personal_dev_agent.adapters.models.contract import ProviderError
 from personal_dev_agent.adapters.models.ollama import validate_ollama_url
 from personal_dev_agent.agent.service import AgentService
 from personal_dev_agent.config import ConfigurationError, Settings, _validate_loopback_http_url, load_settings
 from personal_dev_agent.desktop import bundle_root, ensure_desktop_dirs, is_frozen, resolve_desktop_paths
+from personal_dev_agent.memory.store import MemoryStore
+from personal_dev_agent.state.store import StateStore
 from personal_dev_agent.web.api import _probe_loopback_http
 from personal_dev_agent.web.auth import OwnerAuth
 from personal_dev_agent.web.server import Handler
@@ -25,7 +30,9 @@ MUTEX_NAME = r"Local\JARVIS_Desktop_v2"
 ERROR_ALREADY_EXISTS = 183
 JOB_OBJECT_EXTENDED_LIMIT_INFORMATION_CLASS = 9
 JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE = 0x00002000
+SW_SHOW = 5
 SW_RESTORE = 9
+WM_APP_SHOW_WINDOW = 0x0400 + 2
 PROCESS_SET_QUOTA = 0x0100
 PROCESS_TERMINATE = 0x0001
 _TRUTHY = {"1", "true", "yes", "on"}
@@ -53,6 +60,8 @@ def _kernel32_and_user32():
 
     user32.FindWindowW.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR]
     user32.FindWindowW.restype = wintypes.HWND
+    user32.PostMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+    user32.PostMessageW.restype = wintypes.BOOL
     user32.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
     user32.ShowWindow.restype = wintypes.BOOL
     user32.SetForegroundWindow.argtypes = [wintypes.HWND]
@@ -167,12 +176,18 @@ class SingleInstanceGuard:
                 self._set_foreground_fn(hwnd)
             return True
         _ctypes, _wt, _k32, user32 = _kernel32_and_user32()
+        notified = False
+        tray_hwnd = user32.FindWindowW("JarvisTrayWindow", "JARVIS Tray")
+        if tray_hwnd:
+            user32.PostMessageW(tray_hwnd, WM_APP_SHOW_WINDOW, 0, 0)
+            notified = True
         hwnd = user32.FindWindowW(None, self.window_title)
-        if not hwnd:
-            return False
-        user32.ShowWindow(hwnd, SW_RESTORE)
-        user32.SetForegroundWindow(hwnd)
-        return True
+        if hwnd:
+            user32.ShowWindow(hwnd, SW_SHOW)
+            user32.ShowWindow(hwnd, SW_RESTORE)
+            user32.SetForegroundWindow(hwnd)
+            notified = True
+        return notified
 
     def release(self) -> None:
         if not self._handle:
@@ -363,6 +378,36 @@ def _resolve_voice_pythonpath(voice_python: Path, base_root: Path) -> str:
     return os.pathsep.join(roots) if roots else str(base_root)
 
 
+def _discover_ollama_models(ollama_url: str, *, timeout: float = 0.5) -> list[str]:
+    """Return locally installed Ollama model names from GET /api/tags, or [] if unavailable."""
+    try:
+        host, port, normalized = validate_ollama_url(ollama_url)
+    except ProviderError:
+        return []
+    conn = http.client.HTTPConnection(host, port, timeout=timeout)
+    try:
+        conn.request("GET", "/api/tags", headers={"Host": f"{host}:{port}", "Origin": normalized, "Accept": "application/json"})
+        resp = conn.getresponse()
+        raw = resp.read(262_144)
+        if resp.status != 200 or not raw:
+            return []
+        data = json.loads(raw.decode("utf-8"))
+        models = data.get("models") if isinstance(data, dict) else None
+        if not isinstance(models, list):
+            return []
+        names: list[str] = []
+        for entry in models:
+            if isinstance(entry, dict):
+                name = entry.get("name")
+                if isinstance(name, str) and name.strip():
+                    names.append(name.strip())
+        return names
+    except (OSError, TimeoutError, ValueError, http.client.HTTPException):
+        return []
+    finally:
+        conn.close()
+
+
 class ProcessSupervisor:
     """Supervise the in-process Core HTTP server plus optional Ollama and voice sidecars."""
 
@@ -416,7 +461,19 @@ class ProcessSupervisor:
             env_copy.setdefault("JARVIS_DATA_DIR", str(paths.data_dir))
             resolved = load_settings(env_copy)
         provider = self.config.model_provider or resolved.model_provider
-        model_name = resolved.jarvis_ollama_model if provider == "ollama" else "offline-mock"
+        ollama_model = resolved.jarvis_ollama_model
+        if (
+            self.config.model_provider is None
+            and self._settings is None
+            and "MODEL_PROVIDER" not in self._environ
+            and self._probe is _probe_loopback_http
+        ):
+            installed = _discover_ollama_models(self.config.ollama_url)
+            if installed:
+                provider = "ollama"
+                if ollama_model not in installed:
+                    ollama_model = installed[0]
+        model_name = ollama_model if provider == "ollama" else "offline-mock"
         state_path = resolved.state_path
         if (
             self._settings is None
@@ -430,6 +487,7 @@ class ProcessSupervisor:
             state_path=state_path,
             data_dir=paths.data_dir,
             jarvis_ollama_url=self.config.ollama_url,
+            jarvis_ollama_model=ollama_model,
             jarvis_voice_url=self.voice_url,
             model_provider=provider,
             model_name=model_name,
@@ -469,11 +527,11 @@ class ProcessSupervisor:
     def _maybe_start_voice(self, settings: Settings) -> None:
         if not self.config.start_voice:
             return
-        if self._probe(self.voice_url, "/voice/status", timeout=0.3):
-            return
         root = bundle_root()
         voice_python = _discover_voice_python(root)
         if voice_python is None:
+            return
+        if self._probe(self.voice_url, "/voice/status", timeout=0.3):
             return
         child_env = dict(self._environ)
         child_env["AGENT_OWNER_SECRET"] = self._owner_secret
@@ -500,9 +558,18 @@ class ProcessSupervisor:
                 return self.core_url
             _assert_zero_cost_gates(self._environ)
             self._job.create()
+            self._maybe_start_ollama()
             settings = self._build_settings()
             auth = OwnerAuth(self._owner_secret)
-            service = AgentService(settings)
+            store = StateStore(settings.state_path)
+            memory_root = settings.data_dir if settings.data_dir is not None else (settings.workspace / "data")
+            memory_store = MemoryStore(
+                memory_root / "jarvis_memory.sqlite3",
+                workspace=settings.workspace,
+                owner_id=store.owner_id,
+                data_dir=settings.data_dir,
+            )
+            service = AgentService(settings, store=store, memory_store=memory_store)
             try:
                 httpd = ThreadingHTTPServer(("127.0.0.1", self.config.core_port), Handler)
             except OSError:
@@ -519,7 +586,6 @@ class ProcessSupervisor:
             thread = threading.Thread(target=httpd.serve_forever, name="jarvis-core-http", daemon=True)
             thread.start()
             self._server_thread = thread
-            self._maybe_start_ollama()
             self._maybe_start_voice(settings)
             self._started = True
             return self.core_url

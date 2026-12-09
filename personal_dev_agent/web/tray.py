@@ -15,6 +15,8 @@ from personal_dev_agent.voice.state import VoicePolicyError
 from personal_dev_agent.voice.trigger import PushToTalkHotkey, parse_hotkey
 
 
+WM_APP_SHOW_WINDOW = 0x0400 + 2
+
 MENU_ITEMS = (
     ("open_ui", "Open JARVIS UI"),
     ("toggle_mute", "Toggle Mic Mute"),
@@ -86,6 +88,7 @@ class TrayController:
         on_hotkey_fn=None,
         on_quit_fn=None,
         on_toggle_window_fn=None,
+        on_show_window_fn=None,
         on_briefing_fn=None,
         desktop_mode: bool = False,
     ):
@@ -95,6 +98,7 @@ class TrayController:
         self._on_hotkey_fn = on_hotkey_fn
         self._on_quit_fn = on_quit_fn
         self._on_toggle_window_fn = on_toggle_window_fn
+        self._on_show_window_fn = on_show_window_fn
         self._on_briefing_fn = on_briefing_fn
         self.desktop_mode = bool(desktop_mode)
         self._lock = threading.Lock()
@@ -131,6 +135,13 @@ class TrayController:
         if self._on_toggle_window_fn is not None:
             return bool(self._on_toggle_window_fn())
         return bool(self._browser_open(self.config.web_url))
+
+    def show_window(self) -> bool:
+        with self._lock:
+            self._last_action = "show_window"
+        if self._on_show_window_fn is not None:
+            return bool(self._on_show_window_fn())
+        return self.toggle_window()
 
     def trigger_briefing(self) -> dict:
         with self._lock:
@@ -389,6 +400,9 @@ def run_tray(
                 return 0
         elif msg == WM_CLOSE:
             user32.DestroyWindow(hwnd)
+            return 0
+        elif msg == WM_APP_SHOW_WINDOW:
+            controller.show_window()
             return 0
         elif msg == WM_DESTROY:
             user32.PostQuitMessage(0)

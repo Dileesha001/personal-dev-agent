@@ -69,7 +69,7 @@
 
   function buildFaceGeometry() {
     const rng = mulberry32(20261208);
-    const maxPts = 2400;
+    const maxPts = 2700;
     const baseX = new Float32Array(maxPts);
     const baseY = new Float32Array(maxPts);
     const baseZ = new Float32Array(maxPts);
@@ -113,20 +113,20 @@
       }
     }
 
-    // 1. Cranium & forehead dome + halo shell (~540 pts)
-    for (let i = 0; i < 420; i += 1) {
+    // 1. Cranium & forehead dome + halo shell (~620 pts)
+    for (let i = 0; i < 510; i += 1) {
       const u = rng() * Math.PI * 2;
       const v = Math.acos(2 * rng() - 1);
       const sx = Math.sin(v) * Math.cos(u);
       const sy = Math.cos(v);
       const sz = Math.sin(v) * Math.sin(u);
-      if (sz < -0.18 && sy > -0.25) continue; // front-facing hemisphere bias
-      const rScale = 0.66 + gaussian(rng) * 0.025;
+      if (sz < -0.14 && sy > -0.22) continue; // front-facing hemisphere bias
+      const rScale = 0.67 + gaussian(rng) * 0.024;
       const px = sx * 0.56 * rScale;
-      const py = sy * 0.74 * rScale - 0.14;
+      const py = sy * 0.75 * rScale - 0.14;
       const pz = sz * 0.52 * rScale;
       const frontFade = Math.max(0.2, (pz + 0.38) * 0.9);
-      pushPoint(px, py, pz, REGION_CRANIUM, 0.85 + rng() * 0.65, Math.min(0.68, 0.24 + frontFade * 0.38));
+      pushPoint(px, py, pz, REGION_CRANIUM, 0.8 + rng() * 0.62, Math.min(0.7, 0.25 + frontFade * 0.4));
     }
     addEllipse(0, -0.44, 0.22, 0.34, 0.16, 0.08, Math.PI, Math.PI * 2, 110, 0.024, REGION_CRANIUM, 1.0, 0.55);
 
@@ -151,25 +151,25 @@
     addBand(0.028, -0.09, 0.34, 0.042, 0.08, 0.42, 32, 0.014, REGION_NOSE, 1.05, 0.68);
     addEllipse(0.0, 0.095, 0.465, 0.078, 0.032, 0.03, 0, Math.PI, 50, 0.009, REGION_NOSE, 1.22, 0.88);
 
-    // 5. Cheekbones & mid-face contour (~280 pts)
+    // 5. Cheekbones & mid-face contour (~360 pts)
     for (const side of [-1, 1]) {
-      addBand(side * 0.12, -0.01, 0.36, side * 0.34, 0.05, 0.22, 72, 0.034, REGION_CHEEK, 1.0, 0.56);
-      addBand(side * 0.10, 0.10, 0.38, side * 0.32, 0.22, 0.20, 68, 0.036, REGION_CHEEK, 0.95, 0.48);
+      addBand(side * 0.12, -0.01, 0.36, side * 0.34, 0.05, 0.22, 92, 0.032, REGION_CHEEK, 1.0, 0.58);
+      addBand(side * 0.10, 0.10, 0.38, side * 0.32, 0.22, 0.20, 88, 0.034, REGION_CHEEK, 0.96, 0.50);
     }
 
-    // 6. Upper lip & Cupid's bow (~120 pts)
-    addBand(-0.145, 0.235, 0.355, -0.04, 0.218, 0.405, 42, 0.007, REGION_LIP_UPPER, 1.28, 0.96);
-    addBand(-0.04, 0.218, 0.405, 0.04, 0.218, 0.405, 36, 0.006, REGION_LIP_UPPER, 1.32, 0.98);
-    addBand(0.04, 0.218, 0.405, 0.145, 0.235, 0.355, 42, 0.007, REGION_LIP_UPPER, 1.28, 0.96);
+    // 6. Upper lip & Cupid's bow (~150 pts)
+    addBand(-0.145, 0.235, 0.355, -0.04, 0.218, 0.405, 52, 0.006, REGION_LIP_UPPER, 1.32, 0.98);
+    addBand(-0.04, 0.218, 0.405, 0.04, 0.218, 0.405, 46, 0.005, REGION_LIP_UPPER, 1.36, 1.0);
+    addBand(0.04, 0.218, 0.405, 0.145, 0.235, 0.355, 52, 0.006, REGION_LIP_UPPER, 1.32, 0.98);
 
-    // 7. Lower lip (~120 pts)
-    addBand(-0.135, 0.248, 0.352, 0.0, 0.278, 0.402, 60, 0.008, REGION_LIP_LOWER, 1.28, 0.95);
-    addBand(0.0, 0.278, 0.402, 0.135, 0.248, 0.352, 60, 0.008, REGION_LIP_LOWER, 1.28, 0.95);
+    // 7. Lower lip (~150 pts)
+    addBand(-0.135, 0.248, 0.352, 0.0, 0.278, 0.402, 75, 0.007, REGION_LIP_LOWER, 1.32, 0.98);
+    addBand(0.0, 0.278, 0.402, 0.135, 0.248, 0.352, 75, 0.007, REGION_LIP_LOWER, 1.32, 0.98);
 
-    // 8. Chin & mandibular jawline (~240 pts)
-    addEllipse(0.0, 0.425, 0.315, 0.135, 0.068, 0.06, 0.1 * Math.PI, 0.9 * Math.PI, 90, 0.014, REGION_JAW, 1.22, 0.9);
-    addBand(-0.12, 0.445, 0.30, -0.35, 0.20, 0.10, 75, 0.018, REGION_JAW, 1.12, 0.78);
-    addBand(0.12, 0.445, 0.30, 0.35, 0.20, 0.10, 75, 0.018, REGION_JAW, 1.12, 0.78);
+    // 8. Chin & mandibular jawline (~280 pts)
+    addEllipse(0.0, 0.425, 0.315, 0.135, 0.068, 0.06, 0.1 * Math.PI, 0.9 * Math.PI, 100, 0.013, REGION_JAW, 1.24, 0.92);
+    addBand(-0.12, 0.445, 0.30, -0.35, 0.20, 0.10, 90, 0.016, REGION_JAW, 1.14, 0.80);
+    addBand(0.12, 0.445, 0.30, 0.35, 0.20, 0.10, 90, 0.016, REGION_JAW, 1.14, 0.80);
 
     // 9. Neck column fading downward (~180 pts)
     for (let i = 0; i < 180; i += 1) {
@@ -199,7 +199,7 @@
     const colors = [palette.deep, palette.mid, palette.bright];
     return colors.map((hex, idx) => {
       const sprite = document.createElement('canvas');
-      const dim = 24;
+      const dim = 32;
       sprite.width = dim;
       sprite.height = dim;
       const sctx = sprite.getContext('2d');
@@ -207,8 +207,9 @@
         const half = dim / 2;
         const grad = sctx.createRadialGradient(half, half, 0, half, half, half);
         grad.addColorStop(0, '#FFFFFF');
-        grad.addColorStop(idx === 2 ? 0.28 : 0.22, hex);
-        grad.addColorStop(0.58, hex + '44');
+        grad.addColorStop(0.16, '#FFFFFF');
+        grad.addColorStop(idx === 2 ? 0.36 : 0.30, hex);
+        grad.addColorStop(0.64, hex + '30');
         grad.addColorStop(1, hex + '00');
         sctx.fillStyle = grad;
         sctx.fillRect(0, 0, dim, dim);
@@ -311,9 +312,9 @@
       const cosP = Math.cos(basePitch);
       const sinP = Math.sin(basePitch);
 
-      const scale = Math.min(width, height) * 0.62;
-      const cx = width * 0.54;
-      const cy = height * 0.47 + (currentState === 'idle' ? Math.sin(t * 1.25) * 1.6 : 0);
+      const scale = Math.min(width * 0.44, height * 0.62);
+      const cx = width * 0.51;
+      const cy = height * 0.48 + (currentState === 'idle' ? Math.sin(t * 1.25) * 1.6 : 0);
 
       for (let i = 0; i < geom.count; i += 1) {
         let x = geom.baseX[i];
@@ -324,15 +325,15 @@
         if (reg === REGION_EYE && blinkAmount > 0.01) {
           y = -0.105 + (y + 0.105) * (1 - blinkAmount * 0.85);
         } else if (reg === REGION_LIP_UPPER && mouthOpen > 0.005) {
-          y -= mouthOpen * 0.014;
-          z += mouthOpen * 0.012;
+          y -= mouthOpen * 0.022;
+          z += mouthOpen * 0.016;
         } else if (reg === REGION_LIP_LOWER && mouthOpen > 0.005) {
-          y += mouthOpen * 0.072;
-          z -= mouthOpen * 0.018;
+          y += mouthOpen * 0.092;
+          z -= mouthOpen * 0.02;
         } else if (reg === REGION_JAW && mouthOpen > 0.005) {
-          const factor = y > 0.34 ? 0.62 : 0.32;
-          y += mouthOpen * 0.056 * factor;
-          z -= mouthOpen * 0.014 * factor;
+          const factor = y > 0.34 ? 0.68 : 0.36;
+          y += mouthOpen * 0.068 * factor;
+          z -= mouthOpen * 0.015 * factor;
         } else if (currentState === 'thinking' && (reg === REGION_CRANIUM || reg === REGION_BROW)) {
           const ripple = Math.sin(t * 3.4 + x * 6 + y * 5) * 0.012;
           x += ripple;
@@ -392,8 +393,10 @@
         const py = projY[i];
         if (px < -12 || px > width + 12 || py < -12 || py > height + 12) continue;
         const sprite = sprites[geom.tier[i]];
-        const drawDim = Math.max(3.5, projR[i] * 3.8);
-        ctx.globalAlpha = currentState === 'muted' ? projA[i] * 0.6 : projA[i];
+        const drawDim = Math.max(2.6, projR[i] * 2.55);
+        const reg = geom.region[i];
+        const lipBoost = currentState === 'speaking' && (reg === REGION_LIP_UPPER || reg === REGION_LIP_LOWER) ? 1.18 : 1.0;
+        ctx.globalAlpha = Math.min(1, (currentState === 'muted' ? projA[i] * 0.6 : projA[i]) * lipBoost);
         ctx.drawImage(sprite, px - drawDim * 0.5, py - drawDim * 0.5, drawDim, drawDim);
       }
       ctx.globalAlpha = 1;
@@ -485,7 +488,7 @@
       if (typeof ResizeObserver === 'function') {
         const observer = new ResizeObserver(() => {
           syncCanvasSize();
-          if (paused || prefersReducedMotion()) renderFrame(0.016);
+          renderFrame(0.016);
         });
         observer.observe(canvas);
       }

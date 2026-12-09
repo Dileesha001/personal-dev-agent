@@ -165,16 +165,44 @@ class AgentService:
         """Persist an offline-only browser submission before returning its identity."""
         self.store.recover_interrupted()
         self.store.purge_expired(days=self.settings.history_retention_days)
-        return self.store.create_job(message, scope=self._scope((), self._default_adapter_name()),
-                                     conversation_id=conversation_id, request_id=request_id)
+        return self.store.create_job(
+            message,
+            scope=self._scope((), self._default_adapter_name(), memory_enabled=(self.memory_store is not None)),
+            conversation_id=conversation_id,
+            request_id=request_id,
+        )
 
     def run_browser_job(self, job_id, message, *, cancel):
         job = self.store.get_job(job_id)
         if job["status"] != "queued":
             return job
-        if job["scope"] != self._scope((), self._default_adapter_name()):
+        if job["scope"] != self._scope((), self._default_adapter_name(), memory_enabled=(self.memory_store is not None)):
             raise StateConflict("Browser job scope changed")
-        return self._execute(job, message, cancel=cancel)
+        if self.memory_store is not None:
+            from personal_dev_agent.agent.local_commands import handle_local_command
+            local_reply = handle_local_command(message, self.settings)
+            if local_reply is not None:
+                run_id = self.store.claim(job["id"], lease_seconds=self.settings.job_timeout_seconds + 30)
+                snapshot = asdict(JobResult(
+                    "completed",
+                    (Message("user", message), Message("assistant", local_reply)),
+                    answer=FinalAnswer(local_reply),
+                    iterations=0,
+                    mode="local" if self.settings.model_provider == "ollama" else "simulation",
+                ))
+                self.store.checkpoint(job["id"], run_id, snapshot)
+                return self.store.get_job(job["id"])
+        recent = (
+            self._recent_messages(job["conversation_id"], exclude_job_id=job["id"])
+            if self.memory_store is not None else ()
+        )
+        return self._execute(
+            job,
+            message,
+            cancel=cancel,
+            memory_store=self.memory_store,
+            recent_messages=recent,
+        )
 
     def _execute(self, job, message, *, provider=None, connector=None, operations=(), cancel=None,
                  registry=None, memory_store=None, recent_messages=()):
@@ -251,30 +279,43 @@ class AgentService:
         prompt_messages = (Message("system", system_prompt), *recent, Message("user", cleaned_message))
         if active_memory is not None:
             from personal_dev_agent.memory.commands import handle_memory_command
-            cmd_reply = handle_memory_command(cleaned_message, active_memory)
-            if cmd_reply is not None:
+            cmd = handle_memory_command(
+                cleaned_message,
+                active_memory,
+                user_title=self.settings.jarvis_user_title,
+                assistant_name=self.settings.jarvis_assistant_name,
+            )
+            direct_reply = cmd.reply if cmd.handled else None
+            direct_mode = "local" if cmd.handled and mode == "local" else "simulation"
+            if direct_reply is None:
+                from personal_dev_agent.agent.local_commands import handle_local_command
+                direct_reply = handle_local_command(cleaned_message, self.settings)
+                if direct_reply is not None:
+                    direct_mode = "local"
+            if direct_reply is not None:
                 snapshot = asdict(JobResult(
                     "completed",
-                    (Message("user", cleaned_message), Message("assistant", cmd_reply)),
-                    answer=FinalAnswer(cmd_reply),
+                    (Message("user", cleaned_message), Message("assistant", direct_reply)),
+                    answer=FinalAnswer(direct_reply),
                     iterations=0,
-                    mode="local" if mode == "local" else "simulation",
+                    mode=direct_mode,
                 ))
                 self.store.checkpoint(job["id"], run_id, snapshot)
                 record = self.store.get_job(job["id"])
-                yield ("token", {"delta": cmd_reply})
+                for part in re.findall(r"\S+\s*", direct_reply) or [direct_reply]:
+                    yield ("token", {"delta": part})
                 yield ("done", {
                     "job_id": record["id"],
                     "conversation_id": record["conversation_id"],
                     "status": record["status"],
-                    "mode": mode,
+                    "mode": "local" if direct_mode == "local" else "offline",
                     "reply": record["snapshot"]["answer"]["text"],
                     "report": record["report"],
                 })
                 return
             from personal_dev_agent.memory.context import build_context_messages
-            prompt_messages, _ = build_context_messages(
-                query=cleaned_message,
+            prompt_messages = build_context_messages(
+                cleaned_message,
                 system_prompt=system_prompt,
                 recent_messages=recent,
                 memory_store=active_memory,
@@ -284,7 +325,7 @@ class AgentService:
         request = ModelRequest(
             prompt_messages,
             max_output_tokens=self.settings.max_output_tokens,
-            timeout_seconds=self.settings.tool_timeout_seconds,
+            timeout_seconds=max(self.settings.tool_timeout_seconds, 90),
         )
         chunks: list[str] = []
         usage_tuple = ()
@@ -356,6 +397,27 @@ class AgentService:
                 "reply": record["snapshot"]["answer"]["text"],
                 "report": record["report"],
             })
+        except ProviderError as err:
+            err_snap = asdict(JobResult(
+                "provider_error",
+                (Message("user", cleaned_message),),
+                error_code=err.code,
+                mode="local" if mode == "local" else "simulation",
+            ))
+            try:
+                self.store.checkpoint(job["id"], run_id, err_snap)
+            except Exception:
+                pass
+            if err.code == "timeout":
+                friendly = "Local Ollama model timed out while loading. It should be warm now — please retry."
+            elif err.code == "unavailable":
+                friendly = (
+                    f"Local Ollama model '{self.settings.model_name}' is unavailable. "
+                    "Check installed models with `ollama list` or switch Model to Offline mock."
+                )
+            else:
+                friendly = f"Local model provider error ({err.code}); check saved state or retry."
+            yield ("error", {"code": err.code, "error": friendly})
         except BaseException:
             try:
                 self.store.interrupt(job["id"], run_id)
