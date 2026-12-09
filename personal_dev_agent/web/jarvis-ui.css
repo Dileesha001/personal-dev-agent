@@ -66,6 +66,11 @@ main{
   align-items:center;
   gap:8px;
   flex-wrap:wrap;
+  -webkit-app-region:no-drag;
+}
+
+.hud-telemetry button,.hud-telemetry .hud-pill{
+  -webkit-app-region:no-drag;
 }
 
 .hud-pill{
@@ -239,8 +244,55 @@ body.jarvis-desktop.jarvis-authed section[aria-label="Owner access"]{
 }
 
 body.jarvis-desktop #messages{
-  min-height:148px;
-  max-height:185px;
+  flex:1 1 auto;
+  min-height:132px;
+  max-height:none;
+  overflow-y:auto;
+}
+
+body.jarvis-desktop #live-panel,
+body.jarvis-desktop #development-panel,
+body.jarvis-desktop footer{
+  display:none;
+}
+
+body.jarvis-desktop .workspace{
+  height:calc(100vh - 102px);
+  align-items:stretch;
+}
+
+body.jarvis-desktop .history,
+body.jarvis-desktop .hud-drawer{
+  max-height:100%;
+  overflow-y:auto;
+}
+
+body.jarvis-desktop .chat{
+  display:flex;
+  flex-direction:column;
+  height:100%;
+  overflow:hidden;
+}
+
+body.jarvis-desktop .chat-heading,
+body.jarvis-desktop .jarvis-orb-panel,
+body.jarvis-desktop .job-progress,
+body.jarvis-desktop #chat-form{
+  flex:0 0 auto;
+}
+
+body.jarvis-desktop #chat-form{
+  padding:12px 16px;
+}
+
+.hud-quit-btn{
+  background:#471E24;
+  border-color:var(--hud-coral);
+  color:#FFD6DA;
+}
+
+.hud-quit-btn:hover{
+  background:#5E2730;
 }
 
 body.jarvis-desktop .chat-heading{

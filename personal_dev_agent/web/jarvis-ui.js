@@ -403,14 +403,28 @@
           body: JSON.stringify({text: text.slice(0, 4000)}),
         });
       } else if ('speechSynthesis' in window) {
+        let pulseTimer = null;
+        let finishTimer = null;
         await new Promise(resolve => {
+          let settled = false;
+          const finish = () => {
+            if (settled) return;
+            settled = true;
+            clearInterval(pulseTimer);
+            clearTimeout(finishTimer);
+            resolve();
+          };
           const utterance = new SpeechSynthesisUtterance(text.slice(0, 1200));
           utterance.onboundary = event => {
             const snippet = text.slice(event.charIndex || 0, (event.charIndex || 0) + 6);
             window.jarvisFace?.pulseToken?.(snippet || 'speak');
           };
-          utterance.onend = resolve;
-          utterance.onerror = resolve;
+          utterance.onend = finish;
+          utterance.onerror = finish;
+          pulseTimer = setInterval(() => {
+            window.jarvisFace?.pulseToken?.('speak');
+          }, 140);
+          finishTimer = setTimeout(finish, 45000);
           window.speechSynthesis.cancel();
           window.speechSynthesis.speak(utterance);
         });
@@ -508,7 +522,12 @@
         box.dispatchEvent(new Event('input'));
       }
     };
-    recognition.onerror = () => stopListening();
+    recognition.onerror = () => {
+      listeningActive = false;
+      recognition = null;
+      setOrbState(voiceMuted ? 'muted' : 'idle', 'Voice mic unavailable — press Win+H for Windows dictation or type below.');
+      el('message')?.focus();
+    };
     recognition.onend = () => {
       listeningActive = false;
       recognition = null;
@@ -670,6 +689,9 @@
 
     if (onComplete) {
       await onComplete(resolvedConversationId);
+    }
+    if (/\b(?:remember|forget)\b/i.test(message)) {
+      void loadMemorySummary();
     }
     if (finalReply) {
       await speakReply(finalReply);
@@ -847,8 +869,26 @@
         box.value = cmd;
         box.dispatchEvent(new Event('input'));
         box.focus();
+        if (window.jarvisApp?.isAuthenticated() && !el('send')?.disabled && !streamingController) {
+          el('chat-form')?.requestSubmit();
+        }
       });
     }
+
+    el('message')?.addEventListener('keydown', event => {
+      if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+        event.preventDefault();
+        if (el('message')?.value.trim() && !el('send')?.disabled && !streamingController) {
+          el('chat-form')?.requestSubmit();
+        }
+      }
+    });
+
+    el('stream-toggle')?.addEventListener('change', event => {
+      try {
+        sessionStorage.setItem('jarvis-stream-pref', event.target?.checked ? '1' : '0');
+      } catch {}
+    });
 
     el('memory-search-form')?.addEventListener('submit', event => {
       event.preventDefault();
@@ -914,6 +954,8 @@
   }
 
   let desktopBridgeBound = false;
+  let lastAnimatedJobId = null;
+  let initialConversationSeen = false;
 
   async function attemptDesktopAutoLogin() {
     if (typeof window.pywebview?.api?.get_desktop_token !== 'function') return;
@@ -944,9 +986,35 @@
     if (winControls) winControls.hidden = false;
     if (!desktopBridgeBound) {
       desktopBridgeBound = true;
-      el('hud-win-min')?.addEventListener('click', () => void window.pywebview?.api?.minimize_window?.());
-      el('hud-win-max')?.addEventListener('click', () => void window.pywebview?.api?.toggle_maximize?.());
-      el('hud-win-close')?.addEventListener('click', () => void window.pywebview?.api?.close_to_tray?.());
+      const streamToggle = el('stream-toggle');
+      let savedStreamPref = null;
+      try { savedStreamPref = sessionStorage.getItem('jarvis-stream-pref'); } catch {}
+      if (streamToggle) {
+        streamToggle.checked = savedStreamPref === null ? true : savedStreamPref === '1';
+      }
+      const minBtn = el('hud-win-min');
+      const maxBtn = el('hud-win-max');
+      const closeBtn = el('hud-win-close');
+      if (minBtn) minBtn.title = 'Minimize';
+      if (maxBtn) maxBtn.title = 'Maximize / Restore';
+      if (closeBtn) closeBtn.title = 'Hide to system tray';
+      minBtn?.addEventListener('click', () => void window.pywebview?.api?.minimize_window?.());
+      maxBtn?.addEventListener('click', () => void window.pywebview?.api?.toggle_maximize?.());
+      closeBtn?.addEventListener('click', () => void window.pywebview?.api?.close_to_tray?.());
+      document.querySelector('.hud-header')?.addEventListener('dblclick', event => {
+        if (event.target?.closest?.('button, select, input, a')) return;
+        void window.pywebview?.api?.toggle_maximize?.();
+      });
+      const desktopCard = el('desktop-autostart-status')?.closest('.drawer-card');
+      if (desktopCard && !el('hud-quit-btn')) {
+        const quitWrap = node('div', undefined, 'drawer-actions');
+        const quitBtn = node('button', 'Quit JARVIS', 'hud-quit-btn');
+        quitBtn.id = 'hud-quit-btn';
+        quitBtn.type = 'button';
+        quitBtn.addEventListener('click', () => void window.pywebview?.api?.quit_app?.());
+        quitWrap.append(quitBtn);
+        desktopCard.append(quitWrap);
+      }
     }
     void attemptDesktopAutoLogin();
     void loadAutostartSetting();
@@ -1016,11 +1084,47 @@
     void loadProactiveSummary();
     void loadAutostartSetting();
     void loadCopilotStatus();
+    window.requestAnimationFrame(() => {
+      window.jarvisFace?.resume?.();
+      window.jarvisFace?.renderStaticFrame?.();
+    });
     voicePollTimer = setInterval(() => void refreshVoiceStatus(), 5000);
   });
 
   window.addEventListener('jarvis:conversation', event => {
-    renderToolActivity(event.detail?.conversation || null, event.detail?.currentJob || null);
+    const conv = event.detail?.conversation || null;
+    const job = event.detail?.currentJob || null;
+    renderToolActivity(conv, job);
+    if (!job?.id) {
+      initialConversationSeen = true;
+      return;
+    }
+    if (!initialConversationSeen) {
+      initialConversationSeen = true;
+      lastAnimatedJobId = job.id;
+      return;
+    }
+    if (job.status === 'completed' && job.id !== lastAnimatedJobId) {
+      lastAnimatedJobId = job.id;
+      const answerText = job.snapshot?.answer?.text || '';
+      if (!streamingController && answerText) {
+        if (el('voice-speak-toggle')?.checked && !voiceMuted) {
+          void speakReply(answerText);
+        } else if (!voiceMuted) {
+          setOrbState('speaking', 'Reply ready');
+          window.jarvisFace?.pulseToken?.(answerText.slice(0, 12));
+          setTimeout(() => {
+            if (!streamingController && !listeningActive) {
+              setOrbState(voiceMuted ? 'muted' : 'idle');
+            }
+          }, 900);
+        }
+      }
+      const lastUser = (job.snapshot?.messages || []).findLast?.(m => m.role === 'user')?.content || '';
+      if (/\b(?:remember|forget)\b/i.test(lastUser)) {
+        void loadMemorySummary();
+      }
+    }
   });
 
   el('mic-btn')?.addEventListener('click', () => void toggleMic());

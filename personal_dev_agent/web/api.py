@@ -161,6 +161,8 @@ class Router:
         self.live_jobs = live_jobs
         self.development_jobs = development_jobs
         self._boot_probe = _probe_loopback_http if boot_probe_fn is None else boot_probe_fn
+        self._boot_probe_custom = boot_probe_fn is not None
+        self._voice_offline_until = 0.0
         self._desktop_bootstrap_token = desktop_bootstrap_token
         self._autostart_manager = autostart_manager
         concurrency = service.settings.max_concurrent_jobs if service is not None else 1
@@ -268,7 +270,12 @@ class Router:
     def _boot_health(self) -> dict:
         settings = self._model_settings()
         ollama_ok = bool(self._boot_probe(settings.jarvis_ollama_url, "/api/tags"))
-        voice_ok = bool(self._boot_probe(settings.jarvis_voice_url, "/voice/status"))
+        if not self._boot_probe_custom and time.monotonic() < self._voice_offline_until:
+            voice_ok = False
+        else:
+            voice_ok = bool(self._boot_probe(settings.jarvis_voice_url, "/voice/status"))
+            if not self._boot_probe_custom:
+                self._voice_offline_until = 0.0 if voice_ok else (time.monotonic() + 5.0)
         from personal_dev_agent.tools import build_default_registry
         tool_count = len(build_default_registry().list_specs())
         mode = "local" if settings.model_provider == "ollama" else "offline"
@@ -745,12 +752,18 @@ class Router:
                 ],
             })
         if method == "GET" and path == "/api/voice/status":
+            use_cache = type(self)._voice_proxy is Router._voice_proxy
+            if use_cache and time.monotonic() < self._voice_offline_until:
+                return result(200, {"available": False, "state": "idle", "muted": False, "indicator_visible": True})
             try:
-                status, data = self._voice_proxy("GET", "/voice/status", timeout=1.0)
+                status, data = self._voice_proxy("GET", "/voice/status", timeout=0.25)
                 if status == 200 and isinstance(data, dict):
+                    if use_cache:
+                        self._voice_offline_until = 0.0
                     return result(200, {"available": True, **data})
             except (OSError, TimeoutError, ValueError, http.client.HTTPException):
-                pass
+                if use_cache:
+                    self._voice_offline_until = time.monotonic() + 5.0
             return result(200, {"available": False, "state": "idle", "muted": False, "indicator_visible": True})
         if method == "GET" and path == "/api/voice/amplitude":
             def _amplitude_chunks():

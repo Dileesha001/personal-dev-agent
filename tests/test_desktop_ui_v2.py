@@ -226,6 +226,124 @@ class DesktopUiV2Tests(unittest.TestCase):
         ):
             self.assertIn(f'id="{dom_id}"', html, f"Missing required DOM ID #{dom_id}")
 
+    def test_stream_chat_with_memory_store_and_local_commands(self):
+        from personal_dev_agent.agent.local_commands import handle_local_command
+        from personal_dev_agent.agent.service import AgentService
+        from personal_dev_agent.memory.store import MemoryStore
+
+        with tempfile.TemporaryDirectory() as tmp:
+            data_dir = Path(tmp) / "data"
+            data_dir.mkdir(parents=True, exist_ok=True)
+            settings = load_settings({
+                "AGENT_WORKSPACE": tmp,
+                "JARVIS_DATA_DIR": str(data_dir),
+                "AGENT_STATE_PATH": str(data_dir / "agent.sqlite3"),
+            })
+            memory = MemoryStore(data_dir / "jarvis_memory.sqlite3", workspace=settings.workspace, data_dir=data_dir)
+            service = AgentService(settings, memory_store=memory)
+
+            ev1 = list(service.stream_chat("Remember that my favorite color is cyan", request_id="mem-stream-1"))
+            self.assertEqual(ev1[0][0], "start")
+            self.assertEqual(ev1[-1][0], "done")
+            self.assertIn("cyan", ev1[-1][1]["reply"].lower())
+
+            ev2 = list(service.stream_chat("What do you know about me?", request_id="mem-stream-2"))
+            self.assertEqual(ev2[-1][0], "done")
+            self.assertIn("cyan", ev2[-1][1]["reply"].lower())
+
+            # Regular prompt flows through build_context_messages into MockModel without crashing
+            ev3 = list(service.stream_chat("Explain our current color preference", request_id="mem-stream-3"))
+            self.assertEqual(ev3[-1][0], "done")
+            self.assertIn("[offline mock]", ev3[-1][1]["reply"])
+
+            # Local read-only desktop commands
+            briefing = handle_local_command("Run morning briefing", settings)
+            self.assertIsNotNone(briefing)
+            self.assertIn("Morning Briefing", briefing)
+            status = handle_local_command("Check system status", settings)
+            self.assertIsNotNone(status)
+            self.assertIn("System status report", status)
+            now_reply = handle_local_command("What time is it?", settings)
+            self.assertIsNotNone(now_reply)
+            self.assertIn("local time", now_reply.lower())
+            self.assertIsNone(handle_local_command("Tell me a joke about recursion", settings))
+
+            ev4 = list(service.stream_chat("Check system status", request_id="mem-stream-4"))
+            self.assertEqual(ev4[-1][0], "done")
+            self.assertIn("System status report", ev4[-1][1]["reply"])
+
+    def test_ollama_discovery_and_quit_bridge(self):
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+        import threading
+        from personal_dev_agent.desktop.app import DesktopApp, DesktopJSBridge, DesktopWindowConfig
+        from personal_dev_agent.desktop.lifecycle import ProcessSupervisor, SupervisorConfig, _discover_ollama_models
+
+        class _FakeTagsHandler(BaseHTTPRequestHandler):
+            def log_message(self, format, *args):
+                pass
+
+            def do_GET(self):
+                if self.path == "/api/tags":
+                    body = json.dumps({"models": [{"name": "deepseek-v4-pro:latest"}]}).encode("utf-8")
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/json")
+                    self.send_header("Content-Length", str(len(body)))
+                    self.end_headers()
+                    self.wfile.write(body)
+                    return
+                self.send_response(404)
+                self.end_headers()
+
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), _FakeTagsHandler)
+        t = threading.Thread(target=srv.serve_forever, daemon=True)
+        t.start()
+        try:
+            url = f"http://127.0.0.1:{srv.server_port}"
+            self.assertEqual(_discover_ollama_models(url), ["deepseek-v4-pro:latest"])
+            with tempfile.TemporaryDirectory() as tmp:
+                sup = ProcessSupervisor(
+                    SupervisorConfig(core_port=0, ollama_url=url, start_ollama=False, start_voice=False, data_root=Path(tmp)),
+                    environ={"AGENT_WORKSPACE": tmp},
+                )
+                resolved = sup._build_settings()
+                self.assertEqual(resolved.model_provider, "ollama")
+                self.assertEqual(resolved.model_name, "deepseek-v4-pro:latest")
+        finally:
+            srv.shutdown()
+            srv.server_close()
+            t.join(timeout=2)
+
+        # Bridge quit_app delegates to DesktopApp.request_quit
+        class _HookList(list):
+            def __iadd__(self, fn):
+                self.append(fn)
+                return self
+
+        class _FakeEvents:
+            def __init__(self):
+                self.closing = _HookList()
+
+        class _FakeWin:
+            def __init__(self):
+                self.events = _FakeEvents()
+                self.destroyed = 0
+
+            def destroy(self):
+                self.destroyed += 1
+        class _FakeWebview:
+            def __init__(self):
+                self.win = _FakeWin()
+            def create_window(self, *_a, **_kw):
+                return self.win
+            def start(self, **_kw):
+                pass
+        bridge = DesktopJSBridge(bootstrap_token="tok")
+        dapp = DesktopApp(DesktopWindowConfig(url="http://127.0.0.1:8765"), bridge=bridge, webview_module=_FakeWebview())
+        dapp.create_window()
+        self.assertTrue(bridge.quit_app())
+        self.assertTrue(dapp._allow_quit)
+        self.assertEqual(dapp._window.destroyed, 1)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -94,6 +94,12 @@ class DesktopJSBridge:
             return False
         return self._app.hide_window()
 
+    def quit_app(self) -> bool:
+        if self._app is None:
+            return False
+        self._app.request_quit()
+        return True
+
     def get_autostart(self) -> dict:
         return self._autostart.status()
 
