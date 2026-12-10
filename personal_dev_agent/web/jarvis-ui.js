@@ -189,6 +189,11 @@
     window.jarvisFace?.setState?.(next);
     const title = el('jarvis-orb-label');
     if (title) title.textContent = ORB_LABELS[next] || 'JARVIS Ready';
+    const stateBadge = el('hud-face-state-badge');
+    if (stateBadge) {
+      const badgeLabels = {idle: 'STANDBY', listening: 'LISTENING', thinking: 'THINKING', speaking: 'SPEAKING', muted: 'MUTED'};
+      stateBadge.textContent = badgeLabels[next] || 'STANDBY';
+    }
     const sub = el('jarvis-orb-state');
     if (sub) {
       if (detail) {
@@ -855,6 +860,15 @@
       if (!workspace) return;
       const collapsed = workspace.classList.toggle('drawer-collapsed');
       toggleBtn.setAttribute('aria-expanded', String(!collapsed));
+    });
+
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && workspace && !workspace.classList.contains('drawer-collapsed')) {
+        if (!el('action-review')?.open) {
+          workspace.classList.add('drawer-collapsed');
+          toggleBtn?.setAttribute('aria-expanded', 'false');
+        }
+      }
     });
 
     for (const btn of document.querySelectorAll('.hud-tab[data-tab]')) {

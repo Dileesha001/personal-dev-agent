@@ -34,13 +34,13 @@
     <p class="splash-foot">LOCAL LOOPBACK · COST ₹0 / $0 · OFFLINE-FIRST</p>
   </div>
 </div><main>
-<header class="hud-header pywebview-drag-region"><div class="hud-brand"><img class="hud-brand-icon" src="/jarvis-icon.svg" alt="" width="34" height="34"><div><p class="eyebrow">J.A.R.V.I.S · LOCAL DESKTOP HUD</p><h1>J.A.R.V.I.S</h1></div></div><div class="hud-telemetry"><span class="badge">Mock chat by default</span><span id="hud-voice-pill" class="hud-pill">VOICE: TEXT READY</span><span id="hud-cost-pill" class="hud-pill hud-pill-cost">COST ₹0</span><button id="hud-drawer-toggle" type="button" aria-expanded="true" aria-controls="hud-drawer">Telemetry</button><div id="hud-win-controls" class="hud-win-controls" hidden><button id="hud-win-min" type="button" aria-label="Minimize window">_</button><button id="hud-win-max" type="button" aria-label="Maximize window">□</button><button id="hud-win-close" type="button" aria-label="Hide window to tray">×</button></div></div></header>
+<header class="hud-header pywebview-drag-region"><div class="hud-brand"><img class="hud-brand-icon" src="/jarvis-icon.svg" alt="" width="34" height="34"><div><p class="eyebrow">J.A.R.V.I.S · LOCAL DESKTOP HUD</p><h1>J.A.R.V.I.S</h1></div></div><div class="hud-telemetry"><span class="badge">Mock chat by default</span><span id="hud-voice-pill" class="hud-pill">VOICE: TEXT READY</span><span id="hud-cost-pill" class="hud-pill hud-pill-cost">COST ₹0</span><button id="hud-drawer-toggle" type="button" aria-expanded="false" aria-controls="hud-drawer">Telemetry</button><div id="hud-win-controls" class="hud-win-controls" hidden><button id="hud-win-min" type="button" aria-label="Minimize window">_</button><button id="hud-win-max" type="button" aria-label="Maximize window">□</button><button id="hud-win-close" type="button" aria-label="Hide window to tray">×</button></div></div></header>
 <section aria-label="Owner access"><form id="login-form">
 <label for="owner-secret">Owner access secret</label><input id="owner-secret" type="password" autocomplete="current-password" required maxlength="512">
 <button id="login" type="submit">Log in</button><button id="logout" type="button" hidden>Log out</button>
 <p id="auth-status" role="status">Log in to open your saved conversations.</p>
 </form></section>
-<div id="workspace" class="workspace" hidden>
+<div id="workspace" class="workspace drawer-collapsed" hidden>
 <aside class="history" aria-label="Conversation history">
 <div class="history-heading"><h2>Conversations</h2><button id="new-conversation" type="button">New chat</button></div>
 <p id="history-empty">No saved conversations yet.</p><nav id="conversations" aria-label="Saved conversations"></nav>
@@ -53,14 +53,17 @@
   <button type="button" class="quick-cmd-btn" data-quick-cmd="Run the tests">Check Tests</button>
 </div>
 </aside>
+<section id="jarvis-orb-panel" class="jarvis-orb-panel hud-face-center" aria-label="J.A.R.V.I.S holographic face and voice status">
+  <div class="hud-face-header"><span class="hud-section-title">J.A.R.V.I.S · HOLOGRAPHIC CORE</span><span id="hud-face-state-badge" class="state-badge">STANDBY</span></div>
+  <div id="jarvis-face-stage" class="jarvis-face-stage" data-state="idle"><canvas id="jarvis-face-canvas" class="jarvis-face-canvas" width="640" height="640" aria-hidden="true"></canvas></div>
+  <div class="orb-footer">
+    <div id="jarvis-orb" class="jarvis-orb" data-state="idle" aria-hidden="true"><span class="orb-ring orb-ring-outer"></span><span class="orb-ring orb-ring-mid"></span><span class="orb-core"></span></div>
+    <div class="orb-meta"><p id="jarvis-orb-label" class="orb-title">JARVIS Ready</p><p id="jarvis-orb-state" class="orb-sub" role="status">Idle · Voice offline (text ready)</p></div>
+    <div class="orb-controls"><button id="mic-btn" type="button" aria-pressed="false">Mic</button><button id="voice-mute-btn" type="button" aria-pressed="false">Mute</button><label class="speak-toggle"><input id="voice-speak-toggle" type="checkbox"><span>Speak</span></label><span id="remote-badge" class="remote-badge" hidden></span></div>
+  </div>
+</section>
 <section class="chat" aria-label="Chat">
 <div class="chat-heading"><div><h2 id="conversation-title">New conversation</h2><p>Local-first workspace. External tools and remote actions require configured scope and approval.</p></div><div class="chat-controls"><label class="stream-setting"><input id="stream-toggle" type="checkbox"><span>Stream</span></label><div class="model-setting"><label for="model-provider">Model</label><select id="model-provider"><option value="mock">Offline mock</option><option value="ollama">Local Ollama</option></select></div></div></div>
-<div id="jarvis-orb-panel" class="jarvis-orb-panel" aria-label="Voice and assistant status">
-<div id="jarvis-face-stage" class="jarvis-face-stage" data-state="idle"><canvas id="jarvis-face-canvas" class="jarvis-face-canvas" width="640" height="320" aria-hidden="true"></canvas></div>
-<div id="jarvis-orb" class="jarvis-orb" data-state="idle" aria-hidden="true"><span class="orb-ring orb-ring-outer"></span><span class="orb-ring orb-ring-mid"></span><span class="orb-core"></span></div>
-<div class="orb-meta"><p id="jarvis-orb-label" class="orb-title">JARVIS Ready</p><p id="jarvis-orb-state" class="orb-sub" role="status">Idle · Voice offline (text ready)</p></div>
-<div class="orb-controls"><button id="mic-btn" type="button" aria-pressed="false">Mic</button><button id="voice-mute-btn" type="button" aria-pressed="false">Mute</button><label class="speak-toggle"><input id="voice-speak-toggle" type="checkbox"><span>Speak</span></label><span id="remote-badge" class="remote-badge" hidden></span></div>
-</div>
 <div id="job-progress" class="job-progress" hidden><p id="job-status" role="status"></p><progress id="job-running" aria-label="Job is running"></progress><button id="cancel-job" type="button">Cancel job</button></div>
 <div id="messages" role="log" aria-label="Saved messages" aria-live="polite" tabindex="0"></div>
 <form id="chat-form"><label for="message">What would you like to work on?</label>
